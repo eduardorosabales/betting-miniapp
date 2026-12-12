@@ -36,6 +36,7 @@ betting-miniapp/
 
 ## Invariantes de la Mini-App (§4.6, `INV-MINI`)
 
+- **INV-MINI-47 (2026-12-12):** **Canal 4 (GuGaBets) retirado.** Quitada la entrada `"4"` de `CANALES` en `app.js` y `record.js` y su host de la CSP `connect-src` de `index.html` y `record.html`; `?c=4` cae al canal 1 como cualquier canal desconocido. El bot y su BD se borraron de Railway (gemelo de INV-OPS-52 de `betting-stats-bot`). Lo que digan de c4 los invariantes de abajo es historia.
 - **INV-MINI-01:** Sin build step. El `index.html` que se commitea es el que se sirve. Cualquier transformación intermedia (Webpack/Vite/Babel) debe justificarse como cambio estructural.
 - **INV-MINI-02:** Toda lógica de cálculo de negocio vive en `betting-stats-bot` y se consume vía `/api/*`. La miniapp solo presenta y formatea. Excepción documentada: la regex `Total O/U` (ver `INV-XCUT-02`).
 - **INV-MINI-03:** Auth desde la miniapp: **únicamente** header `X-Telegram-Init-Data` con `window.Telegram.WebApp.initData`. El header legacy `X-Api-Key` fue retirado (TODO-2): se eliminaron `getSecret`/`saveSecret`/`handleSecretPaste`, el input de clave y el banner ahora dice "Abre esta app desde Telegram". `apiHeaders()` solo envía `X-Telegram-Init-Data`.

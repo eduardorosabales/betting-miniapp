@@ -18,7 +18,6 @@
     "1": { apiUrl: "https://betting-stats-bot-production.up.railway.app", label: "Canal 1", telegram: "https://t.me/tubettingstatsbot" },
     "2": { apiUrl: "https://web-production-aa47e.up.railway.app", label: "Canal 2", telegram: null },
     "3": { apiUrl: "https://betting-stats-bot-canal3-production.up.railway.app", label: "Canal 3", telegram: null },
-    "4": { apiUrl: "https://betting-stats-bot-canal4-production.up.railway.app", label: "Canal 4", telegram: null },
   };
 
   const params = new URLSearchParams(location.search);
