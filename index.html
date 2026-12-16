@@ -12,60 +12,102 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216b">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216c">
   <title>Betting Stats</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- media="print" para no bloquear el primer pintado; assets/boot.js la activa al cargar (sin onload inline, INV-MINI-13) -->
-  <link id="fontInter" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet" media="print">
+  <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
   <style>
+    @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/saira-condensed-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("assets/fonts/saira-condensed-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/saira-condensed-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("assets/fonts/saira-condensed-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/saira-condensed-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Saira Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/saira-condensed-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "Saira"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("assets/fonts/saira-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Saira"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("assets/fonts/saira-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
     /* ══════════════════════════════════════════════════════════════════════
-       Sistema de diseño (rediseño 2026-10-22, INV-MINI-44): fintech sobrio.
-       Una sola familia (Inter, cifras tabulares), superficies grafito, un único
-       acento índigo; verde/rojo/ámbar SOLO como color semántico. Sin brillos,
-       degradados de texto ni texturas. Los nombres de variables se conservan
-       (--font-num, --card2…) porque el JS los usa en estilos inline.
+       Sistema de diseño «Marcador de tele» (rediseño 2026-12-16, INV-MINI-51).
+       Las cifras se leen como el gráfico de transmisión de un partido: carcasa
+       verde de cancha en los dos temas, tiza para el texto, amarillo de
+       transmisión solo para lo seleccionado, la acción principal y lo que cambió;
+       verde/rojo/ámbar SOLO como resultado. Esquinas rectas, barras llenas, sin
+       sombras ni brillos. Saira Condensed (cifras, títulos, etiquetas) + Saira
+       (texto). Los nombres de variables se conservan (--font-num, --card2…)
+       porque el JS los usa en estilos en línea.
        ══════════════════════════════════════════════════════════════════════ */
     :root {
       color-scheme: dark;
-      --bg: #0B0C0E;
-      --surface: #121418;
-      --card: #16181C;
-      --card2: #1F2227;
-      --border: rgba(255, 255, 255, 0.07);
-      --border-hi: rgba(124, 131, 255, 0.40);
-      --accent: #7C83FF;
-      --accent-dim: rgba(124, 131, 255, 0.14);
-      --on-accent: #FFFFFF;
-      /* Fondo de botones primarios con texto blanco: --accent (#7C83FF) daba 3.2:1. */
-      --accent-solid: #5B63F0;
-      --win: #3DD68C;
-      --win-bg: rgba(61, 214, 140, 0.12);
-      --loss: #FF6B6B;
-      --loss-bg: rgba(255, 107, 107, 0.12);
+      /* Carcasa (igual en claro y oscuro): cabecera, marcador y barra de pestañas. */
+      --pitch: #0B2A1F;
+      --pitch-2: #123A2B;
+      --pitch-3: #194A37;
+      --chalk: #F2F4EF;
+      --chalk-2: #B4D6C2;
+      --hl: #E8C400;
+      --on-hl: #111111;
+      /* Superficies del contenido (tema oscuro). */
+      --bg: #0B2A1F;
+      --surface: #123A2B;
+      --card: #123A2B;
+      --card2: #194A37;
+      --border: rgba(242, 244, 239, 0.10);
+      --border-hi: rgba(232, 196, 0, 0.55);
+      --accent: #E8C400;
+      --accent-dim: rgba(232, 196, 0, 0.14);
+      --on-accent: #111111;
+      --accent-solid: #E8C400;
+      --win: #4ADE80;
+      --win-bg: rgba(74, 222, 128, 0.14);
+      --loss: #FF8E82;
+      --loss-bg: rgba(255, 142, 130, 0.14);
       --pend: #F5B54A;
-      --pend-bg: rgba(245, 181, 74, 0.12);
-      --text: #F3F4F6;
-      --text-2: #A1A6B0;
-      --text-3: #8A8F99;
-      --chart-grid: rgba(255, 255, 255, 0.05);
-      --chart-tick: #7A808B;
-      --header-bg: rgba(11, 12, 14, 0.82);
-      --nav-bg: rgba(18, 20, 24, 0.88);
-      --nav-bg-solid: #121418;
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 30px -12px rgba(0, 0, 0, 0.45);
-      --radius-sm: 10px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-      --radius-xl: 26px;
-      --font-head: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --font-num: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --nav-h: 68px;
+      --pend-bg: rgba(245, 181, 74, 0.14);
+      --text: #F2F4EF;
+      --text-2: #B4D6C2;
+      --text-3: #9CC4AD;
+      --chart-grid: rgba(242, 244, 239, 0.07);
+      --chart-tick: #9CC4AD;
+      --header-bg: #0B2A1F;
+      --nav-bg: #071C14;
+      --nav-bg-solid: #071C14;
+      --shadow: none;
+      --radius-sm: 0px;
+      --radius-md: 0px;
+      --radius-lg: 0px;
+      --radius-xl: 0px;
+      --font-head: 'Saira Condensed', 'Arial Narrow', sans-serif;
+      --font-num: 'Saira Condensed', 'Arial Narrow', sans-serif;
+      --font-body: 'Saira', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --nav-h: 64px;
       --safe-b: env(safe-area-inset-bottom, 0px);
       --sidebar-w: 236px;
       --content-max: 980px;
-      --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Tema claro: el contenido pasa a tiza y blanco; la carcasa sigue verde.
+       Los semánticos bajan de tono para llegar a 4.5:1 (mismo significado). */
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #E2E8DE;
+      --surface: #F2F4EF;
+      --card: #F2F4EF;
+      --card2: #E6ECE2;
+      --border: rgba(11, 42, 31, 0.12);
+      --border-hi: rgba(11, 42, 31, 0.45);
+      --accent: #0E5A3C;
+      --accent-dim: rgba(14, 90, 60, 0.10);
+      --win: #11703A;
+      --win-bg: rgba(17, 112, 58, 0.10);
+      --loss: #B42026;
+      --loss-bg: rgba(180, 32, 38, 0.09);
+      --pend: #8A5A00;
+      --pend-bg: rgba(138, 90, 0, 0.11);
+      --text: #0B2A1F;
+      --text-2: #3D584C;
+      --text-3: #4F6A5E;
+      --chart-grid: rgba(11, 42, 31, 0.08);
+      --chart-tick: #4F6A5E;
     }
 
     *,
@@ -2211,12 +2253,6 @@
       border: 1px solid var(--border);
     }
 
-    .pat-hero .pat-ico {
-      font-size: 20px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-
     .pat-sec {
       display: flex;
       align-items: center;
@@ -2236,12 +2272,6 @@
       border-radius: 999px;
       background: var(--text-3);
       flex-shrink: 0
-    }
-
-    .pat-sec .pat-ico {
-      font-size: 16px;
-      line-height: 1;
-      flex-shrink: 0;
     }
 
     .pat-sec--good::before {
@@ -2271,19 +2301,19 @@
     }
 
     .pat-card--good {
-      box-shadow: inset 3px 0 0 var(--win);
+      background: var(--win-bg);
     }
 
     .pat-card--bad {
-      box-shadow: inset 3px 0 0 var(--loss);
+      background: var(--loss-bg);
     }
 
     .pat-card--info {
-      box-shadow: inset 3px 0 0 var(--accent);
+      background: var(--card);
     }
 
     .pat-card--plan {
-      box-shadow: inset 3px 0 0 var(--pend);
+      background: var(--pend-bg);
     }
 
     .pat-card-title {
@@ -2375,14 +2405,6 @@
     .pat-note {
       background: var(--accent-dim);
       color: var(--text);
-    }
-
-    .pat-tip .pat-ico,
-    .pat-warn .pat-ico,
-    .pat-note .pat-ico {
-      font-size: 14px;
-      line-height: 1.4;
-      flex-shrink: 0;
     }
 
     .pat-conf {
@@ -2844,8 +2866,8 @@
       border-radius: 999px; padding: 0 20px; font-size: 14px; font-weight: 550; cursor: pointer; min-height: 50px;
     }
     .bt-alert { font-size: 13px; line-height: 1.55; padding: 12px 14px; border-radius: var(--radius-md); margin-top: 10px; }
-    .bt-alert-red, .bt-alert-danger { background: var(--loss-bg); color: var(--text); box-shadow: inset 3px 0 0 var(--loss); }
-    .bt-alert-amber { background: var(--pend-bg); color: var(--text); box-shadow: inset 3px 0 0 var(--pend); }
+    .bt-alert-red, .bt-alert-danger { background: var(--loss-bg); color: var(--text); }
+    .bt-alert-amber { background: var(--pend-bg); color: var(--text); }
     .bt-alert-muted { background: var(--card2); color: var(--text-2); }
     .bt-cmp { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 12px; }
     .bt-cmp-row { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: var(--text-2); padding: 6px 0; }
@@ -3070,6 +3092,279 @@
     .explainer, .card-text, .pat-p, .kpi-note, .empty { text-wrap: pretty; }
     .fine-print { font-size: 12px; color: var(--text-3); line-height: 1.5; }
     .no-blur .m-overlay { animation: none; }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       Marcador de tele (INV-MINI-51): gramática de transmisión sobre las clases de
+       siempre (cero cambios de contrato con el JS). Va antes del bloque de
+       escritorio, que debe seguir al final del <style> (INV-MINI-12).
+       ══════════════════════════════════════════════════════════════════════ */
+    :root { --on-sem: #111111; --tab-ind: var(--hl); }
+    :root[data-theme="light"] { --accent: #0B2A1F; --accent-dim: rgba(11, 42, 31, 0.08); --on-sem: #FFFFFF; --tab-ind: var(--pitch); }
+
+    /* Esquinas rectas y superficies planas en todo el sistema. */
+    body *, body *::before, body *::after { border-radius: 0 !important; }
+    body *:not(:focus-visible) { box-shadow: none !important; }
+
+    body { font-family: var(--font-body); font-size: 15px; background: var(--bg); color: var(--text); }
+    ::selection { background: var(--hl); color: var(--on-hl); }
+    input, textarea { caret-color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+    :root[data-theme="light"] :focus-visible { outline-color: var(--pitch); }
+    * { scrollbar-color: var(--pitch-3) transparent; }
+
+    /* Títulos y cifras: Saira Condensed en mayúsculas, como un rótulo de transmisión. */
+    .section-header, .card-title, .m-title, .empty-start h2, .mini-head {
+      font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .stat-value, .kpi-value, .stat-row-v, .hero-metric-v, .cap-stat-val, .kelly-card-pct,
+    .rolling-kpi-val, .capital-amount, .day-neto, .bet-monto, .bet-result, .wl-ret, .sport-roi,
+    .nm-stat-v, .nm-neto, .pat-metric-v, .cal-net, .trend-v {
+      font-family: var(--font-num); font-weight: 800; letter-spacing: 0;
+    }
+
+    /* ── Cabecera: el marcador ── */
+    .header { background: var(--pitch); color: var(--chalk); padding: 10px 14px 8px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .no-blur .header { background: var(--pitch) !important; }
+    .bug { display: flex; align-items: stretch; min-width: 0; height: 38px; transform: skewX(-10deg); margin-left: 5px; }
+    .bug > * { display: flex; align-items: center; padding: 0 12px; white-space: nowrap; }
+    .bug-name { margin: 0; background: var(--chalk); color: var(--pitch); font: 800 19px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .bug-score { background: var(--hl); color: var(--on-hl); font: 800 22px/1 var(--font-num); }
+    .bug-canal { background: var(--pitch-3); color: var(--chalk); font: 700 14px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.05em; }
+    .header-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 7px 0 0 2px; font-size: 13px; color: var(--chalk-2); }
+    .header-sub .sync { color: var(--chalk-2); font-size: 13px; }
+    .header-sub .hi + .sync::before { content: "·"; margin-right: 10px; }
+    .refresh-btn { background: var(--pitch-2); border: 0; color: var(--chalk); }
+    .refresh-btn:hover { color: var(--hl); }
+    .logout-btn { color: var(--chalk-2); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: 0.04em; }
+
+    /* ── Contenido y pestañas ── */
+    .content { padding: 14px 16px 20px; }
+    .sub-nav { background: transparent; border: 0; border-bottom: 2px solid var(--border); padding: 0; gap: 4px; margin: 0 0 18px; }
+    .sub-chip { flex: 0 0 auto; min-height: 44px; padding: 0 12px; background: none; color: var(--text-2); font: 700 16px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .sub-chip.active { background: none; color: var(--text); border-bottom-color: var(--tab-ind); }
+    .sub-chip:hover:not(.active) { color: var(--text); }
+
+    /* ── Barra inferior: verde de transmisión con la pestaña activa en amarillo ── */
+    .bottom-nav { background: var(--nav-bg); border-top: 0; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 0 var(--safe-b); }
+    .nav-item { color: var(--chalk-2); gap: 4px; border-top: 3px solid transparent; }
+    .nav-item:not(.active):hover { color: var(--chalk); }
+    .nav-item.active { color: var(--hl); border-top-color: var(--hl); background: var(--pitch); }
+    .nav-icon, .nav-item.active .nav-icon { width: auto; height: 24px; background: none; color: inherit; }
+    .nav-label { font: 700 13px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* ── Héroe: el neto como el marcador del partido ── */
+    .hero { background: none; border: 0; padding: 0; margin: 0 0 16px; overflow: visible; }
+    .hero-eyebrow { font: 700 14px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); }
+    .hero-amount { display: inline-block; font: 800 96px/0.92 var(--font-num); letter-spacing: -0.01em; transform: skewX(-8deg); transform-origin: left bottom; margin: 2px 0 0 4px; }
+    .hero-subline { margin-top: 8px; font-size: 15px; gap: 6px 12px; }
+    .delta { padding: 3px 8px; font: 700 15px/1.2 var(--font-head); text-transform: uppercase; letter-spacing: 0.03em; }
+    .delta.up { background: var(--win); color: var(--on-sem); }
+    .delta.down { background: var(--loss); color: var(--on-sem); }
+    .hero-spark { width: 100%; margin: 12px 0 0; height: 76px; }
+    .hero-metrics { gap: 2px; background: var(--bg); border: 0; margin: 12px -16px 0; }
+    .hero-metric { background: var(--card); padding: 12px 16px 14px; text-align: left; }
+    .hero-metric + .hero-metric { border-left: 0; }
+    .hero-metric-v { font-size: 30px; line-height: 1; }
+    .hero-metric-l { font-size: 13px; margin-top: 5px; }
+    .hero-metric .eq-line { text-align: left; }
+
+    /* ── Botones: barras llenas en mayúsculas ── */
+    .action-row { gap: 2px; margin-bottom: 22px; }
+    .pill-btn, .btn-add, .retry-btn, .bt-run, .m-submit, .btn-unidad, .bt-search-btn, .bt-cand-apply, .link-btn.solid {
+      border: 0; font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 17px;
+    }
+    .pill-btn { min-height: 48px; background: var(--card); color: var(--text); }
+    .pill-btn:hover { background: var(--card2); }
+    .pill-btn.primary, .btn-add, .m-submit, .bt-run, .retry-btn:not(.ghost) { background: var(--hl); color: var(--on-hl); }
+    .pill-btn.primary:hover, .btn-add:hover { background: #F5D21A; }
+    .retry-btn.ghost, .bt-reset, .btn-unidad { background: var(--card2); color: var(--text); border: 0; }
+    .link-btn { color: var(--accent); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    :root[data-theme="light"] .link-btn { color: var(--text); text-decoration: underline; text-decoration-color: var(--hl); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+
+    /* ── Tarjetas: cuerpo plano con su rótulo de transmisión arriba ── */
+    .card { background: var(--card); border: 0; padding: 14px 16px 16px; margin-bottom: 14px; }
+    .card > .card-head:first-child, .card > .card-title:first-child, .card > .section-header:first-child {
+      margin: -14px -16px 14px; padding: 10px 16px; background: var(--pitch); color: var(--chalk); min-height: 42px; align-items: center;
+    }
+    :root:not([data-theme="light"]) .card > .card-head:first-child,
+    :root:not([data-theme="light"]) .card > .card-title:first-child,
+    :root:not([data-theme="light"]) .card > .section-header:first-child { background: #0E3325; }
+    .card > .card-head:first-child .card-title { margin: 0; color: var(--chalk); }
+    .card > .card-head:first-child .card-meta { color: var(--chalk-2); font-family: var(--font-num); font-weight: 700; font-size: 16px; }
+    .card-title { font-size: 17px; }
+    .card-meta { font-size: 14px; }
+    .section-header { font-size: 20px; color: var(--text); margin: 6px 0 12px; }
+    .section-header span { font: inherit; color: var(--text-2); }
+    .loader-bar.ai-wait { width: 160px; }
+    .dash-grid > .card { margin-bottom: 14px; }
+
+    /* Listas de cifras y paneles de KPI: separaciones de 2px del color de fondo. */
+    .stat-row { border-top: 1px solid var(--border); }
+    .stat-row-v { font-size: 20px; }
+    .stats-grid, .kpi-row, .cap-grid, .kelly-grid, .rolling-kpi, .nm-resumen { gap: 2px; background: transparent; border: 0; }
+    .stat-card, .kpi, .cap-stat, .kelly-card, .rolling-kpi-item, .nm-stat { background: var(--card); border: 0; }
+    .card .kpi, .card .stat-card, .card .cap-stat, .card .kelly-card, .card .rolling-kpi-item { background: var(--card2); }
+    .kpi-value, .stat-value { font-size: 26px; line-height: 1.05; }
+    .kpi-label, .stat-label, .cap-stat-lbl, .kelly-card-lbl, .rolling-kpi-lbl, .hero-metric-l, .nm-stat-k, .pat-metric-k { font-size: 13px; color: var(--text-2); }
+
+    /* ── Selectores: chips cuadrados, el elegido en amarillo ── */
+    .range-sel, .filter-row, .bt-chips { gap: 2px; background: transparent; border: 0; padding: 0; }
+    .range-chip, .filter-chip, .bt-chip, .nm-chip {
+      background: var(--card); color: var(--text-2); border: 0; font-family: var(--font-head); font-weight: 700;
+      font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .range-chip:hover:not(.active), .filter-chip:hover:not(.active), .bt-chip:hover:not(.active) { color: var(--text); }
+    .range-chip.active, .filter-chip.active, .bt-chip.active, .bt-modo-row .bt-chip.active { background: var(--hl); color: var(--on-hl); }
+
+    /* ── Campos: fondo hundido con línea de base; el foco la pinta ── */
+    .search-input, .m-input, .bt-input, .secret-input, .momentum-controls select {
+      background: var(--card2); border: 0; border-bottom: 2px solid var(--text-3); color: var(--text);
+    }
+    .search-input:focus, .m-input:focus, .bt-input:focus { border-bottom-color: var(--hl); outline: none; }
+    :root[data-theme="light"] .search-input:focus, :root[data-theme="light"] .m-input:focus, :root[data-theme="light"] .bt-input:focus { border-bottom-color: var(--pitch); }
+    .bt-input-wrap { background: var(--card2); border: 0; border-bottom: 2px solid var(--text-3); }
+    .bt-input-wrap:focus-within { border-bottom-color: var(--hl); }
+    .m-label, .bt-flbl, .ed-form label { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 13px; color: var(--text-2); }
+
+    /* ── Filas de apuestas ── */
+    .bet-dot { width: 34px; height: 34px; }
+    .bet-dot.win { background: var(--win); color: var(--on-sem); }
+    .bet-dot.loss { background: var(--loss); color: var(--on-sem); }
+    .bet-dot.pend { background: var(--pend); color: var(--on-sem); }
+    .bet-dot.void { background: var(--card2); color: var(--text-2); }
+    .bet-teams, .wl-teams, .g-teams { font-weight: 600; }
+    .bet-badge, .wl-badge, .bt-badge, .wl-tag, .nm-badge { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .wl-day { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
+    .wl-ret { font-size: 20px; }
+    .btn-edit, .btn-del { background: var(--card2); border: 0; }
+
+    /* ── Tablas ── */
+    .data-table thead th { background: var(--pitch); color: var(--chalk); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px; }
+    :root:not([data-theme="light"]) .data-table thead th { background: #0E3325; }
+    .data-table tbody tr:hover { background: var(--accent-dim); }
+
+    /* ── Hoja modal, aviso y carga ── */
+    .m-sheet { background: var(--card); border: 0; }
+    .m-head { background: var(--pitch); color: var(--chalk); }
+    .m-head .m-title { color: var(--chalk); font-size: 20px; }
+    .m-close { background: var(--pitch-2); color: var(--chalk); border: 0; }
+    .m-handle { background: var(--chalk-2); }
+    .toast { background: var(--pitch); color: var(--chalk); border: 0; border-top: 3px solid var(--hl); font-weight: 600; }
+    .loader-logo { font: 800 30px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.03em; color: var(--text); }
+    .loader-bar { background: var(--card2); }
+    .loader-bar-fill { background: var(--hl); }
+    .racha-badge { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border: 0; }
+    .racha-win { background: var(--win); color: var(--on-sem); }
+    .racha-loss { background: var(--loss); color: var(--on-sem); }
+    .stale-banner { background: var(--pend); color: var(--on-sem); border: 0; }
+    .stale-banner button { color: inherit; border-color: currentColor; }
+
+    /* ── Login web: el marcador antes de entrar ── */
+    #web-login { background: var(--pitch); }
+    .wl-card { background: var(--pitch-2); border: 0; color: var(--chalk); }
+    .wl-mark { display: none; }
+    .wl-logo { display: inline-block; background: var(--chalk); color: var(--pitch); padding: 8px 14px; font: 800 28px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.02em; transform: skewX(-10deg); }
+    .wl-sub, .wl-hint { color: var(--chalk-2); }
+
+    /* ── Calendario ── */
+    .cal-cell { border: 0; background: var(--card2); }
+    .cal-cell.cal-win { background: var(--win-bg); }
+    .cal-cell.cal-loss { background: var(--loss-bg); }
+    .cal-cell.cal-sel { outline: 3px solid var(--hl); outline-offset: -3px; }
+    :root[data-theme="light"] .cal-cell.cal-sel { outline-color: var(--pitch); }
+
+    /* Ventaja real, política y pico (edge.css / pico.js) en el mismo lenguaje. */
+    .ed-card, .pc-verdict, .pc-banner { border: 0; }
+    .ed-alert, .ed-decision, .pc-alert { border: 0; }
+    .ed-chip { background: var(--card2); color: var(--text-2); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 15px; }
+    .ed-chip.active { background: var(--hl); color: var(--on-hl); }
+    .ed-btn { background: var(--hl); color: var(--on-hl); font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 16px; }
+    .ed-btn.ghost { background: var(--card2); color: var(--text); }
+    .ed-btn.danger { background: var(--loss); color: var(--on-sem); }
+    .ed-badge { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px; }
+    .ed-card { padding: 14px 16px 16px; }
+    .ed-card > h4:first-child, .ed-card-fold > summary {
+      margin: -14px -16px 14px; padding: 10px 16px; min-height: 44px; background: var(--pitch); color: var(--chalk);
+      font-family: var(--font-head); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    :root:not([data-theme="light"]) .ed-card > h4:first-child, :root:not([data-theme="light"]) .ed-card-fold > summary { background: #0E3325; }
+    .ed-card-fold > summary h4 { color: var(--chalk); font: inherit; letter-spacing: inherit; }
+    .ed-card-fold > summary::after { color: var(--chalk); }
+    .ed-card-fold:not([open]) > summary { margin-bottom: -16px; }
+    .ed-form input, .ed-form select { border: 0; border-bottom: 2px solid var(--text-3); }
+    .ed-form input:focus, .ed-form select:focus { border-bottom-color: var(--hl); }
+    :root[data-theme="light"] .ed-form input:focus, :root[data-theme="light"] .ed-form select:focus { border-bottom-color: var(--pitch); }
+
+    /* Marcador de tele, revisión final (INV-MINI-51). */
+
+    /* Títulos de sección sueltos: rótulo inclinado, como el del marcador. */
+    .section-header { display: table; max-width: calc(100% - 10px); background: var(--chalk); color: var(--pitch); padding: 7px 14px 6px; margin: 20px 0 12px 5px; transform: skewX(-10deg); font-size: 18px; line-height: 1.1; }
+    .section-header span { color: var(--pitch-3); }
+    :root[data-theme="light"] .section-header { background: var(--pitch); color: var(--chalk); }
+    :root[data-theme="light"] .section-header span { color: var(--chalk-2); }
+    .card > .section-header:first-child { display: block; max-width: none; transform: none; font-size: 17px; }
+    .card > .section-header:first-child span { color: var(--chalk-2); }
+
+    /* Textos de ayuda y avisos: bandas llenas, sin caja con borde. */
+    .explainer { background: var(--card); border: 0; }
+    .bt-alert { border: 0; }
+    .verdict-card .card-text { font-size: 14px; line-height: 1.55; color: var(--text); }
+    .verdict-card > .card-head:first-child { min-height: 44px; }
+
+    /* El amarillo no es un color de dato. */
+    .accent, .stat-value.accent, .kpi-value.accent, .cap-stat-val.accent { color: var(--text); }
+
+    /* Capital: listas de cifras dentro de la tarjeta, sin tarjeta anidada. */
+    .cap-rows { margin-top: 12px; }
+    .cap-rows > div { margin: 0 !important; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px !important; align-items: baseline; gap: 12px; }
+    .cap-rows > .mini-head { border-top: 0; padding: 0 0 6px; }
+    .cap-rows > div > span:last-child { font-size: 18px; font-weight: 800; white-space: nowrap; }
+
+    /* Marca de estado: pestaña con letra. */
+    .bet-dot { font: 800 18px/1 var(--font-head); text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* «Ahora»: relleno amarillo con texto negro. */
+    .m-now-btn { background: var(--hl); color: var(--on-hl); font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* Patrones IA: rótulos llenos en el color del resultado, sin emojis. */
+    .pat-hero { background: var(--chalk); color: var(--pitch); border: 0; font: 800 20px/1.15 var(--font-head); text-transform: uppercase; letter-spacing: 0.03em; padding: 12px 16px; }
+    :root[data-theme="light"] .pat-hero { background: var(--pitch); color: var(--chalk); }
+    .pat-sec { background: var(--pitch-3); color: var(--chalk); padding: 9px 14px; margin-top: 16px; font: 800 16px/1.2 var(--font-head); text-transform: uppercase; letter-spacing: 0.04em; }
+    :root[data-theme="light"] .pat-sec { background: var(--pitch); }
+    .pat-sec::before { display: none; }
+    .pat-sec--good { background: var(--win); color: var(--on-sem); }
+    .pat-sec--bad { background: var(--loss); color: var(--on-sem); }
+    .pat-sec--plan { background: var(--pend); color: var(--on-sem); }
+    :root[data-theme="light"] .pat-sec--good { background: var(--win); }
+    :root[data-theme="light"] .pat-sec--bad { background: var(--loss); }
+    :root[data-theme="light"] .pat-sec--plan { background: var(--pend); }
+    .pat-card { border: 0; }
+    .pat-lbl { flex-shrink: 0; font: 800 13px/1.6 var(--font-head); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* Calendario: selector de mes como barra llena y tablero del mes. */
+    .mes-selector { background: var(--pitch-3); border: 0; color: var(--chalk); padding: 2px; }
+    :root[data-theme="light"] .mes-selector { background: var(--pitch); }
+    .mes-label { font: 800 20px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.04em; color: var(--chalk); }
+    .mes-nav { color: var(--chalk); }
+    .mes-nav:hover:not(:disabled) { background: var(--pitch-2); }
+    .mes-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 0 16px; }
+    .mb-lead { grid-column: 1 / -1; background: var(--card); padding: 14px 16px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+    .mb-l { width: 100%; font: 700 14px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); }
+    .mb-v { display: inline-block; font: 800 60px/0.95 var(--font-num); transform: skewX(-8deg); transform-origin: left bottom; margin-left: 3px; }
+    .mb-sub { font-size: 14px; color: var(--text-2); }
+    .mb-sub b { font: 800 18px/1 var(--font-num); }
+    :root[data-theme="light"] .cal-cell.cal-win { background: #DCEADF; }
+    :root[data-theme="light"] .cal-cell.cal-loss { background: #F2E0DE; }
+    .mb-c { background: var(--card); padding: 10px 12px 12px; min-width: 0; }
+    .mb-cv { display: block; font: 800 26px/1 var(--font-num); white-space: nowrap; }
+    /* Cifras dentro de una tarjeta: franja a sangre con separaciones de 2px del fondo, sin cajas anidadas. */
+    .card .cap-grid, .card .kelly-grid { margin-left: -16px; margin-right: -16px; background: var(--bg); border-top: 2px solid var(--bg); border-bottom: 2px solid var(--bg); }
+    .card .cap-grid:last-child, .card .kelly-grid:last-child { margin-bottom: -16px; border-bottom: 0; }
+    .card .cap-stat, .card .kelly-card { background: var(--card); }
+    /* La barra de Kelly es un dato: tiza en oscuro, verde de cancha en claro; nunca amarillo. */
+    .kelly-fill { background: var(--chalk); }
+    :root[data-theme="light"] .kelly-fill { background: var(--pitch); }
+    .mb-cl { display: block; margin-top: 5px; font-size: 13px; line-height: 1.3; color: var(--text-2); }
 
     /* ── Desktop layout (≥768px) ── */
     @media(min-width:768px) {
@@ -3396,8 +3691,37 @@
         white-space: nowrap;
       }
     }
+    /* Marcador de tele en escritorio (INV-MINI-51): barra lateral verde en los dos temas. */
+    @media(min-width:768px) {
+      .bottom-nav { background: var(--nav-bg-solid); border-right: 0; }
+      .nav-item, .nav-item:not(.active):hover { color: var(--chalk-2); border-top: 0; }
+      .nav-item:not(.active):hover { background: var(--pitch-2); color: var(--chalk); }
+      .nav-item.active { background: var(--hl); color: var(--on-hl); }
+      .nav-item.active .nav-icon { color: var(--on-hl); }
+      .nav-label { font-size: 15px; }
+      .sidebar-logo-icon { display: none; }
+      .sidebar-logo-text { color: var(--chalk); font: 800 22px/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.02em; }
+      .sidebar-logo-canal { color: var(--chalk-2); font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+      .header { padding: 14px 32px 10px; }
+      .header-inner { justify-content: flex-start; gap: 16px; }
+      .header-actions { margin-left: auto; }
+      .header-sub { max-width: var(--content-max); margin: 8px auto 0; }
+      .hero-amount { font-size: 112px; }
+      .hero-metrics { gap: 2px; border-left: 0; margin: 0; }
+      .hero-metric { padding: 14px 20px; }
+      .hero-metric-v { font-size: 34px; }
+      .action-row { max-width: 520px; }
+      /* El rótulo de la tarjeta va a sangre: mismo relleno que en móvil. */
+      .card { padding: 14px 20px 18px; }
+      .card > .card-head:first-child, .card > .card-title:first-child, .card > .section-header:first-child { margin: -14px -20px 14px; padding: 10px 20px; }
+      .card .cap-grid, .card .kelly-grid { margin-left: -20px; margin-right: -20px; }
+      .card .cap-grid:last-child, .card .kelly-grid:last-child { margin-bottom: -18px; }
+      /* El marcador de la cabecera ya nombra la app: la barra lateral empieza en la navegación. */
+      .sidebar-logo { display: none; }
+      .bottom-nav { padding-top: 16px; }
+    }
   </style>
-  <script src="assets/boot.js?v=20261216b"></script>
+  <script src="assets/boot.js?v=20261216c"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3435,11 +3759,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216b"></script>
+  <script src="assets/app.js?v=20261216c"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216b"></script>
-  <script src="assets/pico.js?v=20261216b"></script>
+  <script src="assets/edge.js?v=20261216c"></script>
+  <script src="assets/pico.js?v=20261216c"></script>
 </body>
 
 </html>

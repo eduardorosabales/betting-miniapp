@@ -76,63 +76,16 @@
     // conserva la paleta oscura del :root.
     function applyTelegramTheme() {
       if (!tg) return;
-      const tp = tg.themeParams || {};
       const dark = (tg.colorScheme || "dark") !== "light";
       const root = document.documentElement;
+      // Marcador de tele (INV-MINI-51): Telegram solo decide claro u oscuro. Los colores
+      // son los del sistema (:root y :root[data-theme="light"] en index.html), así la app
+      // se ve igual con cualquier tema de Telegram y los contrastes AA quedan medidos.
       root.dataset.theme = dark ? "dark" : "light";
-      const S = (v, c) => { if (c) root.style.setProperty(v, c); };
-      // Convención de Telegram (INV-MINI-44): secondary_bg = fondo de página y
-      // section_bg = tarjeta, así las tarjetas se separan del fondo en claro y oscuro.
-      const page = tp.secondary_bg_color || tp.bg_color;
-      const card = tp.section_bg_color || tp.bg_color;
-      S("--bg", page);
-      S("--surface", card);
-      S("--card", card);
-      const card2 = _mixHex(card, tp.text_color, dark ? 0.07 : 0.05);
-      S("--card2", card2);
-      S("--text", tp.text_color);
-      // hint_color de Telegram puede quedar por debajo de 4.5:1 (claro: #999 sobre blanco
-      // da 2.85:1): se acerca al color de texto lo justo para cumplir WCAG AA.
-      // Se comprueba contra las tres superficies (página, tarjeta y card2): en el tema
-      // oscuro de Telegram la página es más clara que la tarjeta.
-      let t2 = tp.hint_color || tp.subtitle_text_color;
-      [card, page, card2].forEach(bg => { t2 = _ensureContrast(t2, bg, tp.text_color, 4.6); });
-      S("--text-2", t2);
-      const line = dark ? "255,255,255" : "20,28,46";
-      root.style.setProperty("--border", `rgba(${line},${dark ? 0.07 : 0.08})`);
-      root.style.setProperty("--text-3", `rgba(${line},${dark ? 0.56 : 0.66})`);
-      root.style.setProperty("--chart-grid", `rgba(${line},${dark ? 0.06 : 0.07})`);
-      // Ejes con el mismo gris corregido que --text-2 (el hint de Telegram no llega a 4.5:1 en claro).
-      root.style.setProperty("--chart-tick", t2 || (dark ? "#7A808B" : "#6B7280"));
-      if (!dark) {
-        root.style.setProperty("color-scheme", "light");
-        // Tonos más oscuros que en tema oscuro para llegar a 4.5:1 sobre blanco
-        // (mismo significado, INV-MINI-16/44: solo cambia el tono).
-        root.style.setProperty("--accent", "#4F57E6");
-        root.style.setProperty("--accent-solid", "#4F57E6");
-        root.style.setProperty("--accent-dim", "rgba(79,87,230,0.10)");
-        root.style.setProperty("--border-hi", "rgba(79,87,230,0.40)");
-        root.style.setProperty("--win", "#0A683B");
-        root.style.setProperty("--win-bg", "rgba(13,116,66,0.10)");
-        root.style.setProperty("--loss", "#B42026");
-        root.style.setProperty("--loss-bg", "rgba(201,38,44,0.09)");
-        root.style.setProperty("--pend", "#8F5D00");
-        root.style.setProperty("--pend-bg", "rgba(143,93,0,0.11)");
-      } else {
-        // Al volver de claro a oscuro con la app abierta: quitar los overrides claros
-        // para que manden los valores oscuros del :root.
-        ["color-scheme", "--accent", "--accent-solid", "--accent-dim", "--border-hi", "--win", "--win-bg",
-         "--loss", "--loss-bg", "--pend", "--pend-bg"].forEach(p => root.style.removeProperty(p));
-      }
-      // "Chrome" de la app: header translúcido sobre el fondo y barra inferior del
-      // color de tarjeta, para que iconos y texto mantengan contraste en ambos modos.
-      if (page) root.style.setProperty("--header-bg", _hexAlpha(page, 0.86));
-      if (card) {
-        root.style.setProperty("--nav-bg", _hexAlpha(card, 0.92));
-        root.style.setProperty("--nav-bg-solid", card);
-      }
-      try { tg.setBackgroundColor("bg_color"); } catch (_) {}
-      try { tg.setHeaderColor("secondary_bg_color"); } catch (_) {}
+      // La carcasa es verde de cancha en los dos temas: la barra de Telegram la acompaña.
+      try { tg.setHeaderColor("#0B2A1F"); } catch (_) {}
+      try { tg.setBackgroundColor(dark ? "#0B2A1F" : "#E2E8DE"); } catch (_) {}
+      try { if (tg.setBottomBarColor) tg.setBottomBarColor("#071C14"); } catch (_) {}
     }
     // Helpers de color para themeParams (siempre "#rrggbb"); si no es hex, se devuelve tal cual.
     function _hexRgb(h) {
@@ -376,7 +329,7 @@
     let DATA = null, filtroDeporte = "Todos", filtroEquipo = "";
     let mesActual = null, mesesDisponibles = [];
     let charts = {}, tabActual = "resumen", cargando = false;
-    // Inter llega sin bloquear: las gráficas dibujadas antes se repintan con la fuente buena.
+    // Saira llega sin bloquear (font-display: swap): las gráficas dibujadas antes se repintan con la fuente buena.
     document.fonts?.ready?.then(() => Object.values(charts).forEach(c => { try { c?.update?.("none"); } catch (_) {} }));
     let _renderedSections = new Set();
     // Momentum (B4): N y tipo de racha seleccionados + set de row_id para filtrar
@@ -522,9 +475,7 @@
     function _headerHTML(opts) {
       const u = (tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null) || _webSession?.user || null;
       const name = u && u.first_name ? String(u.first_name).trim() : "";
-      const initial = name ? name[0].toUpperCase() : "B";
       const hi = name ? `Hola, ${esc(name)}` : "Hola";
-      const titulo = CANAL !== CANALES["1"] ? `Betting Stats · ${esc(CANAL.label)}` : "Betting Stats";
       const refresh = opts && opts.refresh
         ? `<button class="refresh-btn refresh-round" data-action="recargar" aria-label="Recargar" title="Recargar">${ico("refresh", "ico-sm")}</button>`
         : "";
@@ -532,7 +483,11 @@
         ? `<button class="logout-btn" data-action="logout">${ico("logout", "ico-sm")}Salir</button>`
         : "";
       const sync = opts && opts.refresh ? `<span class="sync" id="syncLabel" aria-live="polite">${esc(_syncTexto())}</span>` : "";
-      return `<header class="header"><div class="header-inner"><div class="user-block"><div class="avatar" aria-hidden="true">${esc(initial)}</div><div class="greet"><span class="hi">${hi}</span><h1 class="nm">${titulo}</h1>${sync}</div></div><div class="header-actions">${logoutBtn}${refresh}</div></div></header>`;
+      // Marcador de transmisión (INV-MINI-51): nombre en tiza, récord en amarillo y canal.
+      // El récord es el de DATA.resumen (bot); sin datos aún, el marcador va sin cifra.
+      const r = (typeof DATA !== "undefined" && DATA && DATA.resumen) ? DATA.resumen : null;
+      const score = r ? `<span class="bug-score" title="Ganadas–perdidas">${r.wins}–${r.losses}</span>` : "";
+      return `<header class="header"><div class="header-inner"><div class="bug"><h1 class="bug-name">Betting Stats</h1>${score}<span class="bug-canal">${esc(CANAL.label)}</span></div><div class="header-actions">${logoutBtn}${refresh}</div></div><div class="header-sub"><span class="hi">${hi}</span>${sync}</div></header>`;
     }
     function _renderSkeleton() {
       document.getElementById("app").innerHTML = `
@@ -1000,7 +955,7 @@
     function renderResumen() {
       const r = DATA.resumen;
       const wr = ((r.winrate ?? 0)).toFixed(1);
-      const rachaHtml = r.racha >= 2 ? `<div class="racha-badge ${r.tipo_racha === "win" ? "racha-win" : "racha-loss"}"><span class="racha-icon">${ico(r.tipo_racha === "win" ? "flame" : "down")}</span>Racha de ${r.racha} ${r.tipo_racha === "win" ? "victorias" : "derrotas"} seguidas</div>` : "";
+      const rachaHtml = r.racha >= 2 ? `<div class="racha-badge ${r.tipo_racha === "win" ? "racha-win" : "racha-loss"}">Racha de ${r.racha} ${r.tipo_racha === "win" ? "victorias" : "derrotas"} seguidas</div>` : "";
       // Héroe (INV-MINI-44): el neto total es el protagonista, con su curva y las
       // métricas clave debajo. Mismas cifras que el antiguo hero-grid (INV-MINI-15/43).
       const s = DATA.stats_semana || null;
@@ -1173,27 +1128,26 @@
     <div class="card"><div class="card-title">Apuestas (${ap7.length})</div>${ap7.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap7].reverse().map(renderBetItem).join("")}</div>`;
     }
 
-    /* ── Resumen del mes (antes la pestaña «Mes», INV-MINI-50): conteos, ROI, apostado,
-       % acierto y pico del neto acumulado del mes que muestra el Calendario. El neto
-       del mes lo da el Calendario (grafica_dias del bot), aquí no se repite. ── */
-    function _resumenMes(mes) {
+    /* ── Tablero del mes (INV-MINI-50/51): neto del mes al frente, como el marcador, y debajo
+       conteos, días +/−, ROI, % acierto, apostado y pico del neto acumulado del Calendario. ── */
+    function _tableroMes(mes, netoMes, dG, dP) {
       const ap = DATA.apuestas.filter(a => (a.fecha_partido || a.fecha)?.startsWith(mes));
       let w = 0, l = 0, v = 0, p = 0, apo = 0, gan = 0;
       ap.forEach(a => { if (a.status === "win") { w++; apo += a.monto; gan += a.ganancia || a.monto || 0; } else if (a.status === "loss") { l++; apo += a.monto; } else if (a.status === "void") { v++; } else p++; });
-      if (!ap.length) return "";
-      const roi = apo > 0 ? (gan - apo) / apo * 100 : 0, wr = (w + l) > 0 ? `${(w / (w + l) * 100).toFixed(1)}%` : "—";
       const md = DATA.grafica_meses.find(m => m.mes === mes);
       const netoMax = md != null ? md.neto_max : null;
-      return `<div class="stats-grid">
-      <div class="stat-card win-card"><div class="stat-value green">${w}</div><div class="stat-label">Ganadas</div></div>
-      <div class="stat-card loss-card"><div class="stat-value red">${l}</div><div class="stat-label">Perdidas</div></div>
-      <div class="stat-card pend-card"><div class="stat-value yellow">${p}</div><div class="stat-label">Pendientes${v ? ` · ${_pl(v, "nula", "nulas")}` : ""}</div></div>
-    </div>
-    <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">ROI del mes</div><div class="kpi-value ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</div></div>
-      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}</div></div>
-      <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value">${fmt(apo)}</div></div>
-      ${netoMax !== null ? `<div class="kpi"><div class="kpi-label">Pico del neto acumulado</div><div class="kpi-value ${signColor(netoMax)}">${fmts(netoMax)}</div></div>` : ""}
+      const pico = netoMax !== null && ap.length ? `<span class="mb-sub">Pico del neto acumulado <b class="${signColor(netoMax)}">${fmts(netoMax)}</b></span>` : "";
+      const lead = `<div class="mb-lead"><span class="mb-l">Neto del mes</span><span class="mb-v ${signColor(netoMes)}">${fmts(netoMes)}</span>${pico}</div>`;
+      const dias = (extra) => `<div class="mb-c"${extra}><span class="mb-cv"><span class="green">${dG}</span>/<span class="red">${dP}</span></span><span class="mb-cl">Días +/−</span></div>`;
+      if (!ap.length) return `<div class="mes-board">${lead}${dias(' style="grid-column:1/-1"')}</div>`;
+      const roi = apo > 0 ? (gan - apo) / apo * 100 : 0, wr = (w + l) > 0 ? `${(w / (w + l) * 100).toFixed(1)}%` : "—";
+      return `<div class="mes-board">${lead}
+      <div class="mb-c"><span class="mb-cv"><span class="green">${w}</span>–<span class="red">${l}</span></span><span class="mb-cl">Ganadas–perdidas</span></div>
+      <div class="mb-c"><span class="mb-cv yellow">${p}</span><span class="mb-cl">Pendientes${v ? ` · ${_pl(v, "nula", "nulas")}` : ""}</span></div>
+      ${dias("")}
+      <div class="mb-c"><span class="mb-cv ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</span><span class="mb-cl">ROI del mes</span></div>
+      <div class="mb-c"><span class="mb-cv">${wr}</span><span class="mb-cl">% acierto</span></div>
+      <div class="mb-c"><span class="mb-cv">${fmt(apo)}</span><span class="mb-cl">Apostado</span></div>
     </div>`;
     }
 
@@ -1251,11 +1205,7 @@
         const pct = (info && info.apostado > 0) ? `<span class="cal-pct">${nt >= 0 ? "+" : ""}${(nt / info.apostado * 100).toFixed(0)}%</span>` : "";
         celdas += `<button class="cal-cell ${cls}" data-cal-day="${fecha}"><span class="cal-num">${d}</span>${monto}${pct}</button>`;
       }
-      return `<div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Neto del mes</div><div class="kpi-value ${signColor(netoMes)}">${fmts(netoMes)}</div></div>
-      <div class="kpi"><div class="kpi-label">Días +/−</div><div class="kpi-value"><span class="green">${diasGanados}</span> / <span class="red">${diasPerdidos}</span></div></div>
-    </div>
-    ${_resumenMes(mesCalActual)}
+      return `${_tableroMes(mesCalActual, netoMes, diasGanados, diasPerdidos)}
     <div class="cal-grid">${celdas}</div>
     <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>Sin/0</span></div>
     <div id="calDetail" class="cal-detail"><div class="empty">Toca un día para ver el detalle</div></div>`;
@@ -1318,8 +1268,12 @@
 
     // Paleta fija por tipo (mismo verde acento + tonos complementarios del tema,
     // sin introducir colores ajenos a la identidad visual existente).
-    const TIPO_MIX_COLORS = ["#7C83FF", "#3DD68C", "#F5B54A", "#FF6B6B", "#4CC9F0", "#C084FC", "#8A909B"];
-    function tipoMixColor(i) { return TIPO_MIX_COLORS[i % TIPO_MIX_COLORS.length]; }
+    // Categorías (no resultados): sin verde ni rojo para no confundirlas con ganada/perdida (INV-MINI-51).
+    // INV-MINI-51: categorías en tiza y verdes de cancha, en escala por volumen (la primera es la que más
+    // pesa), cada paso claramente más oscuro o claro que el anterior. El amarillo es solo selección y acción.
+    const TIPO_MIX_OSCURO = ["#F2F4EF", "#C2D9CB", "#93BCA5", "#6A9F84", "#4A8067", "#336650", "#24503E"];
+    const TIPO_MIX_CLARO = ["#0B2A1F", "#1F4D3A", "#356F55", "#4F8E71", "#72AA8F", "#98C3AC", "#BFD9CA"];
+    function tipoMixColor(i) { const r = document.documentElement.dataset.theme === "light" ? TIPO_MIX_CLARO : TIPO_MIX_OSCURO; return r[i % r.length]; }
 
     function renderTipoMixLegend(tipos) {
       const totalN = tipos.reduce((s, t) => s + t.wins + t.losses, 0) || 1;
@@ -1537,9 +1491,9 @@
       return `<div class="pat-conf pat-conf--${cls}"><span class="pat-conf-dot"></span>Confianza <strong>${_patInline(lbl)}</strong></div>`;
     }
     function _patCallLine(line, cls) {
-      const { ico, rest } = _patSplitIcon(line.trim());
-      const fb = cls === "warn" ? "⚠️" : cls === "note" ? "✅" : "💡";
-      return `<div class="pat-${cls}"><span class="pat-ico">${ico || fb}</span><span>${_patInline(rest)}</span></div>`;
+      const { rest } = _patSplitIcon(line.trim());
+      const lbl = cls === "warn" ? "Ojo" : cls === "note" ? "Bien" : "Idea";
+      return `<div class="pat-${cls}"><span class="pat-lbl">${lbl}</span><span>${_patInline(rest)}</span></div>`;
     }
     function _patSteps(block) {
       const rows = block.map((l, i) => {
@@ -1583,9 +1537,9 @@
       return _patCallout(block);
     }
     function _patHeader(txt, lvl, theme) {
-      const { ico, rest } = _patSplitIcon(txt);
-      if (lvl === 1) return `<div class="pat-hero"><span class="pat-ico">${ico || "📊"}</span><span>${_patInline(rest)}</span></div>`;
-      return `<div class="pat-sec pat-sec--${theme}"><span class="pat-ico">${ico || "•"}</span><span>${_patInline(rest)}</span></div>`;
+      const { rest } = _patSplitIcon(txt);
+      if (lvl === 1) return `<div class="pat-hero"><span>${_patInline(rest)}</span></div>`;
+      return `<div class="pat-sec pat-sec--${theme}"><span>${_patInline(rest)}</span></div>`;
     }
     function renderPatronesMarkdown(raw) {
       const lines = esc(raw || "").replace(/\r/g, "").split("\n");
@@ -1698,7 +1652,7 @@
       if (el) {
         el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
-            <div class="loader-logo ai-wait">${ico("sparkles", "ico-lg")}</div>
+            <div class="loader-bar ai-wait" aria-hidden="true"><div class="loader-bar-fill"></div></div>
             <p>Claude está revisando tu historial para ver en qué te va mejor y peor…</p>
             <small style="color:var(--text-3)">(Este proceso puede tardar unos 10-20 segundos)</small>
           </div>`;
@@ -1747,7 +1701,6 @@
               Claude revisa tus apuestas resueltas y te dice en qué deportes, mercados, días y cuotas te va mejor o peor. Tarda unos 20 segundos.
             </div>
             <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:32px 20px">
-              <div>${ico("sparkles", "ico-lg")}</div>
               ${_resueltasN() < 30
                 ? `<p style="text-align:center;margin:0">Necesitas al menos 30 apuestas resueltas para buscar patrones. Llevas ${_resueltasN()}.</p>`
                 : `<p style="text-align:center;margin:0">Todavía no has buscado patrones en este canal.</p>
@@ -1760,7 +1713,7 @@
       if (_patronesCargando) {
         el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
-            <div class="loader-logo ai-wait">${ico("sparkles", "ico-lg")}</div>
+            <div class="loader-bar ai-wait" aria-hidden="true"><div class="loader-bar-fill"></div></div>
             <p>Claude está revisando tu historial para ver en qué te va mejor y peor…</p>
             <small style="color:var(--text-3)">(Este proceso puede tardar unos 10-20 segundos)</small>
           </div>`;
@@ -1841,12 +1794,9 @@
           detalle = `Rinde <strong>${edgeP}</strong> por unidad apostada${ic ? `, pero con ${c.n_resueltas ?? "estas"} apuestas el margen va de ${ic}` : ""}: no se distingue de cero. Todavía no hay base para decir que el sistema gana ni que pierde; no subas el stake por esta cifra. ${base}`;
         }
         ventajaHtml = `
-    <div class="card" style="border:1px solid ${col};background:${bg};margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div style="font-weight:650;font-size:14px;color:${col}">${titulo}</div>
-        <div style="font-family:var(--font-num);font-size:13px;color:${col}">edge ${edgeP}/stake</div>
-      </div>
-      <div style="font-size:12px;color:color-mix(in srgb, var(--text-2) 55%, var(--text));margin-top:6px;line-height:1.5">${detalle}</div>
+    <div class="card verdict-card" style="margin-bottom:10px">
+      <div class="card-head" style="background:${col}"><div class="card-title" style="color:var(--on-sem)">${titulo}</div><span class="card-meta" style="color:var(--on-sem)">edge ${edgeP}/stake</span></div>
+      <div class="card-text">${detalle}</div>
     </div>`;
       }
 
@@ -1856,8 +1806,8 @@
         // Aviso de muestra baja (n<30): los prospectivos no son fiables aún (aditivo, tolera ausencia).
         const avisoMuestra = (c.muestra_suficiente === false)
           ? `
-    <div class="card" style="border:1px solid var(--pend);background:var(--pend-bg);margin-bottom:10px">
-      <div style="font-size:12px;color:var(--pend);line-height:1.5"><strong>Muestra baja</strong> (${c.n_resueltas ?? 0} resueltas &lt; 30): los valores prospectivos (p95/p99, racha esperada) son orientativos, todavía no fiables. Ganan precisión al acumular historial.</div>
+    <div class="bt-alert bt-alert-amber" style="margin:0 0 10px">
+      <div><strong>Muestra baja</strong> (${c.n_resueltas ?? 0} resueltas &lt; 30): los valores prospectivos (p95/p99, racha esperada) son orientativos, todavía no fiables. Ganan precisión al acumular historial.</div>
     </div>`
           : "";
         robustoHtml = avisoMuestra + `
@@ -1868,10 +1818,10 @@
         <div class="capital-amount">${fmt(c.capital_comodo_robusto)}</div>
         <div class="capital-sub">Aguanta la peor racha esperable en 99 de cada 100 simulaciones</div>
       </div>
-      <div style="margin-top:8px;padding:10px 12px;background:var(--card2);border-radius:var(--radius-md);border:1px solid var(--border)">
+      <div class="cap-rows">
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
           <span style="color:var(--text-2)">Capital mínimo robusto</span>
-          <span style="font-family:var(--font-num);color:var(--pend)">${fmt(c.capital_minimo_robusto)}</span>
+          <span style="font-family:var(--font-num);color:var(--text)">${fmt(c.capital_minimo_robusto)}</span>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
           <span style="color:var(--text-2)">↳ Drawdown p95 (Monte Carlo)</span>
@@ -1882,16 +1832,16 @@
           <span style="font-family:var(--font-num);color:var(--text)">${fmt(c.exp_maxima)}</span>
         </div>
       </div>
-      <div class="cap-grid" style="margin-top:10px">
-        <div class="cap-stat"><div class="cap-stat-val red">${c.peor_racha_esperada ?? "—"}</div><div class="cap-stat-lbl">Peor racha esperada (p95)</div></div>
-        <div class="cap-stat"><div class="cap-stat-val accent">${c.simultaneas_max_capital ?? "—"}</div><div class="cap-stat-lbl">Simultáneas que soporta</div></div>
+      <div class="cap-rows" style="margin-top:0">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--text-2)">Peor racha esperada (p95)</span><span class="red" style="font-family:var(--font-num)">${c.peor_racha_esperada ?? "—"}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--text-2)">Simultáneas que soporta</span><span style="font-family:var(--font-num)">${c.simultaneas_max_capital ?? "—"}</span></div>
       </div>
     </div>`;
       }
 
       // ── Card desglose capital mínimo ──────────────────────────────────────
       const desglose = (c.exp_maxima != null && c.drawdown_racha != null) ? `
-    <div style="margin-top:10px;padding:10px 12px;background:var(--card2);border-radius:var(--radius-md);border:1px solid var(--border)">
+    <div class="cap-rows">
       <div class="mini-head">Composición del mínimo</div>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
         <span style="color:var(--text-2)">Exposición simultánea máx.</span>
@@ -2556,7 +2506,7 @@
       return `<div class="section-header">Historial de apuestas</div>
     <div class="g-toolbar">
       <button class="btn-add" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
-      <button class="btn-unidad" data-action="open-unidad" title="Cuánto dinero vale 1 unidad">${ico("coins", "ico-sm")}1u = ${esc(fmtEq(1).replace("≈ ", ""))}</button>
+      <button class="btn-unidad" data-action="open-unidad" title="Cuánto dinero vale 1 unidad">1u = ${esc(fmtEq(1).replace("≈ ", ""))}</button>
       <span class="g-count">${_pl(DATA?.apuestas?.length ?? 0, "registrada", "registradas")}</span>
     </div>
     <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
@@ -2616,7 +2566,7 @@
         if (va > vb) return 1 * dir;
         return 0;
       });
-      const filtroBanner = momentumActivo ? `<div class="filter-chip active" style="margin-bottom:8px">Filtrado a picks de Momentum <button data-action="wl-clear-momentum" style="background:none;border:none;color:inherit;margin-left:6px;cursor:pointer">✕</button></div>` : "";
+      const filtroBanner = momentumActivo ? `<div class="filter-chip active" style="margin-bottom:8px">Filtrado a picks de Momentum <button data-action="wl-clear-momentum" aria-label="Quitar filtro" style="background:none;border:none;color:inherit;margin-left:6px;cursor:pointer;display:inline-flex;vertical-align:middle">${ico("x", "ico-sm")}</button></div>` : "";
       if (!ordenado.length) return `${filtroBanner}<div class="empty">${term ? `Ninguna apuesta coincide con «${esc(filtroEquipo.trim())}».` : "Ninguna apuesta coincide con estos filtros."}<br><button class="link-btn" data-action="wl-clear-all">Quitar filtros</button></div>`;
       const totalPages = Math.max(1, Math.ceil(ordenado.length / WL_PAGE_SIZE));
       if (wlPage > totalPages) wlPage = totalPages;
@@ -2673,14 +2623,14 @@
       const clvTag = typeof a.clv === "number" ? `<span class="wl-tag ${a.clv >= 0 ? "green" : "red"}">CLV ${a.clv >= 0 ? "+" : ""}${(a.clv * 100).toFixed(1)}%</span>` : "";
       const evRef = _evRefTexto(a);
       const evLine = evRef ? `<div class="wl-meta" style="color:${evRef.color}">${evRef.html}</div>` : "";
-      const label = esc(esParlay ? `Parlay · ${a.equipo2 || ""}` : partidoDe(a));
+      const label = esc(esParlay ? _parlayLbl(a) : partidoDe(a));
       const rid = a.row_id;
       const btnEdit = `<button class="btn-edit" data-action="edit-bet" data-rowid="${rid}" aria-label="Editar ${label}" title="Editar">${ico("edit")}</button>`;
       const btnDel = `<button class="btn-del" data-action="delete-bet" data-rowid="${rid}" data-label="${label}" aria-label="Borrar ${label}" title="Borrar">${ico("trash")}</button>`;
       const dia = diaSemanaLabel(a);
       const fechaTag = wlSortCol !== "fecha" ? `<span class="wl-tag">${esc(_wlFechaCorta(fecha))} · ${dia}</span>` : "";
       const row = `<div class="wl-row">
-        <div class="bet-dot ${cls}" title="${estado}" role="img" aria-label="${estado}">${ico(_STATUS_ICO[a.status] || "clock")}</div>
+        <div class="bet-dot ${cls}" title="${estado}" role="img" aria-label="${estado}">${_STATUS_LETRA[a.status] || "J"}</div>
         <div class="wl-main">
           <div class="wl-teams">${partido}</div>
           <div class="wl-meta">${esc(a.liga || a.deporte || "—")} · ${mercado}</div>
@@ -2762,7 +2712,10 @@
       return null;
     }
 
-    const _STATUS_ICO = { win: "check", loss: "x", void: "minus" };
+    // Marcador de tele (INV-MINI-51): pestaña con letra, no icono. G ganada, P perdida, N nula, J en juego.
+    const _STATUS_LETRA = { win: "G", loss: "P", void: "N" };
+    // El bot guarda a veces el parlay como «PARLAY x3»: no anteponer otra vez «Parlay».
+    function _parlayLbl(a) { const e = String(a.equipo2 || "").trim(); return /^parlay\b/i.test(e) ? e : `Parlay · ${e}`; }
     // INV-MINI-46: partido aplazado, suspendido, abandonado… con motivo y fecha nueva. Vacío en un partido normal.
     function _fechaSuspension(s) {
       if (!s) return "";
@@ -2791,7 +2744,7 @@
       const _stMap = { win: ["Ganada", "win"], loss: ["Perdida", "loss"], void: ["Nula", "void"] };
       const [statusLabel, badgeKey] = _stMap[a.status] || ["Pendiente", "pend"];
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
-      const teamsLabel = esParlay ? `Parlay · ${esc(a.equipo2 || "")}` : `${esc(partidoDe(a))}`;
+      const teamsLabel = esParlay ? esc(_parlayLbl(a)) : `${esc(partidoDe(a))}`;
       const metaLabel = esParlay ? `${esc(a.deporte)} · Acumulador @ ${esc(a.cuota)} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}` : `${esc(a.deporte)} · ${esc(formatTipoApuesta(a))} @ ${esc(a.cuota)} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}`;
       // INV-BIZ-16: patas estructuradas del parlay/combinada. Se muestra cada pick
       // con todos sus datos (antes solo se veía la pata #1 en las columnas planas).
@@ -2811,13 +2764,13 @@
       // INV-XCUT-20: EV del ticket frente a la línea justa de la referencia (1xBet) al registrar el pick.
       const evTxt = _evRefTexto(a);
       const evHtml = evTxt ? `<div class="bet-meta" style="color:${evTxt.color}">${evTxt.html}</div>` : "";
-      return `<div class="bet-item"><div class="bet-dot ${icon}" title="${statusLabel}" role="img" aria-label="${statusLabel}">${ico(_STATUS_ICO[a.status] || "clock")}</div><div class="bet-info"><div class="bet-teams">${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right"><div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}</div></div>`;
+      return `<div class="bet-item"><div class="bet-dot ${icon}" title="${statusLabel}" role="img" aria-label="${statusLabel}">${_STATUS_LETRA[a.status] || "J"}</div><div class="bet-info"><div class="bet-teams">${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right"><div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}</div></div>`;
     }
 
     /* ── Charts ── */
     function axisM(v) { const a = Math.abs(v); return a >= 1000 ? `${(v / 1000).toFixed(1)} mil u` : `${+Number(v).toFixed(2)}u` }
     // Colores de gráfica SIEMPRE desde variables del tema (INV-MINI-16/44): nunca hex fijos.
-    const CHART_FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+    const CHART_FONT = "'Saira Condensed', 'Arial Narrow', sans-serif";
     function cAlpha(v, a) { return _hexAlpha(cssVar(v) || "#888888", a); }
     // Relleno degradado vertical bajo una línea (se resuelve con el área ya medida).
     function cFill(v) {
@@ -2849,14 +2802,14 @@
       const datos = monthlyPLVista === "semanal" ? calcSemanal() : DATA.grafica_meses.map(m => ({ periodo: m.mes, neto: m.neto }));
       if (!datos.length) return;
       const labels = datos.map(d => monthlyPLVista === "semanal" ? d.periodo.replace(/^\d{4}-/, "") : mesLabel(d.periodo));
-      charts.monthlypl = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Net", data: datos.map(d => +d.neto.toFixed(2)), backgroundColor: datos.map(d => d.neto >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.monthlypl = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Net", data: datos.map(d => +d.neto.toFixed(2)), backgroundColor: datos.map(d => d.neto >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartMeses() {
       const c = document.getElementById("chartMeses");
       if (!c || !DATA.grafica_meses.length) return;
       destroyChart("meses");
-      charts.meses = new Chart(c, { type: "bar", data: { labels: DATA.grafica_meses.map(m => mesLabel(m.mes)), datasets: [{ label: "Apostado", data: DATA.grafica_meses.map(m => m.apostado), backgroundColor: cAlpha("--chart-tick", 0.45), borderRadius: 4, borderSkipped: false }, { label: "Ganado", data: DATA.grafica_meses.map(m => m.ganado), backgroundColor: cAlpha("--accent", 0.9), borderRadius: 4, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, labels: { font: { size: 11, family: CHART_FONT }, boxWidth: 10, padding: 10, color: cssVar("--text-2") } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.meses = new Chart(c, { type: "bar", data: { labels: DATA.grafica_meses.map(m => mesLabel(m.mes)), datasets: [{ label: "Apostado", data: DATA.grafica_meses.map(m => m.apostado), backgroundColor: cAlpha("--chart-tick", 0.45), borderRadius: 0, borderSkipped: false }, { label: "Ganado", data: DATA.grafica_meses.map(m => m.ganado), backgroundColor: cAlpha("--accent", 0.9), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, labels: { font: { size: 11, family: CHART_FONT }, boxWidth: 10, padding: 10, color: cssVar("--text-2") } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartDep() {
@@ -2864,7 +2817,7 @@
       if (!c || !DATA.deportes.length) return;
       destroyChart("dep");
       const deps = [...DATA.deportes].sort((a, b) => b.roi - a.roi);
-      charts.dep = new Chart(c, { type: "bar", data: { labels: deps.map(d => d.nombre), datasets: [{ label: "ROI %", data: deps.map(d => parseFloat(d.roi.toFixed(1))), backgroundColor: deps.map(d => d.roi >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v}%`, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.dep = new Chart(c, { type: "bar", data: { labels: deps.map(d => d.nombre), datasets: [{ label: "ROI %", data: deps.map(d => parseFloat(d.roi.toFixed(1))), backgroundColor: deps.map(d => d.roi >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v}%`, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartRolling() {
@@ -2899,7 +2852,7 @@
       Chart.defaults.plugins.tooltip.borderColor = cssVar("--border");
       Chart.defaults.plugins.tooltip.borderWidth = 1;
       Chart.defaults.plugins.tooltip.padding = 12;
-      Chart.defaults.plugins.tooltip.cornerRadius = 12;
+      Chart.defaults.plugins.tooltip.cornerRadius = 0;
       Chart.defaults.plugins.tooltip.boxPadding = 4;
       Chart.defaults.plugins.tooltip.titleFont = { weight: "500", size: 11 };
       Chart.defaults.plugins.tooltip.bodyFont = { weight: "600", size: 13 };
@@ -3348,7 +3301,7 @@
       return `<div class="g-card">
       <div class="g-card-head">
         <div class="g-main">
-          <div class="bet-dot ${stCls}" title="${stLbl}" role="img" aria-label="${stLbl}">${ico(_STATUS_ICO[a.status] || "clock")}</div>
+          <div class="bet-dot ${stCls}" title="${stLbl}" role="img" aria-label="${stLbl}">${_STATUS_LETRA[a.status] || "J"}</div>
           <div style="min-width:0">
             <div class="g-teams">${esc(partidoDe(a))}</div>
             <div class="g-meta">${esc(a.deporte || "")}${a.deporte ? " · " : ""}${esc(a.tipo || "")} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${a.fecha_partido ? ` · <span class="nowrap">${esc(_fechaLarga(a.fecha_partido))}</span>` : ""}${clvStr}${evStr}</div>

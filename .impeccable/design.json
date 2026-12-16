@@ -1,112 +1,377 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T06:23:55.513790+00:00",
+  "generatedAt": "2026-12-16T18:09:59+00:00",
   "title": "Design System: Betting Stats",
+  "seededFrom": "seed:9bf8b7a52c727f3d",
   "extensions": {
     "colorMeta": {
-      "indigo-accent": {
+      "pitch": {
         "role": "primary",
-        "displayName": "Índigo",
-        "canonical": "#7C83FF",
-        "light": "#4F57E6"
+        "displayName": "Verde de cancha",
+        "canonical": "#0B2A1F",
+        "tonalRamp": [
+          "#040E0A",
+          "#162A23",
+          "#2E493F",
+          "#4A695E",
+          "#6B8B7F",
+          "#8FADA2",
+          "#B7D0C6",
+          "#E3F3ED"
+        ]
       },
-      "indigo-solid": {
+      "pitch-2": {
         "role": "primary",
-        "displayName": "Índigo sólido",
-        "canonical": "#5B63F0",
-        "light": "#4F57E6"
+        "displayName": "Banda de cancha",
+        "canonical": "#123A2B",
+        "tonalRamp": [
+          "#030E0A",
+          "#112B22",
+          "#284A3E",
+          "#446B5D",
+          "#658D7D",
+          "#8AAFA0",
+          "#B3D1C5",
+          "#E1F4EC"
+        ]
       },
-      "win-green": {
-        "role": "semantic",
-        "displayName": "Verde ganada",
-        "canonical": "#3DD68C",
-        "light": "#0A683B"
+      "pitch-3": {
+        "role": "primary",
+        "displayName": "Cancha alta",
+        "canonical": "#194A37",
+        "tonalRamp": [
+          "#010F09",
+          "#0B2C21",
+          "#214B3D",
+          "#3D6C5B",
+          "#5E8E7C",
+          "#84B19F",
+          "#AFD3C4",
+          "#DEF5EB"
+        ]
       },
-      "loss-red": {
-        "role": "semantic",
-        "displayName": "Rojo perdida",
-        "canonical": "#FF6B6B",
-        "light": "#B42026"
+      "pitch-band": {
+        "role": "primary",
+        "displayName": "Rótulo profundo",
+        "canonical": "#0E3325",
+        "tonalRamp": [
+          "#030E0A",
+          "#132B22",
+          "#2A4A3E",
+          "#466A5D",
+          "#678C7D",
+          "#8CAEA0",
+          "#B5D1C5",
+          "#E2F4EC"
+        ]
       },
-      "pending-amber": {
-        "role": "semantic",
-        "displayName": "Ámbar pendiente",
+      "pitch-nav": {
+        "role": "primary",
+        "displayName": "Verde de navegación",
+        "canonical": "#071C14",
+        "tonalRamp": [
+          "#060D0A",
+          "#1A2923",
+          "#344740",
+          "#51675F",
+          "#71897F",
+          "#95ABA2",
+          "#BCCEC7",
+          "#E6F2ED"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Tiza",
+        "canonical": "#F2F4EF",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#242523",
+          "#414340",
+          "#60625F",
+          "#818380",
+          "#A4A6A2",
+          "#C8CAC7",
+          "#EEEFED"
+        ]
+      },
+      "chalk-2": {
+        "role": "neutral",
+        "displayName": "Tiza verde",
+        "canonical": "#B4D6C2",
+        "tonalRamp": [
+          "#040E09",
+          "#162A21",
+          "#2E493D",
+          "#4B695B",
+          "#6C8B7C",
+          "#90AD9F",
+          "#B8D0C4",
+          "#E4F3EB"
+        ]
+      },
+      "chalk-3": {
+        "role": "neutral",
+        "displayName": "Tiza apagada",
+        "canonical": "#9CC4AD",
+        "tonalRamp": [
+          "#030E09",
+          "#132B21",
+          "#2A4A3C",
+          "#466B5A",
+          "#678C7B",
+          "#8CAF9E",
+          "#B5D1C3",
+          "#E2F4EB"
+        ]
+      },
+      "broadcast-yellow": {
+        "role": "secondary",
+        "displayName": "Amarillo de transmisión",
+        "canonical": "#E8C400",
+        "tonalRamp": [
+          "#150800",
+          "#372000",
+          "#5B3D00",
+          "#7F5C08",
+          "#A17F2F",
+          "#C2A359",
+          "#E1C98C",
+          "#FEEFC7"
+        ]
+      },
+      "on-yellow": {
+        "role": "secondary",
+        "displayName": "Tinta sobre amarillo",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "win-dark": {
+        "role": "tertiary",
+        "displayName": "Ganada (oscuro)",
+        "canonical": "#4ADE80",
+        "tonalRamp": [
+          "#001302",
+          "#00340F",
+          "#005724",
+          "#007B3F",
+          "#009F5E",
+          "#40C183",
+          "#84E2AD",
+          "#C7FFDC"
+        ]
+      },
+      "loss-dark": {
+        "role": "tertiary",
+        "displayName": "Perdida (oscuro)",
+        "canonical": "#FF8E82",
+        "tonalRamp": [
+          "#1F0003",
+          "#4A0512",
+          "#761D28",
+          "#A13A43",
+          "#C75D62",
+          "#E98586",
+          "#FFB0B0",
+          "#FFDFDE"
+        ]
+      },
+      "pend-dark": {
+        "role": "tertiary",
+        "displayName": "Pendiente (oscuro)",
         "canonical": "#F5B54A",
-        "light": "#8F5D00"
+        "tonalRamp": [
+          "#190500",
+          "#3F1A00",
+          "#663406",
+          "#8C5320",
+          "#B07540",
+          "#D19967",
+          "#EFC197",
+          "#FFEACE"
+        ]
       },
-      "graphite-page": {
+      "light-ground": {
         "role": "neutral",
-        "displayName": "Grafito página",
-        "canonical": "#0B0C0E"
+        "displayName": "Suelo claro",
+        "canonical": "#E2E8DE",
+        "tonalRamp": [
+          "#0A0C0A",
+          "#232622",
+          "#3F443E",
+          "#5E635D",
+          "#7F847D",
+          "#A2A7A0",
+          "#C6CBC5",
+          "#EDEFEC"
+        ]
       },
-      "graphite-card": {
+      "light-card": {
         "role": "neutral",
-        "displayName": "Grafito tarjeta",
-        "canonical": "#16181C"
+        "displayName": "Tarjeta clara",
+        "canonical": "#F2F4EF",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#242523",
+          "#414340",
+          "#60625F",
+          "#818380",
+          "#A4A6A2",
+          "#C8CAC7",
+          "#EEEFED"
+        ]
       },
-      "ink": {
+      "light-card-2": {
         "role": "neutral",
-        "displayName": "Tinta",
-        "canonical": "#F3F4F6"
+        "displayName": "Tarjeta clara 2",
+        "canonical": "#E6ECE2",
+        "tonalRamp": [
+          "#0A0C0A",
+          "#232622",
+          "#3F443E",
+          "#5E635D",
+          "#7F847D",
+          "#A2A7A0",
+          "#C6CBC5",
+          "#EDEFEC"
+        ]
+      },
+      "light-text-2": {
+        "role": "neutral",
+        "displayName": "Texto claro 2",
+        "canonical": "#3D584C",
+        "tonalRamp": [
+          "#050D0A",
+          "#182923",
+          "#30483F",
+          "#4D685E",
+          "#6E8A7F",
+          "#92ACA2",
+          "#BACFC6",
+          "#E5F2ED"
+        ]
+      },
+      "light-text-3": {
+        "role": "neutral",
+        "displayName": "Texto claro 3",
+        "canonical": "#4F6A5E",
+        "tonalRamp": [
+          "#050D0A",
+          "#182923",
+          "#31483F",
+          "#4E685E",
+          "#6E8A7F",
+          "#92ACA2",
+          "#BACFC6",
+          "#E5F2ED"
+        ]
+      },
+      "win-light": {
+        "role": "tertiary",
+        "displayName": "Ganada (claro)",
+        "canonical": "#11703A",
+        "tonalRamp": [
+          "#001105",
+          "#003017",
+          "#00512F",
+          "#19744B",
+          "#43966B",
+          "#6FB88F",
+          "#9FDAB7",
+          "#D5F9E3"
+        ]
+      },
+      "loss-light": {
+        "role": "tertiary",
+        "displayName": "Perdida (claro)",
+        "canonical": "#B42026",
+        "tonalRamp": [
+          "#240002",
+          "#54000D",
+          "#840021",
+          "#B11F3B",
+          "#D94A5A",
+          "#FB767F",
+          "#FFA6AA",
+          "#FFDADA"
+        ]
+      },
+      "pend-light": {
+        "role": "tertiary",
+        "displayName": "Pendiente (claro)",
+        "canonical": "#8A5A00",
+        "tonalRamp": [
+          "#170701",
+          "#3B1D07",
+          "#603819",
+          "#855632",
+          "#A97751",
+          "#CA9C77",
+          "#E8C2A3",
+          "#FFEAD6"
+        ]
       }
     },
     "typographyMeta": {
-      "hero": {
-        "displayName": "Hero",
-        "purpose": "La cifra principal de la vista, una por pantalla."
+      "display": {
+        "displayName": "Display",
+        "purpose": "Neto total del Resumen y ROI del récord; inclinada −8°; 112px en escritorio."
       },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Encabezado de sección."
+      "board": {
+        "displayName": "Board",
+        "purpose": "Neto del mes en el tablero del calendario, inclinada −8°."
       },
       "metric": {
         "displayName": "Metric",
-        "purpose": "Valores de KPI."
+        "purpose": "Cifras de franjas: 30px héroe, 26px KPI y tablero, 18–20px filas."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Rótulo de sección suelto en mayúsculas; 26px en escritorio."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Título de tarjeta."
+        "purpose": "Rótulo de tarjeta; modal a 20px; marcador 19/22px."
       },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Texto corrido."
+      "button": {
+        "displayName": "Button",
+        "purpose": "Botones en mayúsculas condensadas."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Etiquetas de KPI y metadatos."
+        "purpose": "Etiquetas de campo, navegación y cabecera de tabla en mayúsculas."
       },
-      "code": {
-        "displayName": "Code",
-        "purpose": "Fragmentos de código dentro del texto de Patrones IA."
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido en Saira con cifras tabulares."
       }
     },
     "shadows": [
       {
-        "name": "toast",
-        "value": "0 1px 2px rgba(0,0,0,0.25), 0 10px 30px -12px rgba(0,0,0,0.45)",
-        "purpose": "Avisos flotantes."
+        "name": "none",
+        "value": "none",
+        "purpose": "Sistema plano: box-shadow anulado en todo elemento salvo el que tiene foco."
       },
       {
-        "name": "sheet",
-        "value": "0 -10px 40px rgba(0,0,0,0.4)",
-        "purpose": "Hoja modal inferior."
-      },
-      {
-        "name": "chip-active",
-        "value": "0 1px 2px rgba(0,0,0,0.18)",
-        "purpose": "Chip de rango activo."
+        "name": "focus-ring",
+        "value": "outline: 3px solid #E8C400; outline-offset: 2px",
+        "purpose": "Único relieve; en tema claro el contorno es #0B2A1F."
       }
     ],
     "motion": [
       {
         "name": "ease",
-        "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        "purpose": "Curva estándar de toda la app."
-      },
-      {
-        "name": "sheet-in",
-        "value": "0.32s",
-        "purpose": "Entrada de la hoja modal."
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva de salida de modales y transiciones existentes (--ease)."
       }
     ],
     "breakpoints": [
@@ -115,101 +380,144 @@
         "value": "768px"
       },
       {
-        "name": "wide",
+        "name": "wager-table",
         "value": "1100px"
       }
     ]
   },
   "components": [
     {
+      "name": "Marcador",
+      "kind": "custom",
+      "refersTo": "bug-score",
+      "description": "Rótulo del partido arriba de cada pantalla: nombre, récord en amarillo y canal, inclinado −10°.",
+      "html": "<div class=\"ds-bug\"><span class=\"ds-bug-name\">Smart AI</span><span class=\"ds-bug-score\">412–318</span><span class=\"ds-bug-canal\">Canal 1</span></div>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-bug{display:inline-flex;height:38px;transform:skewX(-10deg);margin-left:5px;background:var(--pitch);}.ds-bug>*{display:flex;align-items:center;padding:0 12px;white-space:nowrap;}.ds-bug-name{background:var(--chalk);color:var(--pitch);font:800 19px/1 var(--font-head);text-transform:uppercase;letter-spacing:.02em;}.ds-bug-score{background:var(--hl);color:var(--on-hl);font:800 22px/1 var(--font-head);}.ds-bug-canal{background:var(--pitch-3);color:var(--chalk);font:700 14px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;}"
+    },
+    {
       "name": "Botón principal",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Acción principal de la pantalla.",
-      "html": "<button class=\"ds-btn\">Registrar apuesta</button>",
-      "css": ".ds-btn{background:#5B63F0;color:#fff;border:none;border-radius:999px;padding:0 20px;min-height:46px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:transform .15s,filter .2s}.ds-btn:hover{filter:brightness(1.06)}.ds-btn:focus-visible{outline:2px solid #7C83FF;outline-offset:2px}.ds-btn:active{transform:scale(.97)}"
+      "description": "Acción principal de la pantalla: barra amarilla llena en mayúsculas.",
+      "html": "<button class=\"ds-btn-primary\">Nueva apuesta</button>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-primary{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--hl);color:var(--on-hl);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-primary:hover{background:#F5D21A;}.ds-btn-primary:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-primary:active{background:#D9B700;}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acción secundaria al lado de la principal (Compartir).",
+      "html": "<button class=\"ds-btn-sec\">Compartir</button>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-sec{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-sec:hover{background:var(--pitch-3);}.ds-btn-sec:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-sec:active{background:var(--pitch);}"
+    },
+    {
+      "name": "Tarjeta con rótulo",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cuerpo plano con el rótulo de transmisión a sangre como primer hijo.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-rotulo\"><span>Historial</span><span class=\"ds-meta\">730</span></div><p>412 ganadas · 318 perdidas · 14 pendientes</p></div>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-card{background:var(--pitch-2);padding:14px 16px 16px;font-size:15px;line-height:1.5;}.ds-rotulo{display:flex;justify-content:space-between;align-items:center;min-height:42px;margin:-14px -16px 14px;padding:10px 16px;background:var(--band);color:var(--chalk);font:800 17px/1.1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;}.ds-meta{color:var(--chalk-2);font-weight:700;font-size:16px;}"
+    },
+    {
+      "name": "Rótulo de sección",
+      "kind": "custom",
+      "refersTo": "section-slate",
+      "description": "Título de sección suelto: pizarra de tiza inclinada.",
+      "html": "<h2 class=\"ds-slate\">Rendimiento <span>(30 días)</span></h2>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-slate{display:table;margin:0 0 12px 5px;padding:7px 14px 6px;background:var(--chalk);color:var(--pitch);transform:skewX(-10deg);font:800 18px/1.1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;}.ds-slate span{color:var(--pitch-3);}"
+    },
+    {
+      "name": "Franja de cifras",
+      "kind": "custom",
+      "refersTo": "number-cell",
+      "description": "Celdas sobre el fondo con costuras de 2px (héroe, tablero, capital, CLV).",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-cell\"><b>+6.4%</b><span>ROI</span></div><div class=\"ds-cell\"><b>56%</b><span>% acierto</span></div><div class=\"ds-cell\"><b>412–318</b><span>Récord · 9 nulas</span></div></div>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--pitch);}.ds-cell{background:var(--pitch-2);padding:12px 16px 14px;min-width:0;}.ds-cell b{display:block;font:800 30px/1 var(--font-head);}.ds-cell span{display:block;margin-top:5px;font-size:13px;color:var(--chalk-2);}"
     },
     {
       "name": "Chips de rango",
       "kind": "chip",
-      "refersTo": "range-chip",
-      "description": "Selector de periodo.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-on\">30 días</button><button class=\"ds-chip\">Todo</button></div>",
-      "css": ".ds-chips{display:inline-flex;gap:2px;background:#121418;border-radius:999px;padding:3px}.ds-chip{min-height:44px;padding:0 14px;border:none;background:transparent;color:#A1A6B0;border-radius:999px;font:550 13px Inter,system-ui,sans-serif;cursor:pointer}.ds-chip:hover{color:#F3F4F6}.ds-chip:focus-visible{outline:2px solid #7C83FF}.ds-chip:active{transform:scale(.96)}.ds-on{background:#16181C;color:#F3F4F6;box-shadow:0 1px 2px rgba(0,0,0,.18)}"
+      "refersTo": "chip",
+      "description": "Selector cuadrado; el elegido en amarillo.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">7D</button><button class=\"ds-chip ds-on\">30D</button><button class=\"ds-chip\">Todo</button></div>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-chips{display:flex;gap:2px;}.ds-chip{min-height:44px;padding:0 14px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk-2);font:700 15px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-chip:hover{color:var(--chalk);}.ds-chip:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-chip.ds-on,.ds-chip:active{background:var(--hl);color:var(--on-hl);}"
     },
     {
-      "name": "Tarjeta con KPI",
-      "kind": "card",
-      "refersTo": "kpi-tile",
-      "description": "Tarjeta con baldosas de métricas.",
-      "html": "<div class=\"ds-card\"><div class=\"ds-kpi\"><div class=\"ds-l\">Win rate</div><div class=\"ds-v\">54,2 %</div></div></div>",
-      "css": ".ds-card{background:#16181C;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:18px;font-family:Inter,system-ui,sans-serif;font-feature-settings:'tnum'}.ds-kpi{background:#1F2227;border-radius:14px;padding:12px 14px}.ds-l{font-size:12.5px;font-weight:500;color:#A1A6B0;margin-bottom:6px}.ds-v{font-size:18px;font-weight:650;color:#F3F4F6;letter-spacing:-.02em}"
+      "name": "Marca de estado",
+      "kind": "custom",
+      "refersTo": "status-tab",
+      "description": "Pestaña cuadrada con letra G/P/J/N en el color del resultado.",
+      "html": "<span class=\"ds-dot ds-w\" role=\"img\" aria-label=\"Ganada\">G</span><span class=\"ds-dot ds-l\" role=\"img\" aria-label=\"Perdida\">P</span><span class=\"ds-dot ds-p\" role=\"img\" aria-label=\"Pendiente\">J</span><span class=\"ds-dot ds-v\" role=\"img\" aria-label=\"Nula\">N</span>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-dot{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin-right:6px;font:800 18px/1 var(--font-head);color:#111111;}.ds-w{background:var(--win);}.ds-l{background:var(--loss);}.ds-p{background:var(--pend);}.ds-v{background:var(--pitch-3);color:var(--chalk-2);}"
     },
     {
       "name": "Campo",
       "kind": "input",
       "refersTo": "input",
-      "description": "Campo del formulario de apuesta.",
-      "html": "<input class=\"ds-in\" placeholder=\"Cuota\">",
-      "css": ".ds-in{width:100%;min-height:46px;background:#16181C;border:1px solid rgba(255,255,255,.07);border-radius:14px;color:#F3F4F6;font:16px Inter,system-ui,sans-serif;padding:10px 14px;outline:none;transition:border-color .2s,box-shadow .2s}.ds-in:hover{border-color:rgba(255,255,255,.14)}.ds-in:focus-visible,.ds-in:focus{border-color:rgba(124,131,255,.4);box-shadow:0 0 0 3px rgba(124,131,255,.14)}"
+      "description": "Fondo hundido con línea base; el foco la pinta de amarillo.",
+      "html": "<label class=\"ds-lbl\">Monto<input class=\"ds-input\" value=\"250\"></label>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-lbl{display:block;font:700 13px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;color:var(--chalk-2);}.ds-input{display:block;width:100%;margin-top:6px;padding:10px 12px;border:0;border-bottom:2px solid #9CC4AD;border-radius:0;background:var(--pitch-3);color:var(--chalk);font:400 16px/1.3 var(--font-body);}.ds-input:hover{border-bottom-color:var(--chalk-2);}.ds-input:focus,.ds-input:focus-visible{outline:none;border-bottom-color:var(--hl);}"
     },
     {
-      "name": "Insignias de resultado",
-      "kind": "chip",
-      "refersTo": "",
-      "description": "Ganada, perdida o pendiente.",
-      "html": "<span class=\"ds-b ds-w\">Ganada</span> <span class=\"ds-b ds-x\">Perdida</span> <span class=\"ds-b ds-p\">Pendiente</span>",
-      "css": ".ds-b{display:inline-block;padding:3px 10px;border-radius:999px;font:600 12px Inter,system-ui,sans-serif}.ds-w{color:#3DD68C;background:rgba(61,214,140,.12)}.ds-x{color:#FF6B6B;background:rgba(255,107,107,.12)}.ds-p{color:#F5B54A;background:rgba(245,181,74,.12)}.ds-b:hover,.ds-b:focus-visible,.ds-b:active{filter:none}"
+      "name": "Barra de navegación",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Barra inferior verde; la pestaña activa en amarillo con filete superior.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-active\" href=\"#\">Resumen</a><a class=\"ds-nav-item\" href=\"#\">Historial</a><a class=\"ds-nav-item\" href=\"#\">Análisis</a></nav>",
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-nav{display:flex;height:64px;background:#071C14;}.ds-nav-item{flex:1;display:flex;align-items:center;justify-content:center;border-top:3px solid transparent;color:var(--chalk-2);text-decoration:none;font:700 13px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;}.ds-nav-item:hover{color:var(--chalk);}.ds-nav-item:focus-visible{outline:3px solid var(--hl);outline-offset:-3px;}.ds-nav-item.ds-active,.ds-nav-item:active{color:var(--hl);border-top-color:var(--hl);background:var(--pitch);}"
     }
   ],
   "narrative": {
-    "northStar": "El extracto de cuenta",
-    "overview": "La app se lee como el extracto de una cuenta de inversión, no como una casa de apuestas. Superficies grafito,\nuna sola familia tipográfica con cifras tabulares y un único acento índigo. El color con significado (verde,\nrojo, ámbar) se reserva para lo que ganó, perdió o sigue pendiente; todo lo demás es tinta sobre grafito.\nLa cifra manda: cada pantalla abre con el número que responde «¿cómo voy?» y el resto lo explica.\n\nSe rechaza a propósito la estética de casa de apuestas: neones, degradados en el texto, brillos, cuotas\ngritonas y celebraciones. Tampoco es un panel de trading lleno de paneles: es una sola columna que se lee\nde arriba abajo en el móvil, dentro de Telegram.",
+    "northStar": "Marcador de tele",
+    "overview": "Las cifras del canal se leen como el gráfico de transmisión de un partido de futbol en la tele mexicana: barras sólidas de color, mayúsculas condensadas y un marcador siempre visible arriba. El dueño abre la app de noche, con partidos en curso, y en un vistazo sabe si va arriba o abajo: el marcador inclinado dice el récord, el neto total ocupa el ancho de la pantalla y una franja de tres cifras debajo completa la lectura. Nada flota, nada brilla: el gráfico de tele es plano, de bordes rectos y contraste duro, y así es todo el sistema.\n\nLa carcasa es verde de cancha en los dos temas: cabecera, barra de navegación y rótulos de tarjeta no cambian al pasar a claro, igual que el grafismo de una transmisión no cambia según la sala. El contenido es lo que cambia: verde de cancha en oscuro, tiza en claro. El amarillo de transmisión es la única voz de acento y nunca habla de datos; marca lo seleccionado, la acción principal y lo que cambió. Verde, rojo y ámbar existen solo para decir ganada, perdida y pendiente.\n\nRechaza expresamente el tablero fintech oscuro de tarjetas redondeadas grafito con acento índigo e Inter (el sistema anterior), las tarjetas iguales en rejilla, los iconos y adornos de relleno, los emojis y los textos de plantilla.",
     "keyCharacteristics": [
-      "Grafito por capas (página, tarjeta, baldosa), sin sombras de profundidad salvo hojas y avisos flotantes.",
-      "Inter con `tnum` en todo el documento: las columnas de cifras se alinean solas.",
-      "Un acento índigo para acciones y foco; los colores semánticos no decoran.",
-      "Hereda el modo claro u oscuro de Telegram sin cambiar el significado de ningún color."
+      "Carcasa verde de cancha fija en claro y oscuro; tiza para el texto.",
+      "Amarillo de transmisión solo para selección, acción principal y cambio; nunca como color de un dato.",
+      "Esquinas rectas en todo el sistema y ninguna sombra; el único relieve es el contorno de foco.",
+      "Saira Condensed en mayúsculas para cifras, títulos, etiquetas y botones; Saira para el texto corrido.",
+      "Franjas de cifras: celdas sobre el fondo separadas por costuras de 2px.",
+      "Marcador y cifra protagonista inclinados (skewX), como un rótulo de transmisión."
     ],
     "rules": [
       {
-        "name": "The Meaning Rule",
-        "body": "Verde, rojo y ámbar solo dicen ganada, perdida o pendiente. Una cifra neutra principal\n(el ROI del héroe en positivo, un total) va en tinta, no en verde ni en índigo.",
+        "name": "The Yellow Is Not Data Rule",
+        "body": "El amarillo de transmisión marca lo elegido, la acción principal y lo que cambió; ninguna cifra, barra o serie de gráfica se pinta en amarillo (`.accent` en cifras cae a `--text`; la barra de Kelly es tiza en oscuro y verde de cancha en claro). En claro, lo que en oscuro sería amarillo como subrayado o foco pasa a verde de cancha.",
         "section": "colors"
       },
       {
-        "name": "The Same Meaning Rule",
-        "body": "En tema claro cambia el tono, nunca el significado: cada color semántico tiene su\nvariante clara que llega a 4,5:1 sobre blanco, y `--text-2` se corrige en código si el `hint_color` de Telegram no llega.",
+        "name": "The Result Colors Only Rule",
+        "body": "Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo grande se escribe en tiza, no en verde.",
         "section": "colors"
       },
       {
-        "name": "The Tabular Rule",
-        "body": "`font-feature-settings: \"cv11\", \"tnum\"` va en `body`: toda cifra es tabular. Los negativos\nllevan el signo menos tipográfico (−), no el guion.",
-        "section": "typography"
+        "name": "The Fixed Shell Rule",
+        "body": "Cabecera, barra de navegación y rótulos son verde de cancha en los dos temas; el tema solo cambia el contenido.",
+        "section": "colors"
       },
       {
-        "name": "The 16px Field Rule",
-        "body": "Todo campo editable usa 16px, o iOS hace zoom al enfocarlo.",
-        "section": "typography"
-      },
-      {
-        "name": "The Flat Card Rule",
-        "body": "Las tarjetas no llevan sombra. Si algo necesita separarse, sube un escalón de tono.",
+        "name": "The Flat Broadcast Rule",
+        "body": "Si algo parece flotar, sobra: se separa por tono o por una costura de 2px, nunca por sombra.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** abrir cada vista con la cifra que responde «¿cómo voy?» y explicar debajo.",
-      "**Do** usar `var(--…)` para todo color: los temas de Telegram reescriben las variables en tiempo de ejecución.",
-      "**Do** respetar `prefers-reduced-motion` y el modo `no-blur`: sin animaciones de desplazamiento ni de entrada.",
-      "**Do** escribir en español de México, en segunda persona y sin jerga técnica en los errores."
+      "**Do** usar el amarillo de transmisión (#E8C400 con #111111 encima) solo para lo elegido, la acción principal y lo que cambió.",
+      "**Do** mantener la carcasa en verde de cancha (#0B2A1F) en los dos temas.",
+      "**Do** separar cifras con costuras de 2px del color del suelo.",
+      "**Do** abrir cada tarjeta con su rótulo de transmisión a sangre.",
+      "**Do** escribir cifras, títulos, etiquetas y botones en Saira Condensed en mayúsculas, y el texto corrido en Saira.",
+      "**Do** marcar el estado de una apuesta con la pestaña de letra G/P/J/N y su `aria-label`.",
+      "**Do** bajar de tono los colores de resultado en claro (#11703A, #B42026, #8A5A00) para mantener AA, con el mismo significado."
     ],
     "donts": [
-      "**Don't** teñir de verde, rojo, ámbar o índigo una cifra que no indica resultado ni acción.",
-      "**Don't** usar degradados en el texto, brillos, neones ni texturas: es lo que la app evita parecer.",
-      "**Don't** añadir una segunda familia tipográfica ni bajar de 11px.",
-      "**Don't** poner sombras a las tarjetas ni manejadores de eventos en línea (`onclick=`, INV-MINI-13).",
-      "**Don't** quitar ninguna métrica existente sin el visto bueno del dueño (INV-MINI-44)."
+      "**Don't** redondear esquinas ni poner sombras, brillos, desenfoques o degradados de texto.",
+      "**Don't** pintar una cifra, barra o serie de gráfica en amarillo.",
+      "**Don't** usar verde, rojo o ámbar fuera de ganada, perdida y pendiente; tampoco en las rampas categóricas.",
+      "**Don't** usar blanco puro en el tema claro; la superficie más clara es la tiza #F2F4EF.",
+      "**Don't** usar emojis ni iconos decorativos; un icono solo nombra una acción o un destino.",
+      "**Don't** anidar tarjetas ni encerrar cifras en cajas con borde.",
+      "**Don't** quitar ninguna métrica sin decisión del dueño (INV-MINI-44), ni renombrar `--font-*` o `--card2`.",
+      "**Don't** volver a Inter, al grafito ni al acento índigo del sistema anterior."
     ]
   }
 }

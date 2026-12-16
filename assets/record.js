@@ -56,13 +56,12 @@
     ).join("")}</div>`;
   }
 
-  function renderHeader() {
+  // Marcador de transmisión (INV-MINI-51): nombre en tiza y, con datos, el récord en amarillo.
+  function renderHeader(d) {
+    const score = d && (d.wins + d.losses) > 0 ? `<span class="bug-score" title="Ganadas–perdidas">${d.wins}–${d.losses}</span>` : "";
     return `<header class="top">
-      <div class="logo">
-        <div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20v-10"/></svg></div>
-        <div class="logo-text">Betting Stats</div>
-      </div>
-      <p class="tagline">Resultados liquidados por el bot, sin retoques. El CLV (precio tomado vs. cierre del mercado) mide ventaja real — no depende de la suerte de un resultado.</p>
+      <div class="bug"><h1 class="bug-name">Betting Stats</h1>${score}</div>
+      <p class="tagline">Resultados que liquida el bot. Además del ROI va el CLV, que mide si se tomó mejor cuota que la de cierre: eso no depende de la suerte de un partido.</p>
       ${renderSwitch()}
     </header>`;
   }
@@ -76,7 +75,7 @@
     const clvBlock = clv.n
       ? `<div class="card">
           <h2>CLV — Closing Line Value ${veredictoBadge(clv.veredicto)}</h2>
-          <p class="note">Compara el precio tomado contra el cierre del mercado (justo antes del inicio). Es la métrica que usan los profesionales para medir ventaja real: converge con muchas menos apuestas que el ROI, porque compara precio contra precio, no resultado contra azar.</p>
+          <p class="note">Compara la cuota que se tomó con la de cierre, justo antes del partido. Se estabiliza con muchas menos apuestas que el ROI, porque mide el precio y no si la apuesta salió.</p>
           <div class="clv-row">
             <div class="clv-kpi"><div class="l">Con cierre</div><div class="v">${clv.n}</div></div>
             <div class="clv-kpi"><div class="l">CLV medio</div><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div></div>
@@ -95,7 +94,9 @@
       ? `<a class="cta" href="${esc(tgUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Unirme al canal de Telegram</a>`
       : "";
 
-    const racha = d.racha ? `${d.racha} ${d.tipo_racha === "win" ? (d.racha === 1 ? "ganada" : "ganadas") : (d.racha === 1 ? "perdida" : "perdidas")}` : "—";
+    // La cifra sola en la casilla; la palabra va en la etiqueta para que no se parta en 390px.
+    const racha = d.racha ? String(d.racha) : "—";
+    const rachaLbl = d.racha ? (d.tipo_racha === "win" ? (d.racha === 1 ? "Ganada" : "Ganadas seguidas") : (d.racha === 1 ? "Perdida" : "Perdidas seguidas")) : "Racha actual";
     const wilson = d.wilson_low_pct != null ? ` · IC 95% del win rate: ${fmtpAbs(d.wilson_low_pct)} – ${fmtpAbs(d.wilson_high_pct)}` : "";
 
     if (resueltas === 0) {
@@ -109,7 +110,7 @@
         <div class="hero-metrics">
           <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
           <div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Récord</div></div>
-          <div class="hero-metric"><div class="hero-metric-v ${d.racha ? (d.tipo_racha === "win" ? "green" : "red") : ""}">${esc(racha)}</div><div class="hero-metric-l">Racha actual</div></div>
+          <div class="hero-metric"><div class="hero-metric-v ${d.racha ? (d.tipo_racha === "win" ? "green" : "red") : ""}">${esc(racha)}</div><div class="hero-metric-l">${esc(rachaLbl)}</div></div>
         </div>
       </section>
       ${avisoMuestra}
@@ -129,7 +130,7 @@
     const data = mensual.map(m => m.roi_pct);
     // Colores desde las variables del tema (claro u oscuro según el sistema), nunca fijos.
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    const font = { family: "Inter, system-ui, sans-serif", size: 11 };
+    const font = { family: "'Saira Condensed', 'Arial Narrow', sans-serif", size: 13, weight: "700" };
     new Chart(canvas.getContext("2d"), {
       type: "bar",
       data: {
@@ -137,7 +138,7 @@
         datasets: [{
           data,
           backgroundColor: data.map(v => (v == null ? css("--text-3") : v >= 0 ? css("--win") : css("--loss"))),
-          borderRadius: 6,
+          borderRadius: 0,
           borderSkipped: false,
           maxBarThickness: 36,
         }],
@@ -149,7 +150,7 @@
           legend: { display: false },
           tooltip: {
             backgroundColor: css("--card2"), titleColor: css("--text-2"), bodyColor: css("--text"),
-            borderColor: css("--border"), borderWidth: 1, padding: 12, cornerRadius: 12, displayColors: false,
+            borderColor: css("--border"), borderWidth: 1, padding: 12, cornerRadius: 0, displayColors: false,
             callbacks: { label: c => `ROI: ${fmtp(c.raw)}` },
           },
         },
@@ -162,7 +163,7 @@
   }
 
   async function cargar() {
-    app.innerHTML = renderHeader() + `<div class="loader">Cargando historial…</div>`;
+    app.innerHTML = renderHeader() + `<div class="body loader">Cargando historial…</div>`;
     document.querySelectorAll("[data-canal]").forEach(b => b.addEventListener("click", onCanalClick));
     const url = CANALES[canalActual].apiUrl;
     try {
@@ -172,7 +173,7 @@
       clearTimeout(t);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const d = await resp.json();
-      app.innerHTML = renderHeader() + avisoCanal + renderContent(d);
+      app.innerHTML = renderHeader(d) + avisoCanal + `<div class="body">${renderContent(d)}</div>`;
       avisoCanal = "";
       document.querySelectorAll("[data-canal]").forEach(b => b.addEventListener("click", onCanalClick));
       if (d.mensual && d.mensual.length) makeChartMensual(d.mensual);
@@ -181,7 +182,7 @@
         ? "El servidor tardó demasiado. Revisa tu conexión y reintenta."
         : /^HTTP/.test(e.message) ? "Este canal no está disponible ahora. Prueba de nuevo en unos minutos."
         : "No hay conexión con el servidor. Revisa tu red y reintenta.";
-      app.innerHTML = renderHeader() + `<div class="error-box">
+      app.innerHTML = renderHeader() + `<div class="body error-box">
         <p>No se pudo cargar el historial de este canal.</p>
         <small>${esc(msg)}</small><br>
         <button id="retryBtn">Reintentar</button>

@@ -9,13 +9,6 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "overused-font",
-        "value": "inter",
-        "createdAt": "2026-12-16T05:41:41.068Z",
-        "reason": "Owner decision: INV-MINI-44 fija Inter como única familia del sistema de diseño"
-      }
-    ]
+    "ignoreValues": []
   }
 }

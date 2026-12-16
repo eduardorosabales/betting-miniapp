@@ -12,7 +12,7 @@ credentials.json
 
 # impeccable (skill de diseño, solo en el equipo de desarrollo). Se reinstala con:
 #   npx impeccable@4.13.16 install --providers=claude --scope=project
-# .impeccable/config.json sí se versiona (hook activo + excepción de Inter, INV-MINI-44).
+# .impeccable/config.json sí se versiona (hook activo del detector).
 .claude/skills/impeccable/
 .claude/agents/impeccable-*.md
 **/.impeccable/config.local.json
