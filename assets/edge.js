@@ -122,15 +122,15 @@
         <div class="ed-kpi"><div class="l">IC 95%</div><div class="v" style="font-size:13px">${fmtPct1(c.wilson_low)} – ${fmtPct1(c.wilson_high)}</div></div>
       </div>
       ${DATA?.valor_ref?.nombre_ref ? `<p class="ed-note">Cierre de referencia: <b>${esc(DATA.valor_ref.nombre_ref)}</b> sin su margen (si no cotiza el partido, el consenso de las demás casas).</p>` : ""}
-      ${c.n_en_vivo ? `<p class="ed-note">${c.n_en_vivo} apuesta(s) <b>en vivo</b> (publicadas después del inicio) no entran al CLV: la cuota en juego se mueve con el marcador y no es comparable con el cierre prepartido.</p>` : ""}
+      ${c.n_en_vivo ? `<p class="ed-note">${c.n_en_vivo === 1 ? "1 apuesta <b>en vivo</b> (publicada" : `${c.n_en_vivo} apuestas <b>en vivo</b> (publicadas`} después del inicio) no ${c.n_en_vivo === 1 ? "entra" : "entran"} al CLV: la cuota en juego se mueve con el marcador y no es comparable con el cierre prepartido.</p>` : ""}
       ${c.n < (c.min_muestra || 30) ? `<p class="ed-note">Menos de ${c.min_muestra || 30} apuestas con cierre: el veredicto todavía no es fiable.</p>` : ""}
-      ${c.cobertura < 0.5 ? `<p class="ed-note">Solo ${fmtPct1(c.cobertura)} de tus apuestas prepartido tienen cuota de cierre — activa la captura automática o cárgalo a mano para que el CLV represente todo tu historial.</p>` : ""}
+      ${c.cobertura < 0.5 ? `<p class="ed-note">Solo ${fmtPct1(c.cobertura)} de tus apuestas prepartido tienen cuota de cierre — activa la captura automática o cárgala a mano para que el CLV represente todo tu historial.</p>` : ""}
     </div>`;
   }
 
   function _renderPrecio() {
     const p = DATA?.precio;
-    if (!p || !p.n_con_mejor) return `<div class="ed-card"><h4>Precio (line shopping)</h4><p class="ed-note">Todavía no hay apuestas con «Cuota mejor» registrada. Añádela al crear/editar una apuesta para medir cuánto dejas en la mesa por no comparar precio entre casas.</p></div>`;
+    if (!p || !p.n_con_mejor) return `<div class="ed-card"><h4>Precio (line shopping)</h4><p class="ed-note">Ninguna apuesta tiene todavía la «Cuota mejor vista». Apúntala al registrar o editar una apuesta y aquí verás cuánto dejas en la mesa por no comparar casas.</p></div>`;
     const casas = (p.por_casa || []).slice(0, 8).map(c => `<tr>
       <td>${esc(c.casa)}</td><td class="n">${c.n}</td>
       <td class="n" style="color:${(c.roi ?? 0) >= 0 ? "var(--win)" : "var(--loss)"}">${c.roi == null ? "—" : fmtp(c.roi)}</td>
@@ -242,7 +242,7 @@
     try {
       _clvDetalle = await _apiGet("/api/clv");
     } catch (e) {
-      _clvError = e.message;
+      _clvError = _errTexto(e);
     } finally {
       _clvCargando = false;
       if (box) box.innerHTML = _renderClvDetalleBox();
@@ -276,7 +276,7 @@
         const j = await safeJson(resp);
         return { key, canal, data: j };
       } catch (e) {
-        return { key, canal, error: e.message || "red" };
+        return { key, canal, error: _errTexto(e) };
       }
     }));
     _cmpCanales = resultados;
@@ -323,7 +323,7 @@
       ${_renderPrecio()}
       ${_renderSistema()}
       <div class="ed-card"><h4>Comparar canales</h4>
-        <p class="ed-note">¿Cuál de tus tipsters/canales rinde mejor? Compara por CLV (no por ROI: con historiales cortos el ROI es ruido).</p>
+        <p class="ed-note">Compara tus canales por CLV: con pocas apuestas, el ROI depende demasiado de la suerte.</p>
         <button class="ed-btn ghost small" data-ed-action="cmp-reload">Consultar canales</button>
         <div id="edComparador" style="margin-top:8px">${_cmpCanales ? _renderComparadorBox() : ""}</div>
       </div>`;
@@ -370,7 +370,7 @@
     if (_reglasError) return `<p class="ed-note">${esc(_reglasError)} <button class="ed-btn ghost small" data-ed-action="reglas-reload">Reintentar</button></p>`;
     if (!_reglas) return `<p class="ed-note">Cargando…</p>`;
     const filas = (_reglas.reglas || []);
-    if (!filas.length) return `<p class="ed-note">Sin reglas congeladas todavía. Descúbrelas en el <b>Simulador → Buscador</b> y congela las que sobrevivan al holdout, o créala manualmente abajo.</p>`;
+    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Encuéntralas en <b>Simulador → Buscar el mejor filtro</b> y congela las que aguanten el holdout, o crea una abajo.</p>`;
     return filas.map(_renderReglaRow).join("");
   }
 
@@ -379,7 +379,7 @@
     if (!c) return "";
     return `<div class="ed-row">
       <div class="ed-kpi"><div class="l">Modo</div><div class="v" style="font-size:14px">${esc(c.modo)}</div></div>
-      <div class="ed-kpi"><div class="l">Bankroll</div><div class="v" style="font-size:14px">${c.bankroll_definido ? "definido" : "no definido"}</div></div>
+      <div class="ed-kpi"><div class="l">Bank</div><div class="v" style="font-size:14px">${c.bankroll_definido ? "definido" : "no definido"}</div></div>
       <div class="ed-kpi"><div class="l">Kelly</div><div class="v" style="font-size:14px">${c.kelly_fraccion}× · tope ${c.kelly_tope_pct}%</div></div>
       <div class="ed-kpi"><div class="l">Holdout</div><div class="v" style="font-size:14px">${Math.round((c.holdout_frac || 0) * 100)}%</div></div>
     </div>`;
@@ -391,7 +391,7 @@
     try {
       _reglas = await _apiGet("/api/policy");
     } catch (e) {
-      _reglasError = e.message;
+      _reglasError = _errTexto(e);
     }
     const box = document.getElementById("edReglas");
     if (box) box.innerHTML = _renderReglas();
@@ -464,7 +464,7 @@
       const sec = document.getElementById("politica");
       if (sec) sec.innerHTML = renderPolitica();
     } catch (e) {
-      if (errBox) errBox.textContent = "" + e.message;
+      if (errBox) errBox.textContent = _errTexto(e);
       haptic("error");
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = "Congelar regla"; }
@@ -527,7 +527,7 @@
     try {
       _evalResultado = await _apiPost("/api/policy/evaluate", _evalPick);
     } catch (e) {
-      _evalError = e.message; _evalResultado = null;
+      _evalError = _errTexto(e); _evalResultado = null;
     } finally {
       _evalCargando = false;
       const sec = document.getElementById("politica"); if (sec) sec.innerHTML = renderPolitica();
@@ -570,14 +570,14 @@
     if (act === "regla-toggle") {
       const id = el.dataset.edId, activa = el.dataset.edActiva === "1";
       _apiPost(`/api/policy/${id}/active`, { activa }, "POST")
-        .then(() => _cargarReglas(true)).catch(err => alert("" + err.message));
+        .then(() => _cargarReglas(true)).catch(err => _avisar(_errTexto(err)));
       return;
     }
     if (act === "regla-borrar") {
       const id = el.dataset.edId;
       if (!confirm("¿Borrar esta regla?")) return;
       _apiDelete(`/api/policy/${id}`)
-        .then(() => _cargarReglas(true)).catch(err => alert("" + err.message));
+        .then(() => _cargarReglas(true)).catch(err => _avisar(_errTexto(err)));
       return;
     }
     if (act === "pick-evaluar") { _evaluarPick(); return; }

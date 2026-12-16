@@ -248,15 +248,23 @@
       try { j = await resp.json(); } catch (_) { j = null; }
       if (!resp.ok || j === null) {
         const byStatus = {
-          413: "Imagen demasiado grande. Reduce tamaño o resolución.",
-          429: "Demasiadas solicitudes o presupuesto diario agotado. Intenta más tarde.",
-          502: "Servidor no disponible (502). Reintenta en unos segundos.",
-          503: "Servidor no disponible (503). Reintenta en unos segundos.",
-          504: "El servidor tardó demasiado (504). Reintenta.",
+          413: "La imagen pesa demasiado. Recórtala o usa otra captura.",
+          429: "Demasiadas peticiones seguidas, o se agotó el presupuesto del día. Prueba más tarde.",
+          502: "El servidor no está disponible. Prueba de nuevo en unos segundos.",
+          503: "El servidor no está disponible. Prueba de nuevo en unos segundos.",
+          504: "El servidor tardó demasiado. Prueba de nuevo.",
         };
-        throw new Error((j && j.error) || byStatus[resp.status] || `Error del servidor (HTTP ${resp.status}).`);
+        throw new Error((j && j.error) || byStatus[resp.status] || "El servidor falló. Prueba de nuevo en unos minutos.");
       }
       return j;
+    }
+    // Texto para el usuario a partir de un error: nunca «Failed to fetch» ni «HTTP 500» a secas.
+    function _errTexto(err) {
+      const m = String(err?.message || "");
+      if (err?.name === "AbortError") return "El servidor tardó demasiado. Prueba de nuevo.";
+      if (/failed to fetch|networkerror|load failed|network/i.test(m)) return "Sin conexión con el servidor. Revisa tu red y prueba de nuevo.";
+      if (!m || /^(HTTP|Error) \d{3}$/.test(m)) return "El servidor falló. Prueba de nuevo en unos minutos.";
+      return m;
     }
     // §7.2: reintenta automáticamente SOLO en 503/504 (servicio no disponible),
     // nunca en 4xx. Backoff corto. Las mutaciones no se reintentan (no idempotentes).
@@ -717,7 +725,7 @@
       const wr = m.n > 0 ? (m.wins / m.n * 100) : 0;
       const opcionesN = [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === momentumN ? "selected" : ""}>${n}</option>`).join("");
       return `<div class="card">
-      <div class="card-head"><div class="card-title">Momentum</div>${r.racha >= 2 ? `<span class="card-meta">racha actual ${r.racha}${r.tipo_racha === "win" ? "W" : "L"}</span>` : ""}</div>
+      <div class="card-head"><div class="card-title">Momentum</div>${r.racha >= 2 ? `<span class="card-meta">ahora: ${r.racha} ${r.tipo_racha === "win" ? "ganadas" : "perdidas"} seguidas</span>` : ""}</div>
       <div class="momentum-controls">
         <span>Después de exactamente</span>
         <select data-momentum-n aria-label="Número de resultados seguidos">${opcionesN}</select>
@@ -1042,7 +1050,7 @@
       const apostado = pend.reduce((s, a) => s + (Number(a.monto) || 0), 0);
       const atrasadas = pend.filter(a => _diaDe(a) && _diaDe(a) < hoy).length;
       return `<div class="card">
-      <div class="card-head"><div class="card-title">Pendientes</div><span class="card-meta">${pend.length} · ${fmt(apostado)} en juego</span></div>
+      <div class="card-head"><div class="card-title">Pendientes</div><span class="card-meta">${pend.length} ${pend.length === 1 ? "apuesta" : "apuestas"} · ${fmt(apostado)} en juego</span></div>
       ${atrasadas ? `<div class="note-line">${atrasadas} con fecha pasada sin liquidar.</div>` : ""}
       ${prox.slice(0, 3).map(renderBetItem).join("")}
       ${pend.length > 3 ? `<button class="link-btn" data-section="apuestas">Ver todas en Historial${ico("chevR", "ico-sm")}</button>` : ""}
@@ -1207,7 +1215,7 @@
       }
       return `${_tableroMes(mesCalActual, netoMes, diasGanados, diasPerdidos)}
     <div class="cal-grid">${celdas}</div>
-    <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>Sin/0</span></div>
+    <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>Sin apuestas o en 0</span></div>
     <div id="calDetail" class="cal-detail"><div class="empty">Toca un día para ver el detalle</div></div>`;
     }
     function cambiarMesCal(dir) {
@@ -1263,7 +1271,7 @@
     ${kpisMejorPeor}
     <div class="card"><div class="card-title">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(tipos)}${chartPlaceholder("chartTipoMix", "tipomix")}</div>
     <div class="card"><div class="card-title">Rendimiento por tipo</div>${renderTipoTabla(tipos)}</div>
-    <div class="explainer"><strong>Tip:</strong> Enfoca tu capital en los tipos de apuesta con ROI positivo consistente. Si un tipo tiene &lt;5 apuestas, el ROI puede ser engañoso.</div>`;
+    <div class="explainer">Un tipo con menos de 5 apuestas resueltas todavía no dice nada: su ROI cambia mucho con un solo resultado.</div>`;
     }
 
     // Paleta fija por tipo (mismo verde acento + tonos complementarios del tema,
@@ -1280,7 +1288,7 @@
       return `<div class="mix-legend">${tipos.map((t, i) => {
         const n = t.wins + t.losses, pctVol = n / totalN * 100;
         const wr = t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) * 100 : 0;
-        return `<div class="mix-legend-item"><i class="mix-dot" style="background:${tipoMixColor(i)}"></i><span class="mix-name">${esc(t.tipo)}</span><span class="mix-pct">${pctVol.toFixed(0)}%</span><span class="mix-wr">${wr.toFixed(0)}% W</span></div>`;
+        return `<div class="mix-legend-item"><i class="mix-dot" style="background:${tipoMixColor(i)}"></i><span class="mix-name">${esc(t.tipo)}</span><span class="mix-pct">${pctVol.toFixed(0)}%</span><span class="mix-wr">${wr.toFixed(0)}% acierto</span></div>`;
       }).join("")}</div>`;
     }
 
@@ -1335,7 +1343,7 @@
         </div>`;
       }).join("")}
     </div>`: ""}
-    <div class="explainer"><strong>Nota:</strong> El día de semana usa la fecha del evento. La franja horaria usa cuándo se publicó el pick en el canal (hora CDMX). Apuestas sin hora de publicación confiable no se cuentan. Con más datos este análisis se vuelve más preciso.</div>`;
+    <div class="explainer">El día es el del partido. La hora es la de publicación del pick en el canal (hora de CDMX); los picks sin hora fiable no entran.</div>`;
     }
 
     /* ── Tab: Rolling ROI ── */
@@ -1395,7 +1403,7 @@
       <div class="card-text">Lo que ganas de media por cada unidad apostada. Positivo = ventaja sobre la casa.</div>
     </div>
     <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Win rate histórico</div><div class="kpi-value">${k.p.toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${k.p.toFixed(1)}%</div></div>
       <div class="kpi"><div class="kpi-label">Cuota media</div><div class="kpi-value accent">${k.cuotaMedia.toFixed(2)}</div></div>
     </div>
     <div class="card">
@@ -1419,7 +1427,7 @@
         </div>
       </div>
     </div>
-    <div class="explainer"><strong>Criterio de Kelly:</strong> calcula qué parte del capital apostar para que crezca lo más rápido posible a largo plazo. No elimina el riesgo de ruina: el completo tiene rachas muy duras. <strong>Medio Kelly</strong> sacrifica algo de crecimiento a cambio de mucha menos volatilidad. Los porcentajes son sobre tu capital total disponible.</div>`;
+    <div class="explainer"><strong>Kelly</strong> dice qué parte del capital apostar para que crezca lo más rápido posible a largo plazo, pero no quita el riesgo de ruina: el completo pasa por rachas muy duras. Medio Kelly crece algo menos y se mueve mucho menos. Los porcentajes son sobre todo tu capital disponible.</div>`;
     }
 
     /* ── Patrones IA: conversión de Markdown de Claude a render enriquecido ──
@@ -1782,20 +1790,20 @@
         const edgeP = fmtp((c.edge_por_stake ?? 0) * 100);
         const ic = (c.edge_low != null && c.edge_high != null)
           ? `${fmtp(c.edge_low * 100)} a ${fmtp(c.edge_high * 100)}` : null;
-        const base = `Winrate ${fmtp((c.winrate_p ?? 0) * 100)} vs break-even ${fmtp((c.break_even_wr ?? 0) * 100)} (cuota media ${cuotaM}).`;
+        const base = `Aciertas el ${fmtp((c.winrate_p ?? 0) * 100)}; con tu cuota media (${cuotaM}) necesitas el ${fmtp((c.break_even_wr ?? 0) * 100)} para no perder.`;
         let detalle;
         if (v === "ventaja") {
-          detalle = `Rendimiento por unidad apostada <strong>${edgeP}</strong>${ic ? ` (IC95%: ${ic})` : ""}, con el intervalo completo por encima de cero. ${base} Kelly/4 sugerido: <strong>${fmtp((c.kelly_cuarto ?? 0) * 100)}</strong> del capital por apuesta.`;
+          detalle = `Cada unidad apostada rinde <strong>${edgeP}</strong>${ic ? ` (de ${ic} con un 95 % de confianza, todo por encima de cero)` : ""}. ${base} Con un cuarto de Kelly tocaría apostar <strong>${fmtp((c.kelly_cuarto ?? 0) * 100)}</strong> del capital en cada pick.`;
         } else if (v === "pierde") {
-          detalle = `Rendimiento por unidad apostada <strong>${edgeP}</strong>${ic ? ` (IC95%: ${ic})` : ""}, con el intervalo completo por debajo de cero. ${base} Kelly óptimo ≤ 0: ningún capital arregla un edge negativo, solo cambia la velocidad de la ruina. Prioriza subir el winrate o bajar la cuota de entrada.`;
+          detalle = `Cada unidad apostada rinde <strong>${edgeP}</strong>${ic ? ` (de ${ic} con un 95 % de confianza, todo por debajo de cero)` : ""}. ${base} Kelly sale en 0 o menos: ningún capital arregla una ventaja negativa, solo cambia lo rápido que llega la ruina. Lo primero es acertar más o entrar con otra cuota.`;
         } else if (v === "insuficiente") {
           detalle = `Con ${c.n_resueltas ?? "pocas"} apuestas resueltas (menos de 10) no se puede estimar la ventaja. ${base}`;
         } else {
-          detalle = `Rinde <strong>${edgeP}</strong> por unidad apostada${ic ? `, pero con ${c.n_resueltas ?? "estas"} apuestas el margen va de ${ic}` : ""}: no se distingue de cero. Todavía no hay base para decir que el sistema gana ni que pierde; no subas el stake por esta cifra. ${base}`;
+          detalle = `Rinde <strong>${edgeP}</strong> por unidad apostada${ic ? `, pero con ${c.n_resueltas ?? "estas"} apuestas el margen va de ${ic}` : ""}: no se distingue de cero. Todavía no hay base para decir que el sistema gana ni que pierde; no subas la unidad por esta cifra. ${base}`;
         }
         ventajaHtml = `
     <div class="card verdict-card" style="margin-bottom:10px">
-      <div class="card-head" style="background:${col}"><div class="card-title" style="color:var(--on-sem)">${titulo}</div><span class="card-meta" style="color:var(--on-sem)">edge ${edgeP}/stake</span></div>
+      <div class="card-head" style="background:${col}"><div class="card-title" style="color:var(--on-sem)">${titulo}</div><span class="card-meta" style="color:var(--on-sem)">${edgeP} por unidad</span></div>
       <div class="card-text">${detalle}</div>
     </div>`;
       }
@@ -1867,7 +1875,7 @@
       <div class="cap-grid">
         <div class="cap-stat"><div class="cap-stat-val yellow">${fmt(cm.capital_minimo)}</div><div class="cap-stat-lbl">Mínimo</div></div>
         <div class="cap-stat"><div class="cap-stat-val accent">${cm.max_simultaneas}</div><div class="cap-stat-lbl">Simultáneas</div></div>
-        <div class="cap-stat"><div class="cap-stat-val">${(cm.promedio_dia ?? 0).toFixed(1)}</div><div class="cap-stat-lbl">Bets/día</div></div>
+        <div class="cap-stat"><div class="cap-stat-val">${(cm.promedio_dia ?? 0).toFixed(1)}</div><div class="cap-stat-lbl">Apuestas al día</div></div>
         <div class="cap-stat"><div class="cap-stat-val red">${cm.peor_racha}</div><div class="cap-stat-lbl">Peor racha</div></div>
       </div>
     </div>` : "";
@@ -1888,16 +1896,16 @@
       ${desglose}
       <div class="cap-grid" style="margin-top:12px">
         <div class="cap-stat"><div class="cap-stat-val yellow">${fmt(c.capital_minimo)}</div><div class="cap-stat-lbl">Capital mínimo</div></div>
-        <div class="cap-stat"><div class="cap-stat-val accent">${c.max_simultaneas}</div><div class="cap-stat-lbl">Máx simultáneas</div></div>
-        <div class="cap-stat"><div class="cap-stat-val">${(c.promedio_dia ?? 0).toFixed(1)}</div><div class="cap-stat-lbl">Bets/día prom.</div></div>
+        <div class="cap-stat"><div class="cap-stat-val accent">${c.max_simultaneas}</div><div class="cap-stat-lbl">Máx. simultáneas</div></div>
+        <div class="cap-stat"><div class="cap-stat-val">${(c.promedio_dia ?? 0).toFixed(1)}</div><div class="cap-stat-lbl">Apuestas al día</div></div>
         <div class="cap-stat"><div class="cap-stat-val red">${c.peor_racha}</div><div class="cap-stat-lbl">Peor racha</div></div>
-        <div class="cap-stat"><div class="cap-stat-val">${fmt(c.monto_promedio)}</div><div class="cap-stat-lbl">Monto prom.</div></div>
-        <div class="cap-stat"><div class="cap-stat-val green">${c.total_apuestas}</div><div class="cap-stat-lbl">Total bets</div></div>
+        <div class="cap-stat"><div class="cap-stat-val">${fmt(c.monto_promedio)}</div><div class="cap-stat-lbl">Monto medio</div></div>
+        <div class="cap-stat"><div class="cap-stat-val green">${c.total_apuestas}</div><div class="cap-stat-lbl">Apuestas</div></div>
       </div>
     </div>
     ${capMesHtml}
     <div class="explainer">
-      ${c.tiene_ventaja != null ? `El <strong>semáforo de ventaja</strong> compara tu winrate con el break-even de tu cuota media: sin ventaja (Kelly ≤ 0), ningún capital evita la ruina a largo plazo. ` : ""}${c.capital_minimo_robusto != null ? `La <strong>recomendación robusta</strong> dimensiona el capital con el drawdown al percentil 95/99 (simulación Monte Carlo sobre tus resultados reales) más la exposición simultánea viva — más realista que el modelo simple. ` : ""}El <strong>capital mínimo (simple)</strong> es el mayor entre: la exposición simultánea máxima histórica, el drawdown de la peor racha perdedora y el drawdown histórico real; el <strong>cómodo (simple)</strong> le añade un 50% de colchón.
+      ${c.tiene_ventaja != null ? `El <strong>veredicto de arriba</strong> compara tu % de acierto con el que necesita tu cuota media para no perder: sin ventaja, ningún capital evita la ruina a largo plazo. ` : ""}${c.capital_minimo_robusto != null ? `La <strong>recomendación prudente</strong> sale de simular tus resultados reales miles de veces (Monte Carlo): toma la caída del peor 5 % o 1 % de los casos y le suma lo que tienes en juego ahora. ` : ""}El <strong>modelo simple</strong> toma lo mayor entre tu máximo en juego a la vez, la caída de tu peor racha y tu peor caída real; el cómodo le suma un 50 %.
     </div>`;
     }
 
@@ -2034,7 +2042,7 @@
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">Filtros <span style="font-weight:500;color:var(--text-3);font-size:12px">(vacío = todo)</span></div>
+      <div class="card-title">Filtros <span style="font-weight:500;color:var(--text-3);font-size:12px">(sin marcar, entra todo)</span></div>
       ${deportes.length ? `<div class="bt-flbl">Deporte</div><div class="bt-chips">${depChips}</div>` : ""}
       ${tipos.length ? `<div class="bt-flbl">Tipo de apuesta</div><div class="bt-chips">${tipoChips}</div>` : ""}
       <div class="bt-flbl">Día de la semana</div><div class="bt-chips">${diaChips}</div>
@@ -2141,13 +2149,13 @@
       ${avisos}
       <div class="cap-grid" style="margin-top:6px">
         <div class="cap-stat"><div class="cap-stat-val">${r.n_apuestas}</div><div class="cap-stat-lbl">Apuestas simuladas</div></div>
-        <div class="cap-stat"><div class="cap-stat-val">${fmtp(wrPct)}</div><div class="cap-stat-lbl">Winrate (${r.wins}-${r.losses})</div></div>
-        <div class="cap-stat"><div class="cap-stat-val red">${fmt(r.drawdown_max)}</div><div class="cap-stat-lbl">Drawdown máx (${fmtp(r.drawdown_pct)})</div></div>
+        <div class="cap-stat"><div class="cap-stat-val">${fmtp(wrPct)}</div><div class="cap-stat-lbl">% acierto (${r.wins}–${r.losses})</div></div>
+        <div class="cap-stat"><div class="cap-stat-val red">${fmt(r.drawdown_max)}</div><div class="cap-stat-lbl">Peor caída (${fmtp(r.drawdown_pct)})</div></div>
         <div class="cap-stat"><div class="cap-stat-val red">${r.racha_max_perdedora}</div><div class="cap-stat-lbl">Peor racha perdedora</div></div>
         ${r.capital_simultaneo_max != null ? `<div class="cap-stat"><div class="cap-stat-val">${fmt(r.capital_simultaneo_max)}</div><div class="cap-stat-lbl">Capital máx. en simultáneo</div></div>` : ""}
         ${r.simultaneas_max != null ? `<div class="cap-stat"><div class="cap-stat-val">${r.simultaneas_max}</div><div class="cap-stat-lbl">Apuestas vivas a la vez (máx)</div></div>` : ""}
       </div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:8px;text-align:center">Winrate real entre ${fmtp(wlow)} y ${fmtp(whigh)} (IC 95% de Wilson)</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:8px;text-align:center">El acierto real está entre ${fmtp(wlow)} y ${fmtp(whigh)} (IC 95 % de Wilson)</div>
       ${r.capital_simultaneo_max != null ? `<div style="font-size:12px;color:var(--text-3);margin-top:6px;text-align:center"><strong>Capital máx. en simultáneo</strong>: el dinero máximo que necesitaste tener disponible a la vez (apuestas vivas al mismo tiempo, desde que registras hasta que se resuelve el partido) para cubrir esta simulación con ese staking.</div>` : ""}
     </div>
 
@@ -2266,8 +2274,8 @@
       const bank = parseFloat(_bt.bank_inicial), stake = parseFloat(_bt.stake_valor);
       const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
       if (!(bank > 0)) { errEl("El bank inicial debe ser mayor que 0."); return; }
-      if (!(stake > 0)) { errEl("El stake debe ser mayor que 0."); return; }
-      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En modo %, el stake no puede superar 100%."); return; }
+      if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0."); return; }
+      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del bank, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
       if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el bank inicial."); return; }
 
       const filtros = {};
@@ -2307,7 +2315,7 @@
         setTimeout(makeChartBacktest, 60);
       } catch (err) {
         haptic("error");
-        errEl("" + err.message);
+        errEl(_errTexto(err));
       } finally {
         _bt.loading = false;
         if (btn) { btn.disabled = false; btn.textContent = orig || "Simular"; }
@@ -2320,8 +2328,8 @@
       const bank = parseFloat(_bt.bank_inicial), stake = parseFloat(_bt.stake_valor);
       const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
       if (!(bank > 0)) { errEl("El bank inicial debe ser mayor que 0."); return; }
-      if (!(stake > 0)) { errEl("El stake debe ser mayor que 0."); return; }
-      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En modo %, el stake no puede superar 100%."); return; }
+      if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0."); return; }
+      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del bank, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
       if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el bank inicial."); return; }
 
       const payload = { bank_inicial: bank, modo_stake: _bt.modo, stake_valor: stake };
@@ -2345,7 +2353,7 @@
         haptic("success");
       } catch (err) {
         haptic("error");
-        errEl("" + err.message);
+        errEl(_errTexto(err));
       } finally {
         _bt.searching = false;
         if (btn) { btn.disabled = false; btn.textContent = orig || "Buscar el mejor filtro automáticamente"; }
@@ -2419,11 +2427,11 @@
       if (!DATA?.apuestas?.length) return `<div class="section-header">Interés compuesto</div><div class="card empty-start"><p>Aquí verás cómo habría crecido tu bank reinvirtiendo las ganancias. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
       const capChip = (val, label) => `<button class="bt-chip${_ct.cap === val ? " active" : ""}" data-ct-cap="${val == null ? "" : val}">${label}</button>`;
       return `<div class="section-header">Interés <span>compuesto</span></div>
-    <div class="explainer" style="margin-bottom:14px">Recorre TODO tu historial real (sin filtros) apostando un % fijo de un bankroll que compone mes a mes, con un tope opcional de unidad máxima. A diferencia del Simulador (what-if con filtros), este siempre usa el historial completo.</div>
+    <div class="explainer" style="margin-bottom:14px">Recorre todo tu historial, sin filtros, apostando un % fijo de un bank que se recalcula cada mes. Puedes poner un tope a la unidad.</div>
     <div class="card" style="margin-bottom:12px">
       <div class="card-title">Parámetros</div>
       <div class="bt-form">
-        <label class="bt-field"><span>Bankroll inicial</span>
+        <label class="bt-field"><span>Bank inicial</span>
           <div class="bt-input-wrap"><span class="bt-prefix">u</span><input class="bt-input" type="text" inputmode="decimal" data-ct-input="bank_inicial" value="${esc(_ct.bank_inicial)}"></div>
         </label>
         <label class="bt-field"><span>% de unidad por apuesta</span>
@@ -2445,10 +2453,10 @@
       <div class="kpi"><div class="kpi-label">Bankroll final</div><div class="kpi-value accent">${fmtC(r.bank_final)}</div></div>
       <div class="kpi"><div class="kpi-label">Return</div><div class="kpi-value ${signColor(r.neto)}">${r.bank_inicial > 0 ? (r.neto >= 0 ? "+" : "") + (r.neto / r.bank_inicial * 100).toFixed(1) + "%" : "—"}</div></div>
     </div>
-    <div class="card" style="margin:10px 0"><div class="card-title">Evolución del bankroll</div>${chartPlaceholder("chartCompounding", "bt2", true)}</div>
+    <div class="card" style="margin:10px 0"><div class="card-title">Evolución del bank</div>${chartPlaceholder("chartCompounding", "bt2", true)}</div>
     <div class="card"><div class="card-title">Desglose año/mes</div>
       <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Mes</th><th>Bankroll inicial</th><th>P/L del mes</th><th>Bankroll final</th></tr></thead>
+      <thead><tr><th>Mes</th><th>Bank inicial</th><th>Neto del mes</th><th>Bank final</th></tr></thead>
       <tbody>${desglose.map(m => {
         // desglose_mensual (analytics.py:_bt_metricas_neto) no trae bank_ini directo:
         // se deriva del neto acumulado (neto_fin = neto al cierre del mes; neto_fin − pl = neto al inicio).
@@ -2458,14 +2466,14 @@
       }).join("")}</tbody>
       </table></div>
     </div>
-    ${r.quiebra ? `<div class="bt-alert bt-alert-danger" style="margin-top:10px">El bankroll llegó a 0u el ${esc(r.fecha_quiebra || "")}. La simulación se detuvo ahí.</div>` : ""}`;
+    ${r.quiebra ? `<div class="bt-alert bt-alert-danger" style="margin-top:10px">El bank llegó a 0u el ${esc(r.fecha_quiebra || "")} y la simulación se detuvo ahí.</div>` : ""}`;
     }
 
     async function runCompounding() {
       if (_ct.loading) return;
       const bank = parseFloat(_ct.bank_inicial), pct = parseFloat(_ct.pct);
       const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El bankroll inicial debe ser mayor que 0."); return; }
+      if (!(bank > 0)) { errEl("El bank inicial debe ser mayor que 0."); return; }
       if (!(pct > 0) || pct > 100) { errEl("El % de unidad debe estar entre 0 y 100."); return; }
       const payload = { bank_inicial: bank, modo_stake: "porcentaje", stake_valor: pct, filtros: {} };
       if (_ct.cap) payload.stake_cap = _ct.cap;
@@ -2485,7 +2493,7 @@
         setTimeout(makeChartCompounding, 60);
       } catch (err) {
         haptic("error");
-        errEl("" + err.message);
+        errEl(_errTexto(err));
       } finally {
         _ct.loading = false;
         if (btn) { btn.disabled = false; btn.textContent = orig || "Calcular"; }
@@ -2592,7 +2600,7 @@
       <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
-      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">A ganar</th><th>Resultado</th>${th("ganancia", "Neto", "num")}<th class="wl-acc"><span class="sr-only">Acciones</span></th></tr></thead>
+      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">Cobro</th><th>Resultado</th>${th("ganancia", "Neto", "num")}<th class="wl-acc"><span class="sr-only">Acciones</span></th></tr></thead>
       <tbody>${filas.map(f => f.tr).join("")}</tbody>
       </table></div>
       <div class="wl-pager">
@@ -2606,7 +2614,7 @@
     function _wlFila(a, idx) {
       const fecha = (a.fecha_partido || a.fecha || "").slice(0, 10) || "—";
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
-      const partido = esParlay ? `Parlay · ${esc(a.equipo2 || "")}` : `${esc(partidoDe(a))}`;
+      const partido = esParlay ? esc(_parlayLbl(a)) : `${esc(partidoDe(a))}`;
       const mercado = esc(formatTipoApuesta(a));
       const pos = posicionBet(a);
       const posTag = (pos === "Favorito" || pos === "No favorito") ? `<span class="wl-tag">${pos}</span>` : "";
@@ -2640,7 +2648,7 @@
         <div class="wl-right">
           <div class="wl-ret">${ret}</div>
           <div class="wl-stake">${fmt(a.monto)} @ ${cuota}</div>
-          ${pend && a.potencial ? `<div class="wl-stake">gana ${aGanar}</div>` : ""}
+          ${pend && a.potencial ? `<div class="wl-stake">cobra ${aGanar}</div>` : ""}
           <div class="wl-actions">${btnEdit}${btnDel}</div>
         </div>
       </div>`;
@@ -3590,7 +3598,7 @@
       // Recalcular reescribe TODO el historial y no se puede deshacer: confirmar con la cifra.
       if (reescalar && !_unidadConfirmada) {
         const n = DATA?.apuestas?.length ?? 0;
-        _confirmar(`Se reescribirán las unidades de ${n} apuesta${n === 1 ? "" : "s"} de este canal. No se puede deshacer. ¿Continuar?`, ok => {
+        _confirmar(`¿Recalcular las unidades de ${n === 1 ? "la apuesta" : `las ${n} apuestas`} de este canal? No se puede deshacer.`, ok => {
           if (!ok) return;
           _unidadConfirmada = true;
           try { saveUnidad(); } finally { _unidadConfirmada = false; }
@@ -3611,7 +3619,7 @@
         recargar();
       } catch (err) {
         if (btn) { btn.disabled = false; btn.textContent = "Guardar"; }
-        showErr("" + err.message);
+        showErr(_errTexto(err));
       }
     }
     // archivo: index.html — funciones del modo Parlay
@@ -3698,7 +3706,7 @@
 
     async function _compressOnce(file, { maxDim, quality }) {
       const bmp = await createImageBitmap(file).catch(() => null);
-      if (!bmp) throw new Error("No se pudo decodificar la imagen");
+      if (!bmp) throw new Error("No se pudo abrir la imagen. Prueba con otra captura.");
       let { width: w, height: h } = bmp;
       const scale = Math.min(1, maxDim / Math.max(w, h));
       w = Math.round(w * scale); h = Math.round(h * scale);
@@ -3708,12 +3716,12 @@
       ctx.drawImage(bmp, 0, 0, w, h);
       bmp.close?.();
       const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", quality));
-      if (!blob) throw new Error("Fallo en compresión");
+      if (!blob) throw new Error("No se pudo preparar la imagen. Prueba con otra captura.");
       return { blob, dim: { w, h } };
     }
 
     async function compressImage(file) {
-      if (!file || !file.size) throw new Error("Archivo vacío");
+      if (!file || !file.size) throw new Error("El archivo está vacío. Elige otra imagen.");
       let lastBlob = null, lastDim = null, lastPreset = null;
       for (const preset of _COMPRESS_PRESETS) {
         const { blob, dim } = await _compressOnce(file, preset);
@@ -3722,12 +3730,12 @@
         console.warn(`[compressImage] preset ${preset.maxDim}px q=${preset.quality} → ${(blob.size / 1024 / 1024).toFixed(2)}MB, reintentando más agresivo`);
       }
       if (lastBlob.size > _MAX_BLOB_BYTES_TO_SEND) {
-        throw new Error(`Imagen demasiado grande tras compresión (${(lastBlob.size / 1024 / 1024).toFixed(1)}MB). Recorta el ticket o usa otra captura.`);
+        throw new Error(`La imagen sigue pesando ${(lastBlob.size / 1024 / 1024).toFixed(1)} MB después de reducirla. Recorta el ticket o usa otra captura.`);
       }
       const b64 = await new Promise((res, rej) => {
         const r = new FileReader();
         r.onload = () => res(r.result.split(",")[1]);
-        r.onerror = () => rej(new Error("Error leyendo blob comprimido"));
+        r.onerror = () => rej(new Error("No se pudo leer la imagen. Prueba con otra captura."));
         r.readAsDataURL(lastBlob);
       });
       return {
@@ -3752,7 +3760,7 @@
         _markSheetDirty();
         const resp = await fetchConTimeout(`${API_URL}/api/analyze-ticket`, { method: "POST", headers: apiHeaders(), body: JSON.stringify({ image_b64: b64 }) }, 90000);
         const j = await safeJson(resp);
-        if (!j.ok) throw new Error(j.error || "No se detectó ticket");
+        if (!j.ok) throw new Error(j.error || "No se encontró un ticket en la imagen. Prueba con otra foto o rellena el formulario a mano.");
         const d = j.datos;
         const esParlay    = d.es_parlay && Array.isArray(d.picks) && d.picks.length > 1;
         const esCombinada = d.es_combinada && Array.isArray(d.picks) && d.picks.length > 1;
@@ -3814,7 +3822,7 @@
           uz.innerHTML = `<div class="u-icon">${ico("check")}</div><div class="u-text" style="color:var(--win)">Ticket detectado — revisa los campos</div>`;
         }
       } catch (err) {
-        showErr(err.name === "AbortError" ? "La lectura del ticket tardó demasiado. Reintenta o rellena a mano." : "" + err.message);
+        showErr(err.name === "AbortError" ? "La lectura del ticket tardó demasiado. Prueba de nuevo o rellena el formulario a mano." : _errTexto(err));
         uz.style.opacity = "1";
         const uTextEl = uz.querySelector(".u-text");
         if (uTextEl) uTextEl.textContent = "Foto del ticket: rellena el formulario sola";
@@ -3969,7 +3977,7 @@
       } catch (err) {
         _enviando = false;
         haptic("error");
-        showErr(err.name === "AbortError" ? "El servidor tardó demasiado. Revisa en la lista si se guardó antes de reintentar." : "" + err.message);
+        showErr(err.name === "AbortError" ? "El servidor tardó demasiado. Mira en el historial si se guardó antes de volver a intentarlo." : _errTexto(err));
         if (btn) { btn.disabled = false; btn.textContent = originalTxt; }
         if (mb) { try { mb.hideProgress(); mb.enable(); } catch (_) {} }
       }
@@ -3996,7 +4004,7 @@
         await recargar();
         _returnToEditOrigin();
       } catch (err) {
-        _avisar(err.name === "AbortError" ? "El servidor tardó demasiado. Recarga para ver si se borró." : "" + err.message);
+        _avisar(err.name === "AbortError" ? "El servidor tardó demasiado. Recarga para ver si se borró." : _errTexto(err));
       } finally { _borrando = false; _setRefreshing(false); }
     }
 

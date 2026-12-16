@@ -97,7 +97,7 @@
     // La cifra sola en la casilla; la palabra va en la etiqueta para que no se parta en 390px.
     const racha = d.racha ? String(d.racha) : "—";
     const rachaLbl = d.racha ? (d.tipo_racha === "win" ? (d.racha === 1 ? "Ganada" : "Ganadas seguidas") : (d.racha === 1 ? "Perdida" : "Perdidas seguidas")) : "Racha actual";
-    const wilson = d.wilson_low_pct != null ? ` · IC 95% del win rate: ${fmtpAbs(d.wilson_low_pct)} – ${fmtpAbs(d.wilson_high_pct)}` : "";
+    const wilson = d.wilson_low_pct != null ? ` · IC 95 % del acierto: ${fmtpAbs(d.wilson_low_pct)} – ${fmtpAbs(d.wilson_high_pct)}` : "";
 
     if (resueltas === 0) {
       return `<div class="card"><h2>Aún sin resultados</h2><p class="note">Este canal aún no tiene apuestas resueltas. Vuelve en unos días.</p></div>${ctaBlock}`;
