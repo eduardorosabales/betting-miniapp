@@ -5,13 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://betting-stats-bot-production.up.railway.app https://web-production-aa47e.up.railway.app https://betting-stats-bot-canal3-production.up.railway.app; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
+    content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://betting-stats-bot-production.up.railway.app https://web-production-aa47e.up.railway.app https://betting-stats-bot-canal3-production.up.railway.app; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
   <title>Betting Stats — Track Record</title>
   <meta name="description"
-    content="Historial de apuestas verificado: ROI, winrate y CLV (closing line value) — la métrica que mide ventaja real, no suerte.">
-  <meta property="og:title" content="Betting Stats — Track Record verificado">
+    content="Historial de apuestas liquidado por el bot: ROI, winrate y CLV (closing line value) — la métrica que mide ventaja real, no suerte.">
+  <meta property="og:title" content="Betting Stats — Historial de resultados">
   <meta property="og:description"
-    content="ROI, winrate y CLV verificados. El CLV compara el precio tomado contra el cierre del mercado: es la forma honesta de medir si un tipster tiene ventaja real.">
+    content="ROI, % de acierto y CLV calculados por el bot. El CLV compara el precio tomado contra el cierre del mercado: es la forma honesta de medir si un tipster tiene ventaja real.">
   <meta property="og:type" content="website">
   <meta name="robots" content="index, follow">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -30,6 +30,7 @@
       --border: rgba(255, 255, 255, .07);
       --accent: #7C83FF;
       --accent-dim: rgba(124, 131, 255, .14);
+      --accent-solid: #5B63F0;
       --on-accent: #FFFFFF;
       --win: #3DD68C;
       --win-bg: rgba(61, 214, 140, .12);
@@ -56,6 +57,7 @@
         --card2: #F2F3F6;
         --border: rgba(20, 28, 46, .08);
         --accent: #5B63F0;
+        --accent-solid: #4F57E6;
         --accent-dim: rgba(91, 99, 240, .10);
         --win: #16A35F;
         --win-bg: rgba(22, 163, 95, .10);
@@ -115,7 +117,7 @@
     .canal-chip {
       border: none; background: transparent; color: var(--text-2); border-radius: 999px;
       padding: 0 16px; font-size: 13.5px; font-weight: 550; cursor: pointer; font-family: inherit;
-      min-height: 38px; white-space: nowrap; transition: color .2s, background .2s;
+      min-height: 44px; white-space: nowrap; transition: color .2s, background .2s;
     }
 
     .canal-chip.active { background: var(--card2); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
@@ -194,21 +196,21 @@
     canvas { max-width: 100%; }
 
     .cta {
-      display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent);
+      display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent-solid);
       color: var(--on-accent); font-weight: 650; font-size: 15px; text-decoration: none;
       min-height: 52px; padding: 0 20px; border-radius: 999px; margin: 20px 0 6px;
     }
 
     .cta svg { width: 18px; height: 18px; }
 
-    footer { text-align: center; color: var(--text-3); font-size: 12px; margin-top: 22px; line-height: 1.7; }
+    footer { text-align: center; color: var(--text-2); font-size: 12px; margin-top: 22px; line-height: 1.7; }
 
     .loader, .error-box { text-align: center; padding: 60px 20px; color: var(--text-2); }
 
     .error-box p { color: var(--text); font-size: 15px; font-weight: 600; margin-bottom: 4px; }
 
     .error-box button {
-      margin-top: 16px; background: var(--accent); color: var(--on-accent); border: none;
+      margin-top: 16px; background: var(--accent-solid); color: var(--on-accent); border: none;
       border-radius: 999px; padding: 0 22px; min-height: 44px; font-size: 14px; font-weight: 600;
       cursor: pointer; font-family: inherit;
     }
@@ -231,7 +233,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/record.js?v=20261022a"></script>
+  <script src="assets/record.js?v=20261215a"></script>
 </body>
 
 </html>

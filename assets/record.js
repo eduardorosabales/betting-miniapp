@@ -60,7 +60,7 @@
         <div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20v-10"/></svg></div>
         <div class="logo-text">Betting Stats</div>
       </div>
-      <p class="tagline">Track record verificado, sin maquillaje. El CLV (precio tomado vs. cierre del mercado) mide ventaja real — no depende de la suerte de un resultado.</p>
+      <p class="tagline">Resultados liquidados por el bot, sin retoques. El CLV (precio tomado vs. cierre del mercado) mide ventaja real — no depende de la suerte de un resultado.</p>
       ${renderSwitch()}
     </header>`;
   }
@@ -78,7 +78,7 @@
           <div class="clv-row">
             <div class="clv-kpi"><div class="l">Con cierre</div><div class="v">${clv.n}</div></div>
             <div class="clv-kpi"><div class="l">CLV medio</div><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div></div>
-            <div class="clv-kpi"><div class="l">Beat rate</div><div class="v">${fmtpAbs(clv.beat_rate_pct)}</div></div>
+            <div class="clv-kpi"><div class="l">Bate al cierre</div><div class="v">${fmtpAbs(clv.beat_rate_pct)}</div></div>
           </div>
         </div>`
       : `<div class="card"><h2>CLV — Closing Line Value</h2><p class="note">Todavía no hay suficientes apuestas con cuota de cierre registrada para mostrar esta métrica.</p></div>`;
@@ -102,7 +102,7 @@
         <div class="hero-amount ${signCls(d.roi_pct)}">${fmtp(d.roi_pct)}</div>
         <div class="hero-sub">${resueltas} apuestas resueltas${d.voids ? ` · ${d.voids} nulas` : ""}${wilson}</div>
         <div class="hero-metrics">
-          <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">Win rate</div></div>
+          <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
           <div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Récord</div></div>
           <div class="hero-metric"><div class="hero-metric-v ${d.racha ? (d.tipo_racha === "win" ? "green" : "red") : ""}">${esc(racha)}</div><div class="hero-metric-l">Racha actual</div></div>
         </div>
@@ -112,7 +112,7 @@
       ${mensualBlock}
       ${ctaBlock}
       <footer>
-        Datos generados automáticamente por el bot — cero edición manual.<br>
+        Resultados liquidados por el bot; las correcciones manuales quedan registradas.<br>
         Actualizado: ${d.actualizado ? new Date(d.actualizado).toLocaleString("es-MX") : "—"}
       </footer>`;
   }

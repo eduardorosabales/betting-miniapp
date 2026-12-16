@@ -12,7 +12,7 @@
   "use strict";
 
   if (!ADVANCED.includes("pico")) ADVANCED.push("pico");
-  SECTION_LABELS.pico = "Récord";
+  SECTION_LABELS.pico = "Máximo";
   _RENDER_FNS.pico = () => renderPico();
 
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];

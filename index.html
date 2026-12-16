@@ -3,19 +3,20 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="api-url" content="https://betting-stats-bot-production.up.railway.app">
   <meta name="tg-bot-username" content="tubettingstatsbot">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdnjs.cloudflare.com https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://betting-stats-bot-production.up.railway.app https://web-production-aa47e.up.railway.app https://betting-stats-bot-canal3-production.up.railway.app; img-src 'self' data: blob: https://t.me; frame-src https://oauth.telegram.org; object-src 'none'; base-uri 'self'; form-action 'self';">
+    content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://betting-stats-bot-production.up.railway.app https://web-production-aa47e.up.railway.app https://betting-stats-bot-canal3-production.up.railway.app; img-src 'self' data: blob: https://t.me; frame-src https://oauth.telegram.org; object-src 'none'; base-uri 'self'; form-action 'self';">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261022a">
+  <link rel="stylesheet" href="assets/edge.css?v=20261215a">
   <title>Betting Stats</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+  <!-- media="print" para no bloquear el primer pintado; assets/boot.js la activa al cargar (sin onload inline, INV-MINI-13) -->
+  <link id="fontInter" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet" media="print">
   <style>
     /* ══════════════════════════════════════════════════════════════════════
        Sistema de diseño (rediseño 2026-10-22, INV-MINI-44): fintech sobrio.
@@ -35,6 +36,8 @@
       --accent: #7C83FF;
       --accent-dim: rgba(124, 131, 255, 0.14);
       --on-accent: #FFFFFF;
+      /* Fondo de botones primarios con texto blanco: --accent (#7C83FF) daba 3.2:1. */
+      --accent-solid: #5B63F0;
       --win: #3DD68C;
       --win-bg: rgba(61, 214, 140, 0.12);
       --loss: #FF6B6B;
@@ -43,7 +46,7 @@
       --pend-bg: rgba(245, 181, 74, 0.12);
       --text: #F3F4F6;
       --text-2: #A1A6B0;
-      --text-3: #6C717B;
+      --text-3: #8A8F99;
       --chart-grid: rgba(255, 255, 255, 0.05);
       --chart-tick: #7A808B;
       --header-bg: rgba(11, 12, 14, 0.82);
@@ -194,7 +197,7 @@
       width: 32px;
       height: 32px;
       border-radius: 10px;
-      background: var(--accent);
+      background: var(--accent-solid, var(--accent));
       color: var(--on-accent);
       display: flex;
       align-items: center;
@@ -269,7 +272,7 @@
       height: 40px;
       border-radius: 50%;
       background: var(--accent-dim);
-      color: var(--accent);
+      color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -297,7 +300,25 @@
     .greet .nm {
       font-weight: 650;
       font-size: 17px;
-      letter-spacing: -0.02em
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.2
+    }
+
+    .greet .sync {
+      font-size: 12px;
+      color: var(--text-3);
+      white-space: nowrap
+    }
+
+    .refresh-btn.spinning svg {
+      animation: spin 0.9s linear infinite
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
     }
 
     .greet .nm span {
@@ -305,10 +326,10 @@
     }
 
     .refresh-btn.refresh-round {
-      width: 40px;
-      height: 40px;
-      min-width: 40px;
-      min-height: 40px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       padding: 0;
       border-radius: 50%
     }
@@ -386,7 +407,7 @@
     }
 
     .nav-item {
-      min-width: 64px;
+      min-width: 56px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -411,7 +432,7 @@
     }
 
     .nav-icon {
-      width: 56px;
+      width: 48px;
       height: 30px;
       border-radius: 999px;
       display: flex;
@@ -455,7 +476,7 @@
 
     .sub-chip {
       flex: 1 0 auto;
-      min-height: 40px;
+      min-height: 44px;
       padding: 0 16px;
       display: inline-flex;
       align-items: center;
@@ -642,7 +663,7 @@
     }
 
     .pill-btn.primary {
-      background: var(--accent);
+      background: var(--accent-solid, var(--accent));
       border-color: transparent;
       color: var(--on-accent)
     }
@@ -1024,7 +1045,7 @@
 
     .range-chip {
       flex: 0 0 auto;
-      min-height: 36px;
+      min-height: 44px;
       padding: 0 14px;
       display: inline-flex;
       align-items: center;
@@ -1308,7 +1329,7 @@
       border: none;
       border-radius: 999px;
       padding: 0 16px;
-      min-height: 38px;
+      min-height: 44px;
       font-weight: 650;
       cursor: pointer
     }
@@ -1328,7 +1349,7 @@
     }
 
     .filter-chip {
-      min-height: 40px;
+      min-height: 44px;
       display: inline-flex;
       align-items: center;
       padding: 0 16px;
@@ -1559,7 +1580,7 @@
       justify-content: center;
       gap: 8px;
       padding: 0 22px;
-      background: var(--accent);
+      background: var(--accent-solid, var(--accent));
       color: var(--on-accent);
       border: none;
       border-radius: 999px;
@@ -1801,7 +1822,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      background: var(--accent);
+      background: var(--accent-solid, var(--accent));
       color: var(--on-accent);
       border: none;
       border-radius: 999px;
@@ -1866,8 +1887,8 @@
 
     .btn-edit,
     .btn-del {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
@@ -1910,8 +1931,7 @@
       z-index: 9999;
       display: flex;
       align-items: flex-end;
-      justify-content: center;
-      padding-bottom: var(--nav-h)
+      justify-content: center
     }
 
     /* Modal — estructura flexbox con footer sticky */
@@ -1985,8 +2005,8 @@
       background: var(--card2);
       border: none;
       color: var(--text-2);
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       font-size: 16px;
       cursor: pointer;
@@ -2017,7 +2037,8 @@
       border-radius: var(--radius-md);
       color: var(--text);
       font-family: var(--font-body);
-      font-size: 15px;
+      /* 16px: con menos, iOS hace zoom al enfocar (ahora que el zoom ya no está bloqueado). */
+      font-size: 16px;
       padding: 10px 14px;
       outline: none;
       box-sizing: border-box;
@@ -2067,7 +2088,7 @@
       gap: 8px;
       width: 100%;
       min-height: 52px;
-      background: var(--accent);
+      background: var(--accent-solid);
       color: var(--on-accent);
       border: none;
       border-radius: 999px;
@@ -2766,7 +2787,7 @@
       width: 52px;
       height: 52px;
       border-radius: 16px;
-      background: var(--accent);
+      background: var(--accent-solid, var(--accent));
       color: var(--on-accent);
       display: flex;
       align-items: center;
@@ -2805,7 +2826,7 @@
 
     .wl-hint {
       font-size: 12.5px;
-      color: var(--text-3);
+      color: var(--text-2);
       margin-top: 16px;
     }
 
@@ -2844,7 +2865,7 @@
     .bt-modo-row .bt-chip.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
     .bt-actions { display: flex; gap: 8px; margin-bottom: 14px; }
     .bt-run {
-      flex: 1; background: var(--accent); color: var(--on-accent); border: none;
+      flex: 1; background: var(--accent-solid, var(--accent)); color: var(--on-accent); border: none;
       border-radius: 999px; padding: 0 16px; font-size: 15px; font-weight: 650;
       cursor: pointer; min-height: 50px;
     }
@@ -2900,7 +2921,7 @@
     .cal-dot.cal-neutral { background: var(--card2); }
     .cal-detail { margin-top: 4px; }
     .cal-detail-head { font-size: 15px; font-weight: 600; color: var(--text); margin: 6px 0 10px; }
-    .cal-pct { font-size: 9.5px; font-weight: 500; line-height: 1; margin-top: 2px; opacity: 0.75; }
+    .cal-pct { font-size: 11px; font-weight: 500; line-height: 1; margin-top: 2px; color: var(--text-2); }
 
     /* ── Tablas de datos (Bet Type Breakdown, Daily, Wager Log, Compounding) ── */
     .table-wrap { overflow-x: auto; margin: 4px -18px -6px; padding: 0 18px; }
@@ -2915,7 +2936,7 @@
     .data-table td.num, .data-table th.num { text-align: right; }
     .data-table tbody tr:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
     .wl-pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 0 4px; font-size: 13px; color: var(--text-2); }
-    .wl-pager button { background: var(--card2); border: none; color: var(--text); border-radius: 50%; width: 38px; height: 38px; font-size: 16px; cursor: pointer; }
+    .wl-pager button { background: var(--card2); border: none; color: var(--text); border-radius: 50%; width: 44px; height: 44px; font-size: 16px; cursor: pointer; }
     .wl-pager button:disabled { opacity: 0.3; cursor: default; }
 
     /* ── Wager Log (INV-MINI-45): lista por día en móvil, tabla compacta en escritorio ── */
@@ -2970,6 +2991,89 @@
     .unit-opt { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--text); line-height: 1.5; padding: 10px 0; cursor: pointer; }
     .unit-opt input { margin-top: 3px; flex-shrink: 0; accent-color: var(--accent); }
     .unit-preview { font-size: 13px; color: var(--text-2); background: var(--card); border-radius: var(--radius-md); padding: 12px 14px; }
+
+    /* ── Revisión impeccable 2026-12-15 (INV-MINI-48) ───────────────────────── */
+    /* Error de carga a pantalla completa */
+    .error-page { padding: 20px 16px; }
+    .error-box small { display: block; margin-top: 6px; line-height: 1.5; }
+
+    /* Resumen: último día y pendientes */
+    .day-neto { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; margin: 2px 0 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .day-neto .eq-inline { font-size: 13px; font-weight: 450; color: var(--text-3); }
+    .note-line { font-size: 13px; color: var(--pend); margin: 0 0 8px; }
+    .card .link-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 4px; }
+    .empty.compact { padding: 14px 0 6px; text-align: left; }
+    .empty-start p { color: var(--text-2); font-size: 14px; line-height: 1.55; margin: 6px 0 14px; max-width: 60ch; }
+    .empty-start .pill-btn { flex: 0 0 auto; }
+    .bet-sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; white-space: nowrap; }
+    .bet-result.muted, .muted { color: var(--text-2); }
+
+    /* Sub-navegación: degradado en el borde que aún tiene chips ocultos */
+    .sub-nav.fade-end { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
+    .sub-nav.fade-start { -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
+    .sub-nav.fade-start.fade-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+
+    /* Hoja modal */
+    .m-sheet:focus { outline: none; }
+    .m-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 4px 0 12px; font-size: 14px; font-weight: 550; color: var(--text); cursor: pointer; }
+    .m-switch { -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; width: 48px; height: 28px; border-radius: 999px; background: var(--card2); border: 1px solid var(--border); cursor: pointer; transition: background .2s var(--ease); }
+    .m-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-2); transition: transform .2s var(--ease), background .2s; }
+    .m-switch:checked { background: var(--accent-solid); border-color: transparent; }
+    .m-switch:checked::after { transform: translateX(20px); background: #fff; }
+    .m-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .m-parlay { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px; }
+    .m-parlay-title { font-size: 13px; font-weight: 650; color: var(--text); margin-bottom: 10px; }
+    .m-pick { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 8px; }
+    .m-pick-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; min-height: 28px; }
+    .m-pick-del { width: 44px; height: 44px; margin: -8px -8px -8px 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: 50%; color: var(--loss); cursor: pointer; }
+    .m-pick-row { display: flex; gap: 6px; margin-bottom: 6px; }
+    .m-pick-row > .m-input { flex: 1; min-width: 0; }
+    .m-input-sm { min-height: 44px; padding: 8px 10px; }
+    .m-add-pick { width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px dashed var(--border-hi); border-radius: var(--radius-sm); background: transparent; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .m-inline { display: flex; gap: 8px; align-items: stretch; }
+    .m-inline > .m-input { flex: 1; min-width: 0; }
+    .m-inline-btn { flex-shrink: 0; min-height: 46px; padding: 0 16px; border: none; border-radius: var(--radius-md); background: var(--accent-dim); color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .m-help { font-size: 12.5px; color: var(--text-2); margin-top: 6px; }
+    .m-hora { margin-top: 6px; }
+    .m-date-row > .m-input { flex: 1; min-width: 0; }
+    .m-legs-ro { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; }
+    .m-leg-ro { font-size: 13px; color: var(--text-2); line-height: 1.5; padding: 3px 0; }
+    .m-leg-ro b { color: var(--text); font-weight: 600; }
+    [hidden] { display: none !important; }
+
+    /* Aviso breve (guardado / borrado) */
+    .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-b) + 16px); transform: translate(-50%, 12px); background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; padding: 12px 18px; border-radius: 999px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; z-index: 10000; transition: opacity .2s var(--ease), transform .25s var(--ease); max-width: calc(100vw - 32px); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Piezas que antes iban en estilos en línea con tamaños sueltos (9–10px) */
+    .kpi-note { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+    .kpi-value.kpi-name { font-size: 15px; margin-top: 4px; }
+    .kpi-sub { font-size: 13px; margin-top: 4px; font-weight: 600; }
+    .muestra-chica { font-size: 12px; color: var(--text-2); font-weight: 400; }
+    .dia-label { font-size: 12px; color: var(--text-2); }
+    .dia-label.dia-best { color: var(--text); font-weight: 600; }
+    .card-text { font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
+    .trend-v { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+    .mini-head { font-size: 12.5px; font-weight: 650; color: var(--text-2); margin-bottom: 8px; }
+    .ai-wait { font-size: 32px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .ai-wait { animation: ai-pulse 1s ease-in-out infinite alternate; }
+    }
+    @keyframes ai-pulse { from { opacity: .55 } to { opacity: 1 } }
+
+    .sidebar-logo-canal { display: block; font-size: 12px; font-weight: 550; color: var(--text-2); letter-spacing: 0; }
+
+    /* Movimiento reducido: sin desplazamientos ni bucles; los cambios de estado
+       siguen viéndose con un fundido corto o el cambio directo. */
+    @media (prefers-reduced-motion: reduce) {
+      .section.active { animation: fade-only .15s linear; }
+      .m-sheet { animation: fade-only .15s linear; }
+      .skeleton, .skeleton::after, .loader-bar-fill, .refresh-btn.spinning svg { animation: none !important; }
+      .toast { transition: opacity .15s linear; transform: translate(-50%, 0); }
+      .m-switch, .m-switch::after { transition: none; }
+      html { scroll-behavior: auto; }
+    }
+    @keyframes fade-only { from { opacity: 0 } to { opacity: 1 } }
 
     /* ── Desktop layout (≥768px) ── */
     @media(min-width:768px) {
@@ -3290,7 +3394,7 @@
       }
     }
   </style>
-  <script src="assets/boot.js?v=20260717"></script>
+  <script src="assets/boot.js?v=20261215a"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3308,7 +3412,7 @@
                sale del meta tg-bot-username; con ?c=2 usa el bot del canal 2. -->
         </div>
       </div>
-      <p class="wl-hint">Solo los usuarios autorizados pueden acceder.</p>
+      <p class="wl-hint">Solo entran las cuentas autorizadas. Si no tienes acceso, pídeselo al administrador del canal.</p>
       <div id="web-login-err" class="wl-err"></div>
     </div>
   </div>
@@ -3328,11 +3432,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261109a"></script>
+  <script src="assets/app.js?v=20261215a"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261022a"></script>
-  <script src="assets/pico.js?v=20261022a"></script>
+  <script src="assets/edge.js?v=20261215a"></script>
+  <script src="assets/pico.js?v=20261215a"></script>
 </body>
 
 </html>

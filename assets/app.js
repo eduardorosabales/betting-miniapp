@@ -63,6 +63,7 @@
       link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
       sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4"/><path d="M21 5h-4"/>',
       alert: '<path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     };
     const ico = (n, cls) => `<svg class="ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ""}</svg>`;
 
@@ -87,25 +88,40 @@
       S("--bg", page);
       S("--surface", card);
       S("--card", card);
-      S("--card2", _mixHex(card, tp.text_color, dark ? 0.07 : 0.05));
+      const card2 = _mixHex(card, tp.text_color, dark ? 0.07 : 0.05);
+      S("--card2", card2);
       S("--text", tp.text_color);
-      S("--text-2", tp.hint_color || tp.subtitle_text_color);
+      // hint_color de Telegram puede quedar por debajo de 4.5:1 (claro: #999 sobre blanco
+      // da 2.85:1): se acerca al color de texto lo justo para cumplir WCAG AA.
+      // Se comprueba contra las tres superficies (página, tarjeta y card2): en el tema
+      // oscuro de Telegram la página es más clara que la tarjeta.
+      let t2 = tp.hint_color || tp.subtitle_text_color;
+      [card, page, card2].forEach(bg => { t2 = _ensureContrast(t2, bg, tp.text_color, 4.6); });
+      S("--text-2", t2);
       const line = dark ? "255,255,255" : "20,28,46";
       root.style.setProperty("--border", `rgba(${line},${dark ? 0.07 : 0.08})`);
-      root.style.setProperty("--text-3", `rgba(${line},${dark ? 0.38 : 0.42})`);
+      root.style.setProperty("--text-3", `rgba(${line},${dark ? 0.56 : 0.66})`);
       root.style.setProperty("--chart-grid", `rgba(${line},${dark ? 0.06 : 0.07})`);
       root.style.setProperty("--chart-tick", tp.hint_color || (dark ? "#7A808B" : "#8A909B"));
       if (!dark) {
         root.style.setProperty("color-scheme", "light");
-        root.style.setProperty("--accent", "#5B63F0");
-        root.style.setProperty("--accent-dim", "rgba(91,99,240,0.10)");
-        root.style.setProperty("--border-hi", "rgba(91,99,240,0.40)");
-        root.style.setProperty("--win", "#16A35F");
-        root.style.setProperty("--win-bg", "rgba(22,163,95,0.10)");
-        root.style.setProperty("--loss", "#E5484D");
-        root.style.setProperty("--loss-bg", "rgba(229,72,77,0.09)");
-        root.style.setProperty("--pend", "#C9820F");
-        root.style.setProperty("--pend-bg", "rgba(201,130,15,0.11)");
+        // Tonos más oscuros que en tema oscuro para llegar a 4.5:1 sobre blanco
+        // (mismo significado, INV-MINI-16/44: solo cambia el tono).
+        root.style.setProperty("--accent", "#4F57E6");
+        root.style.setProperty("--accent-solid", "#4F57E6");
+        root.style.setProperty("--accent-dim", "rgba(79,87,230,0.10)");
+        root.style.setProperty("--border-hi", "rgba(79,87,230,0.40)");
+        root.style.setProperty("--win", "#0A683B");
+        root.style.setProperty("--win-bg", "rgba(13,116,66,0.10)");
+        root.style.setProperty("--loss", "#B42026");
+        root.style.setProperty("--loss-bg", "rgba(201,38,44,0.09)");
+        root.style.setProperty("--pend", "#8F5D00");
+        root.style.setProperty("--pend-bg", "rgba(143,93,0,0.11)");
+      } else {
+        // Al volver de claro a oscuro con la app abierta: quitar los overrides claros
+        // para que manden los valores oscuros del :root.
+        ["color-scheme", "--accent", "--accent-solid", "--accent-dim", "--border-hi", "--win", "--win-bg",
+         "--loss", "--loss-bg", "--pend", "--pend-bg"].forEach(p => root.style.removeProperty(p));
       }
       // "Chrome" de la app: header translúcido sobre el fondo y barra inferior del
       // color de tarjeta, para que iconos y texto mantengan contraste en ambos modos.
@@ -123,6 +139,19 @@
       if (!m) return null;
       const n = parseInt(m[1], 16);
       return [n >> 16, (n >> 8) & 255, n & 255];
+    }
+    function _lum(h) {
+      const c = _hexRgb(h); if (!c) return null;
+      const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    }
+    function _contrast(a, b) { const x = _lum(a), y = _lum(b); if (x == null || y == null) return 21; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    // Acerca `fg` hacia `toward` (el color de texto) hasta lograr `min`:1 sobre `bg`.
+    function _ensureContrast(fg, bg, toward, min) {
+      if (!fg || !bg || !toward || !_hexRgb(fg) || !_hexRgb(bg) || !_hexRgb(toward)) return fg;
+      let c = fg;
+      for (let t = 0.1; _contrast(c, bg) < min && t <= 1; t += 0.1) c = _mixHex(fg, toward, t);
+      return c;
     }
     function _hexAlpha(h, a) { const c = _hexRgb(h); return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : h; }
     function _mixHex(a, b, t) {
@@ -145,23 +174,26 @@
         document.documentElement.classList.add("no-blur");
       }
     }
-    if (document.documentElement.classList.contains("no-blur") && typeof Chart !== "undefined") {
+    if ((document.documentElement.classList.contains("no-blur") || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) && typeof Chart !== "undefined") {
       Chart.defaults.animation = false;
       Chart.defaults.animations = {};
     }
 
     // ── Sesión web (Telegram Login Widget) ───────────────────────────────────────
-    // Guarda { token, user } en localStorage después de autenticarse con el Widget.
+    // Guarda { token, user } en sessionStorage después de autenticarse con el Widget
+    // (INV-MINI-04: nunca tokens en localStorage). Muere con la pestaña. Una clave por
+    // canal: cada canal es un backend distinto y su token no sirve en los otros.
     // Permite usar la app desde cualquier navegador sin Telegram abierto.
-    const _SESSION_KEY = "bsw_session";
+    const _SESSION_KEY = "bsw_session_c" + (CANALES[_canalKey] ? _canalKey : "1");
+    try { localStorage.removeItem("bsw_session"); } catch (_) {} // borra la clave antigua persistente
     function _loadSession() {
-      try { return JSON.parse(localStorage.getItem(_SESSION_KEY) || "null"); } catch (_) { return null; }
+      try { return JSON.parse(sessionStorage.getItem(_SESSION_KEY) || "null"); } catch (_) { return null; }
     }
     function _saveSession(d) {
-      try { localStorage.setItem(_SESSION_KEY, JSON.stringify(d)); } catch (_) {}
+      try { sessionStorage.setItem(_SESSION_KEY, JSON.stringify(d)); } catch (_) {}
     }
     function _clearSession() {
-      try { localStorage.removeItem(_SESSION_KEY); } catch (_) {}
+      try { sessionStorage.removeItem(_SESSION_KEY); } catch (_) {}
     }
     let _webSession = _loadSession(); // { token, user } | null
     function _isAuthed() { return !!(tg?.initData) || !!_webSession?.token; }
@@ -176,14 +208,24 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
-        const j = await resp.json();
-        if (!resp.ok) throw new Error(j.error || "Autenticación fallida");
+        let j = null;
+        try { j = await resp.json(); } catch (_) { j = null; }
+        if (!resp.ok || !j) {
+          const porEstado = {
+            401: "Telegram no pudo confirmar tu identidad. Vuelve a pulsar el botón de inicio de sesión.",
+            403: "Tu cuenta de Telegram no tiene acceso a este canal. Pide acceso al administrador.",
+            429: "Demasiados intentos. Espera un minuto y vuelve a probar.",
+          };
+          throw new Error(porEstado[resp.status] || (resp.status >= 500
+            ? "El servidor no responde. Prueba de nuevo en unos minutos."
+            : "No se pudo iniciar sesión. Prueba de nuevo."));
+        }
         _webSession = { token: j.token, user: j.user };
         _saveSession(_webSession);
         document.getElementById("web-login").style.display = "none";
         await cargarDatos();
       } catch (err) {
-        if (errEl) errEl.textContent = "" + err.message;
+        if (errEl) errEl.textContent = err?.message && !/fetch|network/i.test(err.message) ? err.message : "Sin conexión con el servidor. Revisa tu red y prueba de nuevo.";
       }
     };
 
@@ -250,6 +292,15 @@
     }
     // §7.2: reintenta automáticamente SOLO en 503/504 (servicio no disponible),
     // nunca en 4xx. Backoff corto. Las mutaciones no se reintentan (no idempotentes).
+    // fetch con tiempo límite (AbortError al vencer): ninguna acción se queda colgada
+    // en «Guardando…» con red lenta. Respeta un signal propio si se pasa.
+    async function fetchConTimeout(url, opts = {}, ms = 20000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      if (opts.signal) opts.signal.addEventListener("abort", () => ctrl.abort(), { once: true });
+      try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+      finally { clearTimeout(t); }
+    }
     async function fetchRetry503(url, opts, attempts = 3) {
       let res;
       for (let i = 0; i < attempts; i++) {
@@ -275,13 +326,20 @@
     // Lee una variable CSS (resuelta) para alimentar colores de Chart.js según el tema activo.
     const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || undefined;
 
+    const _CHART_NOMBRE = {
+      chartCumulative: "Gráfica del neto acumulado", chartMonthlyPL: "Gráfica de ganancia y pérdida por mes",
+      chartNeto: "Gráfica del neto por día", chartMeses: "Gráfica de apuestas por mes",
+      chartDep: "Gráfica del neto por deporte", chartTipoMix: "Gráfica de la mezcla por tipo de apuesta",
+      chartTipo: "Gráfica del rendimiento por tipo de apuesta", chartRolling: "Gráfica del ROI rodante",
+      chartCompounding: "Gráfica del interés compuesto",
+    };
     /* Renderiza un canvas o un botón lazy según el entorno */
     function chartPlaceholder(canvasId, makeKey, tall = false) {
       const cls = tall ? "chart-wrap-tall" : "chart-wrap";
       if (_noBlur && window.innerWidth < 768) {
         return `<div class="${cls}" id="cwrap-${canvasId}" style="display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:var(--radius-md)"><button class="lazy-chart-btn" data-action="load-lazy-chart" data-canvas-id="${canvasId}" data-make-key="${makeKey}">${ico("chartBar", "ico-sm")}Cargar gráfica</button></div>`;
       }
-      return `<div class="${cls}"><canvas id="${canvasId}" aria-label="Gráfica ${canvasId}" role="img"></canvas></div>`;
+      return `<div class="${cls}"><canvas id="${canvasId}" aria-label="${_CHART_NOMBRE[canvasId] || "Gráfica"}" role="img"></canvas></div>`;
     }
 
     function loadLazyChart(canvasId, makeKey) {
@@ -337,21 +395,32 @@
     // Navegación primaria: 4 grupos alcanzables con el pulgar. Cada grupo agrupa una o
     // más de las secciones existentes (no se elimina ninguna); los análisis avanzados
     // viven en una sub-vista "Más" con BackButton nativo de Telegram.
+    // «Análisis» es un grupo propio (antes una sub-vista escondida tras un chip de
+    // Resumen). Su lista de secciones es el MISMO array ADVANCED al que edge.js y
+    // pico.js añaden las suyas, así que aparecen solas; ANALISIS_ORDER las ordena:
+    // primero las que ayudan a decidir, luego rendimiento y al final herramientas.
+    const ADVANCED = ["kelly", "capital", "patrones", "backtest", "compounding"];
+    const ANALISIS_ORDER = ["clv", "capital", "kelly", "pico", "politica", "backtest", "compounding", "patrones"];
     const NAV_GROUPS = [
-      { id: "resumen",   icon: "home",    label: "Resumen",   sections: ["resumen", "semana"], more: true },
-      { id: "graficas",  icon: "chart",   label: "Gráficas",  sections: ["deportes", "tipos", "rolling", "temporal"] },
+      { id: "resumen",   icon: "home",    label: "Resumen",   sections: ["resumen", "semana"] },
+      { id: "graficas",  icon: "chart",   label: "Gráficas",  sections: ["evolucion", "deportes", "tipos", "rolling", "temporal"] },
       { id: "historial", icon: "list",    label: "Historial", sections: ["apuestas", "mes", "calendario"] },
+      { id: "analisis",  icon: "target",  label: "Análisis",  sections: ADVANCED, ordered: true },
       { id: "gestion",   icon: "sliders", label: "Gestión",   sections: ["gestion"] },
     ];
-    const ADVANCED = ["kelly", "capital", "patrones", "backtest", "compounding"];
+    function sectionsOf(g) {
+      if (!g.ordered) return g.sections;
+      const pos = s => { const i = ANALISIS_ORDER.indexOf(s); return i < 0 ? 99 : i; };
+      return [...g.sections].sort((a, b) => pos(a) - pos(b));
+    }
     const SECTION_LABELS = {
       resumen: "General", semana: "7 días",
-      deportes: "Deportes", tipos: "Tipos", rolling: "Tendencia", temporal: "Timing",
-      apuestas: "Bets", mes: "Mes", calendario: "Calendario", gestion: "Gestión",
+      evolucion: "Evolución", deportes: "Deportes", tipos: "Tipos", rolling: "Tendencia", temporal: "Horarios",
+      apuestas: "Apuestas", mes: "Mes", calendario: "Calendario", gestion: "Gestión",
       kelly: "Kelly", capital: "Capital", patrones: "Patrones IA", backtest: "Simulador",
-      compounding: "Compounding",
+      compounding: "Interés compuesto",
     };
-    let currentGroup = "resumen", _inAdvanced = false, _backReady = false;
+    let currentGroup = "resumen", _backReady = false;
     function groupOf(sectionId) { return NAV_GROUPS.find(g => g.sections.includes(sectionId)) || null; }
     function haptic(kind) {
       try {
@@ -381,8 +450,8 @@
       const v = Number(n), a = Math.abs(v), s = v < 0 ? "−" : "";
       if (a < 100) return `${s}${+a.toFixed(1)}u`;
       if (a < 999.5) return `${s}${Math.round(a)}u`;
-      if (a < 999500) { const k = a / 1e3; return `${s}${k < 10 ? +k.toFixed(1) : Math.round(k)}ku`; }
-      const m = a / 1e6; return `${s}${m < 10 ? +m.toFixed(2) : +m.toFixed(1)}Mu`;
+      if (a < 999500) { const k = a / 1e3; return `${s}${k < 10 ? +k.toFixed(1) : Math.round(k)} mil u`; }
+      const m = a / 1e6; return `${s}${m < 10 ? +m.toFixed(2) : +m.toFixed(1)} M u`;
     };
     const fmtsC = n => n == null ? "—" : Number(n) >= 0 ? `+${fmtC(n)}` : fmtC(n);
     // Neto compacto para celdas del calendario (espacio mínimo): ±N.N (en u, sin sufijo).
@@ -410,7 +479,9 @@
     // sessionStorage permitido). Permite pintado instantáneo al reabrir sin re-consultar
     // en frío; siempre se refresca en segundo plano.
     // Sufijo _u: una caché de antes de las unidades (importes en $) no debe pintarse como u.
-    const _STATS_CACHE_KEY = "betstats_stats_cache_u";
+    // Sufijo _c<canal> (INV-MINI-29): cada canal es una BD distinta; sin él, abrir ?c=2
+    // en la misma pestaña pintaba primero los datos del canal 1 bajo el título del 2.
+    const _STATS_CACHE_KEY = "betstats_stats_cache_u_c" + (CANALES[_canalKey] ? _canalKey : "1");
     function _loadStatsCache() {
       try { const raw = sessionStorage.getItem(_STATS_CACHE_KEY); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
     }
@@ -436,7 +507,8 @@
       const logoutBtn = (!tg && _webSession)
         ? `<button class="logout-btn" data-action="logout">${ico("logout", "ico-sm")}Salir</button>`
         : "";
-      return `<div class="header"><div class="header-inner"><div class="user-block"><div class="avatar">${esc(initial)}</div><div class="greet"><span class="hi">${hi}</span><span class="nm">${titulo}</span></div></div><div class="header-actions">${logoutBtn}${refresh}</div></div></div>`;
+      const sync = opts && opts.refresh ? `<span class="sync" id="syncLabel" aria-live="polite">${esc(_syncTexto())}</span>` : "";
+      return `<header class="header"><div class="header-inner"><div class="user-block"><div class="avatar" aria-hidden="true">${esc(initial)}</div><div class="greet"><span class="hi">${hi}</span><h1 class="nm">${titulo}</h1>${sync}</div></div><div class="header-actions">${logoutBtn}${refresh}</div></div></header>`;
     }
     function _renderSkeleton() {
       document.getElementById("app").innerHTML = `
@@ -448,13 +520,32 @@
       <div class="skeleton" style="height:220px"></div>
     </div>`;
     }
-    function _showStaleBanner() {
+    // Error de carga con su causa, para no decir «Sin conexión» ante un 403 o un 500.
+    // kind: "auth" (sin acceso o sesión caducada: reintentar no sirve) | "net" | "server".
+    function _loadError(kind, text) { const e = new Error(text); e.kind = kind; return e; }
+    function _statsHttpError(status) {
+      if (status === 401) {
+        return tg?.initData
+          ? _loadError("auth", "La sesión de Telegram caducó. Cierra la mini-app y vuelve a abrirla.")
+          : _loadError("auth", "Tu sesión caducó. Vuelve a entrar.");
+      }
+      if (status === 403) return _loadError("auth", "Tu cuenta de Telegram no tiene acceso a este canal. Pídele acceso a quien te compartió el bot.");
+      if (status >= 500) return _loadError("server", `El servidor no respondió bien (error ${status}). Reintenta en unos segundos.`);
+      return _loadError("server", `El servidor rechazó la petición (error ${status}).`);
+    }
+    function _showStaleBanner(err) {
       const cont = document.querySelector(".content");
-      if (!cont || document.getElementById("staleBanner")) return;
+      if (!cont) return;
+      document.getElementById("staleBanner")?.remove();
+      const kind = err?.kind || "net";
       const b = document.createElement("div");
       b.id = "staleBanner";
       b.className = "stale-banner";
-      b.innerHTML = `<span>Sin conexión: mostrando los últimos datos guardados.</span><button data-action="recargar">Reintentar</button>`;
+      b.setAttribute("role", "status");
+      const lead = kind === "net" ? "Sin conexión" : kind === "auth" ? "Sin acceso" : "El servidor no respondió";
+      const tail = kind === "auth" ? esc(err.message) : "Mostrando los últimos datos guardados.";
+      const btn = kind === "auth" ? "" : `<button data-action="recargar">Reintentar</button>`;
+      b.innerHTML = `<span><strong>${lead}.</strong> ${tail}</span>${btn}`;
       cont.insertBefore(b, cont.firstChild);
     }
     async function cargarDatos() {
@@ -465,8 +556,10 @@
       // 1) Pintado instantáneo desde caché de sesión (o skeleton si es carga en frío).
       const cached = _loadStatsCache();
       const paintedFromCache = !!(cached && cached.resumen && Array.isArray(cached.apuestas));
-      if (paintedFromCache) _applyStats(cached);
-      else _renderSkeleton();
+      // Si ya hay una vista (recarga en segundo plano) no se repinta la caché: es lo
+      // que ya está en pantalla y repintar movería el scroll.
+      const hayVista = !!DATA;
+      if (!hayVista) { if (paintedFromCache) _applyStats(cached); else _renderSkeleton(); }
       // 2) Refresco fresco desde la API en segundo plano.
       if (_ctrl) _ctrl.abort();
       _ctrl = new AbortController();
@@ -480,22 +573,30 @@
           showLoginScreen();
           return;
         }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        if (!json.resumen || !Array.isArray(json.apuestas)) throw new Error("Datos inesperados");
+        if (!res.ok) throw _statsHttpError(res.status);
+        const raw = await res.text();
+        let json;
+        try { json = JSON.parse(raw); } catch (_) { throw _loadError("server", "El servidor devolvió una respuesta que no se pudo leer."); }
+        if (!json.resumen || !Array.isArray(json.apuestas)) throw _loadError("server", "El servidor devolvió datos incompletos.");
         _saveStatsCache(json);
+        _lastSync = Date.now();
+        document.getElementById("staleBanner")?.remove();
         // Evita re-render (parpadeo/reset de scroll) si nada cambió respecto a la caché.
-        if (!paintedFromCache || JSON.stringify(json) !== JSON.stringify(cached)) _applyStats(json);
+        // Compara el texto recibido con el de la caché (una sola serialización, la de la caché).
+        if (!paintedFromCache || raw !== JSON.stringify(cached)) _applyStats(json);
+        else _updateSyncLabel();
       } catch (e) {
-        const msg = e.name === "AbortError"
-          ? "Tiempo de espera agotado (12s). Verifica tu conexión o que el backend esté disponible."
-          : e.message;
-        if (paintedFromCache) {
-          _showStaleBanner();   // ya hay datos en pantalla: avisar sin romper la vista
+        const err = e.name === "AbortError"
+          ? _loadError("net", "El servidor tardó más de 12 s en responder. Revisa tu conexión y reintenta.")
+          : e.kind ? e : _loadError("net", "No se pudo conectar con el servidor. Revisa tu conexión y reintenta.");
+        if (paintedFromCache || hayVista) {
+          _showStaleBanner(err);   // ya hay datos en pantalla: avisar sin romper la vista
         } else {
-          document.getElementById("app").innerHTML = `<div style="padding:20px"><div class="error-box"><p>No pudimos cargar tus datos</p><small>${esc(msg)}</small><br><button class="retry-btn" data-action="recargar">${ico("refresh", "ico-sm")}Reintentar</button></div></div>`;
+          const titulo = err.kind === "auth" ? "Sin acceso a este canal" : "No pudimos cargar tus datos";
+          const retry = err.kind === "auth" ? "" : `<button class="retry-btn" data-action="recargar">${ico("refresh", "ico-sm")}Reintentar</button>`;
+          document.getElementById("app").innerHTML = `<div class="error-page"><div class="error-box" role="alert"><p>${titulo}</p><small>${esc(err.message)}</small>${retry}</div></div>`;
         }
-      } finally { clearTimeout(timeout); }
+      } finally { clearTimeout(timeout); _setRefreshing(false); }
     }
 
     /* ── Analytics helpers (client-side) ── */
@@ -651,7 +752,7 @@
       if (!m.n) return `<div class="empty">No hay suficientes datos para esta racha.</div>`;
       return `<div class="kpi-row three">
       <div class="kpi"><div class="kpi-label">Récord</div><div class="kpi-value">${m.wins}–${m.losses}</div></div>
-      <div class="kpi"><div class="kpi-label">Win rate</div><div class="kpi-value">${wr.toFixed(0)}%</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr.toFixed(0)}%</div></div>
       <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${signColor(m.neto)}">${fmts(m.neto)}</div></div>
     </div>
     <div class="card-meta" style="margin:10px 0 12px">${m.n} ${m.n === 1 ? "vez" : "veces"} en el historial</div>
@@ -822,6 +923,7 @@
       capital: () => renderCapital(),
       backtest: () => renderBacktest(),
       compounding: () => renderCompounding(),
+      evolucion: () => renderEvolucion(),
       apuestas: () => renderApuestas(),
       calendario: () => renderCalendario(),
       gestion: () => renderGestion(),
@@ -838,6 +940,7 @@
       <div id="subNav" class="sub-nav" style="display:none"></div>
       <div id="resumen"  class="section"></div>
       <div id="semana"   class="section"></div>
+      <div id="evolucion" class="section"></div>
       <div id="mes"      class="section"></div>
       <div id="deportes" class="section"></div>
       <div id="tipos"    class="section"></div>
@@ -858,10 +961,14 @@
       const nav = document.getElementById("bottomNav");
       nav.style.display = "flex";
       // Sidebar logo — visible solo en desktop (≥768px) vía CSS
-      const _sidebarLogo = `<div class="sidebar-logo"><div class="sidebar-logo-icon">${ico("logo")}</div><div class="sidebar-logo-text">Betting Stats</div></div>`;
+      // En escritorio la cabecera móvil se oculta: el canal activo va en el logo lateral
+      // para no confundir estadísticas de canales independientes (INV-MINI-29).
+      const _canalTxt = CANAL !== CANALES["1"] ? `<span class="sidebar-logo-canal">${esc(CANAL.label)}</span>` : "";
+      const _sidebarLogo = `<div class="sidebar-logo"><div class="sidebar-logo-icon">${ico("logo")}</div><div class="sidebar-logo-text">Betting Stats${_canalTxt}</div></div>`;
       nav.innerHTML = _sidebarLogo + NAV_GROUPS.map(n => `<button class="nav-item" data-group="${n.id}"><span class="nav-icon">${ico(n.icon)}</span><span class="nav-label">${n.label}</span></button>`).join("");
       // BackButton nativo: vuelve de la sub-vista "Más análisis" a Resumen.
-      if (tg?.BackButton && !_backReady) { tg.BackButton.onClick(() => closeAdvanced()); _backReady = true; }
+      // BackButton nativo: solo cierra la hoja abierta (alta/edición, unidad).
+      if (tg?.BackButton && !_backReady) { tg.BackButton.onClick(() => requestCloseModal()); _backReady = true; }
       const saved = tabActual;
       setTimeout(() => showTab(saved), 0);
     }
@@ -883,19 +990,19 @@
       ${heroSparkline()}
       <div class="hero-metrics">
         <div class="hero-metric"><div class="hero-metric-v ${signColor(r.roi)}">${(r.roi ?? 0) >= 0 ? "+" : ""}${fmtp(r.roi)}</div><div class="hero-metric-l">ROI</div></div>
-        <div class="hero-metric"><div class="hero-metric-v">${wr}%</div><div class="hero-metric-l">Win rate</div></div>
+        <div class="hero-metric"><div class="hero-metric-v">${wr}%</div><div class="hero-metric-l">% acierto</div></div>
         <div class="hero-metric"><div class="hero-metric-v">${r.wins}–${r.losses}</div><div class="hero-metric-l">Récord</div></div>
       </div>
     </section>
     <div class="action-row">
-      <button class="pill-btn primary share-card-btn" data-action="share-card">${ico("share", "ico-sm")}Compartir</button>
-      <button class="pill-btn" data-action="open-unidad" title="Cuánto dinero vale 1 unidad">${ico("coins", "ico-sm")}1u = ${esc(fmtEq(1).replace("≈ ", ""))}</button>
+      <button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
+      <button class="pill-btn share-card-btn" data-action="share-card">${ico("share", "ico-sm")}Compartir</button>
     </div>`;
       const total = r.wins + r.losses + (r.pending || 0) + (r.voids || 0);
       const seg = (n, color) => n > 0 ? `<i style="flex:${n};background:${color}"></i>` : "";
       const leg = (label, n, color) => `<div class="seg-item"><span class="seg-dot" style="background:${color}"></span><span class="seg-item-l">${label}</span><span class="seg-item-v">${n}</span></div>`;
       const historial = `<div class="card">
-      <div class="card-head"><div class="card-title">Historial</div><span class="card-meta">${total} apuestas</span></div>
+      <div class="card-head"><div class="card-title">Historial</div><span class="card-meta">${total} ${total === 1 ? "apuesta" : "apuestas"}</span></div>
       <div class="seg-bar">${seg(r.wins, "var(--win)")}${seg(r.losses, "var(--loss)")}${seg(r.pending, "var(--pend)")}${seg(r.voids, "var(--text-3)")}</div>
       <div class="seg-legend">
         ${leg("Ganadas", r.wins, "var(--win)")}${leg("Perdidas", r.losses, "var(--loss)")}
@@ -907,21 +1014,86 @@
       <div class="stat-row"><span class="stat-row-l">Total cobrado</span><span class="stat-row-v" title="${fmt(r.ganado)}">${fmtC(r.ganado)}${eqLine(r.ganado)}</span></div>
       ${r.mejor_mes ? `<div class="stat-row"><span class="stat-row-l">Mejor mes · ${mesLabel(r.mejor_mes.mes)}</span><span class="stat-row-v ${signColor(r.mejor_mes.neto)}" title="${fmts(r.mejor_mes.neto)}">${fmtsC(r.mejor_mes.neto)}${eqLine(r.mejor_mes.neto, true)}</span></div>` : ""}
     </div></div>`;
+      if (!DATA.apuestas.length) return `${hero}
+    <div class="card empty-start">
+      <div class="card-title">Aún no hay apuestas en este canal</div>
+      <p>Las apuestas llegan solas cuando el bot recibe los picks del canal. También puedes registrar una a mano o desde la foto del ticket.</p>
+      <button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar la primera</button>
+    </div>`;
+      // Trabajo diario arriba (¿cómo fue el último día? ¿qué queda por jugarse?);
+      // las gráficas de evolución viven en Gráficas → Evolución.
       return `${typeof picoBanner === "function" ? picoBanner() : ""}${hero}
-    <div class="dash-grid">${historial}${dinero}</div>
+    <div class="dash-grid">${renderUltimoDia()}${renderPendientes()}</div>
     ${rachaHtml}
-    <div class="card"><div class="card-head"><div class="card-title">Ganancia acumulada</div><span class="card-meta">pick a pick</span></div>${chartPlaceholder("chartCumulative", "cumulative", true)}</div>
-    <div class="dash-grid">${renderRecentForm()}${renderMomentum()}</div>
+    <div class="dash-grid">${historial}${renderRecentForm()}</div>
+    ${dinero}`;
+    }
+
+    // Fecha de hoy en México (YYYY-MM-DD) y desplazamientos de días sobre ese texto.
+    const _mxDia = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }); } catch (_) { return null; } })();
+    function _hoyMx() { return _mxDia ? _mxDia.format(new Date()) : new Date().toISOString().slice(0, 10); }
+    function _sumaDias(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+    const _diaDe = a => String(a.fecha_partido || a.fecha || "").slice(0, 10);
+    function _fechaLarga(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const mes = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1];
+      return `${d} ${mes}${y !== Number(_hoyMx().slice(0, 4)) ? " " + y : ""}`;
+    }
+
+    /* «Ayer» (o el último día con resultados): W–L, neto y las apuestas de ese día. */
+    function renderUltimoDia() {
+      const hoy = _hoyMx(), ayer = _sumaDias(hoy, -1);
+      const resueltas = DATA.apuestas.filter(a => (a.status === "win" || a.status === "loss" || a.status === "void") && _diaDe(a) && _diaDe(a) <= hoy);
+      if (!resueltas.length) return "";
+      const dia = resueltas.reduce((m, a) => _diaDe(a) > m ? _diaDe(a) : m, "");
+      const delDia = resueltas.filter(a => _diaDe(a) === dia);
+      const w = delDia.filter(a => a.status === "win").length, l = delDia.filter(a => a.status === "loss").length;
+      const neto = delDia.reduce((s, a) => s + netoDe(a), 0);
+      const titulo = dia === hoy ? "Hoy" : dia === ayer ? "Ayer" : `Último día · ${_fechaLarga(dia)}`;
+      const lista = delDia.slice(0, 4).map(renderBetItem).join("");
+      const mas = delDia.length > 4 ? `<button class="link-btn" data-goto-dia="${esc(dia)}">Ver las ${delDia.length} de ese día${ico("chevR", "ico-sm")}</button>` : "";
+      return `<div class="card day-card">
+      <div class="card-head"><div class="card-title">${titulo}</div><span class="card-meta">${w}–${l}</span></div>
+      <div class="day-neto ${signColor(neto)}">${fmts(neto)}<span class="eq-inline">${esc(fmtEq(neto, true))}</span></div>
+      ${lista}${mas}
+    </div>`;
+    }
+
+    /* Pendientes: cuántas faltan por jugarse y las próximas 3. */
+    function renderPendientes() {
+      const pend = DATA.apuestas.filter(a => !["win", "loss", "void"].includes(a.status));
+      if (!pend.length) return `<div class="card"><div class="card-head"><div class="card-title">Pendientes</div><span class="card-meta">0</span></div><div class="empty compact">No hay apuestas por jugarse.</div></div>`;
+      const hoy = _hoyMx();
+      const prox = [...pend].sort((a, b) => {
+        const fa = _diaDe(a) || "9999", fb = _diaDe(b) || "9999";
+        // Primero las de hoy en adelante (por fecha), luego las atrasadas sin liquidar.
+        const ka = (fa < hoy ? "1" : "0") + fa, kb = (fb < hoy ? "1" : "0") + fb;
+        return ka < kb ? -1 : ka > kb ? 1 : 0;
+      });
+      const apostado = pend.reduce((s, a) => s + (Number(a.monto) || 0), 0);
+      const atrasadas = pend.filter(a => _diaDe(a) && _diaDe(a) < hoy).length;
+      return `<div class="card">
+      <div class="card-head"><div class="card-title">Pendientes</div><span class="card-meta">${pend.length} · ${fmt(apostado)} en juego</span></div>
+      ${atrasadas ? `<div class="note-line">${atrasadas} con fecha pasada sin liquidar.</div>` : ""}
+      ${prox.slice(0, 3).map(renderBetItem).join("")}
+      ${pend.length > 3 ? `<button class="link-btn" data-section="apuestas">Ver todas en Historial${ico("chevR", "ico-sm")}</button>` : ""}
+    </div>`;
+    }
+
+    /* ── Tab: Evolución (Gráficas) — curvas del neto que antes llenaban Resumen ── */
+    function renderEvolucion() {
+      return `<div class="card"><div class="card-head"><div class="card-title">Ganancia acumulada</div><span class="card-meta">pick a pick</span></div>${chartPlaceholder("chartCumulative", "cumulative", true)}</div>
     <div class="card"><div class="card-title">Neto por periodo</div>
-      <div class="range-sel">
-        <button class="range-chip ${monthlyPLVista === "mensual" ? "active" : ""}" data-monthlypl-vista="mensual">Mensual</button>
-        <button class="range-chip ${monthlyPLVista === "semanal" ? "active" : ""}" data-monthlypl-vista="semanal">Semanal</button>
+      <div class="range-sel" role="group" aria-label="Periodo">
+        <button class="range-chip ${monthlyPLVista === "mensual" ? "active" : ""}" data-monthlypl-vista="mensual" aria-pressed="${monthlyPLVista === "mensual"}">Mensual</button>
+        <button class="range-chip ${monthlyPLVista === "semanal" ? "active" : ""}" data-monthlypl-vista="semanal" aria-pressed="${monthlyPLVista === "semanal"}">Semanal</button>
       </div>
       ${chartPlaceholder("chartMonthlyPL", "monthlypl")}</div>
     <div class="dash-grid">
       <div class="card"><div class="card-title">Neto acumulado por mes</div>${chartPlaceholder("chartNeto", "neto")}</div>
-      <div class="card"><div class="card-title">Apostado vs. cobrado</div>${chartPlaceholder("chartMeses", "meses")}</div>
-    </div>`;
+      <div class="card"><div class="card-title">Apostado frente a cobrado</div>${chartPlaceholder("chartMeses", "meses")}</div>
+    </div>
+    ${renderMomentum()}`;
     }
 
     // Sparkline del héroe: neto acumulado pick a pick (mismo cálculo que la gráfica
@@ -985,7 +1157,7 @@
     </div>
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value accent">${fmt(s.apostado)}</div></div>
-      <div class="kpi"><div class="kpi-label">Win rate</div><div class="kpi-value">${wr}%</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}%</div></div>
     </div>
     <div class="card"><div class="card-title">Apuestas (${ap7.length})</div>${ap7.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap7].reverse().map(renderBetItem).join("")}</div>`;
     }
@@ -1020,13 +1192,13 @@
       <div class="kpi"><div class="kpi-label">ROI</div><div class="kpi-value ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</div></div>
     </div>
     ${_netoMax !== null ? `<div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Pico neto (acum.)</div><div class="kpi-value ${signColor(_netoMax)}">${fmts(_netoMax)}</div><div style="font-size:9px;color:var(--text-2);margin-top:3px">Máx. global alcanzado este mes</div></div>
+      <div class="kpi"><div class="kpi-label">Pico neto (acum.)</div><div class="kpi-value ${signColor(_netoMax)}">${fmts(_netoMax)}</div><div class="kpi-note">Máximo histórico alcanzado este mes</div></div>
     </div>`: ""}
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value accent">${fmt(apo)}</div></div>
-      <div class="kpi"><div class="kpi-label">Win rate</div><div class="kpi-value">${wr}%</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}%</div></div>
     </div>
-    <div class="card"><div class="card-title">Apuestas (${ap.length})</div>${ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : ap.slice(-12).reverse().map(renderBetItem).join("")}</div>`;
+    <div class="card"><div class="card-title">Apuestas (${ap.length})</div>${ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : ap.slice(-12).reverse().map(renderBetItem).join("")}${ap.length > 12 ? `<button class="link-btn" data-section="apuestas">Ver todas en Historial${ico("chevR", "ico-sm")}</button>` : ""}</div>`;
     }
     function cambiarMes(dir) {
       const idx = mesesDisponibles.indexOf(mesActual), nuevo = idx + dir;
@@ -1126,10 +1298,12 @@
     function renderDeportes() {
       const deps = [...DATA.deportes].sort((a, b) => b.roi - a.roi);
       if (!deps.length) return '<div class="empty">Sin datos</div>';
+      // Color por el SIGNO del ROI (un «mejor» negativo no va en verde) y sin «Peor»
+      // cuando solo hay un deporte (sería el mismo).
+      const kpiDep = (lbl, d) => `<div class="kpi"><div class="kpi-label">${lbl}</div><div class="kpi-value kpi-name">${esc(d.nombre)}</div><div class="kpi-sub ${signColor(d.roi)}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`;
       return `<div class="section-header">ROI por <span>deporte</span></div>
     <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Mejor</div><div class="kpi-value green" style="font-size:14px;margin-top:4px">${esc(deps[0].nombre)}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--win);margin-top:4px">${deps[0].roi >= 0 ? "+" : ""}${fmtp(deps[0].roi)}</div></div>
-      <div class="kpi"><div class="kpi-label">Peor</div><div class="kpi-value red" style="font-size:14px;margin-top:4px">${esc(deps[deps.length - 1].nombre)}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--loss);margin-top:4px">${fmtp(deps[deps.length - 1].roi)}</div></div>
+      ${kpiDep("Mejor", deps[0])}${deps.length > 1 ? kpiDep("Peor", deps[deps.length - 1]) : ""}
     </div>
     <div class="card"><div class="card-title">ROI comparativo</div>${chartPlaceholder("chartDep", "dep")}</div>
     <div class="card"><div class="card-title">Desglose</div>${deps.map(d => { const total = d.wins + d.losses, wr = total > 0 ? (d.wins / total * 100).toFixed(0) : 0; return `<div class="sport-item"><div><div class="sport-name">${esc(d.nombre)}</div><div class="sport-sub">${d.wins}–${d.losses} · ${wr}% WR · ${fmt(d.apostado)} apostado</div></div><div class="sport-roi ${d.roi >= 0 ? "green" : "red"}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`; }).join("")}</div>`;
@@ -1147,15 +1321,15 @@
     </div>`: "";
       return `<div class="section-header">ROI por <span>tipo</span></div>
     ${kpisMejorPeor}
-    <div class="card"><div class="card-title">Bet Type Mix — % del volumen</div>${renderTipoMixLegend(tipos)}${chartPlaceholder("chartTipoMix", "tipomix")}</div>
+    <div class="card"><div class="card-title">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(tipos)}${chartPlaceholder("chartTipoMix", "tipomix")}</div>
     <div class="card"><div class="card-title">ROI por tipo</div>${chartPlaceholder("chartTipo", "tipo")}</div>
-    <div class="card"><div class="card-title">Bet Type Breakdown</div>${renderTipoTabla(tipos)}</div>
+    <div class="card"><div class="card-title">Desglose por tipo</div>${renderTipoTabla(tipos)}</div>
     <div class="card"><div class="card-title">Detalle completo</div>
       ${tipos.map(t => {
         const barW = Math.min(100, Math.abs(t.roi) / maxAbsRoi * 100);
         const barColor = t.roi >= 0 ? "var(--win)" : "var(--loss)";
         const cuotaTxt = t.cuotaMedia > 0 ? `· cuota media ${t.cuotaMedia.toFixed(2)}` : "";
-        const muestraTxt = (t.wins + t.losses) < 3 ? `<span style="font-size:10px;color:var(--text-2);font-weight:400"> · muestra pequeña</span>` : "";
+        const muestraTxt = (t.wins + t.losses) < 3 ? `<span class="muestra-chica"> · muestra pequeña</span>` : "";
         return `<div class="tipo-item">
           <div style="flex:1">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
@@ -1188,7 +1362,7 @@
 
     function renderTipoTabla(tipos) {
       return `<div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Tipo</th><th>Record</th><th>Net</th></tr></thead>
+      <thead><tr><th>Tipo</th><th>Récord</th><th>Neto</th></tr></thead>
       <tbody>${tipos.map(t => `<tr><td>${esc(t.tipo)}</td><td>${t.wins}-${t.losses}</td><td class="num ${signColor(t.neto)}">${fmts(t.neto)}</td></tr>`).join("")}</tbody>
       </table></div>`;
     }
@@ -1225,9 +1399,9 @@
       }).join("")}
     </div>`: ""}
     ${data.porDia.length ? `
-    <div class="card"><div class="card-title">Daily</div>
+    <div class="card"><div class="card-title">Por día de la semana</div>
       <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Día</th><th>Record</th><th>Win%</th><th>Net</th></tr></thead>
+      <thead><tr><th>Día</th><th>Récord</th><th>% acierto</th><th>Neto</th></tr></thead>
       <tbody>${data.porDia.map(d => `<tr><td>${d.label}</td><td>${d.wins}-${d.losses}</td><td>${d.wr.toFixed(0)}%</td><td class="num ${signColor(d.neto)}">${fmts(d.neto)}</td></tr>`).join("")}</tbody>
       </table></div>
     </div>`: ""}
@@ -1240,7 +1414,7 @@
         const col = d.roi >= 0 ? "var(--win)" : "var(--loss)";
         const best = d.roi === Math.max(...data.porHora.map(x => x.roi));
         return `<div class="dia-row">
-          <span class="dia-label" style="color:${best ? "var(--accent)" : "var(--text-2)"};font-size:10px">${d.label}${best ? " ★" : ""}</span>
+          <span class="dia-label${best && d.roi > 0 ? " dia-best" : ""}">${d.label}${best && d.roi > 0 ? " · mejor" : ""}</span>
           <div class="dia-bar-wrap"><div class="dia-bar-fill" style="width:${barW}%;background:${col}"></div></div>
           <span class="dia-roi" style="color:${col}">${d.roi >= 0 ? "+" : ""}${d.roi.toFixed(1)}%</span>
           <span class="dia-wl">${d.wins}W-${d.losses}L</span>
@@ -1267,7 +1441,7 @@
       </div>
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val">${ultimo.wr.toFixed(0)}%</div>
-        <div class="rolling-kpi-lbl">Win rate</div>
+        <div class="rolling-kpi-lbl">% acierto</div>
       </div>
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val ${signColor(ultimo.netoAcum)}">${fmts(ultimo.netoAcum)}</div>
@@ -1275,8 +1449,8 @@
       </div>
     </div>
     <div class="card" style="margin-bottom:8px">
-      <div style="font-size:13px;font-weight:700;margin-bottom:6px">Tendencia reciente</div>
-      <div style="font-size:24px">${tendencia.split(" ")[0]} <span style="font-size:14px;color:var(--text-2)">${tendencia.split(" ").slice(1).join(" ")}</span></div>
+      <div class="card-title">Tendencia reciente</div>
+      <div class="trend-v ${tendencia === "Mejorando" ? "green" : tendencia === "Empeorando" ? "red" : ""}">${ico(tendencia === "Mejorando" ? "up" : tendencia === "Empeorando" ? "down" : "minus", "ico-sm")}${tendencia}</div>
     </div>
     <div class="card"><div class="card-title">ROI rodante (ventana ${VENTANA})</div>
       <div class="range-sel">
@@ -1291,14 +1465,20 @@
     /* ── Tab: Kelly ── */
     function renderKelly() {
       const k = calcKelly();
-      if (!k) return `<div class="section-header">Kelly <span>Criterion</span></div><div class="empty">Necesitas al menos 10 apuestas con cuota registrada.</div>`;
+      if (!k) return `<div class="section-header">Criterio de <span>Kelly</span></div><div class="empty">Necesitas al menos 10 apuestas con cuota registrada.</div>`;
+      // Sin ventaja (EV ≤ 0) Kelly recomienda no apostar: no se enseñan fracciones a 0 % con estrella.
+      if (!(k.f > 0)) return `<div class="section-header">Criterio de <span>Kelly</span></div>
+    <div class="card">
+      <div class="card-title">Sin ventaja con este historial</div>
+      <p class="card-text">Con un ${k.p.toFixed(1)} % de acierto y cuota media ${k.cuotaMedia.toFixed(2)}, el valor esperado es ${k.ev.toFixed(3)} por unidad. Kelly recomienda <b>no apostar</b> hasta que el historial muestre ventaja.</p>
+    </div>`;
       const evColor = k.ev > 0 ? "green" : "red";
       const kellyPct = Math.min(k.f * 100, 25);
-      return `<div class="section-header">Kelly <span>Criterion</span></div>
+      return `<div class="section-header">Criterio de <span>Kelly</span></div>
     <div class="card">
-      <div class="card-title">Valor esperado (EV)</div>
+      <div class="card-title">Valor esperado por unidad</div>
       <div style="font-size:34px;font-weight:650;letter-spacing:-.03em;color:var(--${evColor});margin-bottom:8px">${k.ev >= 0 ? "+" : ""}${k.ev.toFixed(3)}</div>
-      <div style="font-size:12px;color:var(--text-2)">Por unidad apostada. Positivo = ventaja estadística sobre la casa.</div>
+      <div class="card-text">Lo que ganas de media por cada unidad apostada. Positivo = ventaja sobre la casa.</div>
     </div>
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Win rate histórico</div><div class="kpi-value">${k.p.toFixed(1)}%</div></div>
@@ -1315,17 +1495,17 @@
         </div>
         <div class="kelly-card" style="border-color:var(--border-hi)">
           <div class="kelly-card-pct accent">${(k.fMedio * 100).toFixed(1)}%</div>
-          <div class="kelly-card-lbl">Kelly medio ★</div>
+          <div class="kelly-card-lbl">Medio Kelly</div>
           <div class="kelly-card-sub">Recomendado</div>
         </div>
         <div class="kelly-card">
           <div class="kelly-card-pct">${(k.fCuarto * 100).toFixed(1)}%</div>
-          <div class="kelly-card-lbl">Kelly/4</div>
-          <div class="kelly-card-sub">Ultra-seguro</div>
+          <div class="kelly-card-lbl">Cuarto de Kelly</div>
+          <div class="kelly-card-sub">Más conservador</div>
         </div>
       </div>
     </div>
-    <div class="explainer"><strong>Kelly Criterion</strong> calcula el tamaño óptimo de apuesta para maximizar el crecimiento del capital a largo plazo sin riesgo de ruina. <strong>Kelly medio</strong> es el balance ideal entre crecimiento y seguridad. Los porcentajes son sobre tu capital total disponible.</div>`;
+    <div class="explainer"><strong>Criterio de Kelly:</strong> calcula qué parte del capital apostar para que crezca lo más rápido posible a largo plazo. No elimina el riesgo de ruina: el completo tiene rachas muy duras. <strong>Medio Kelly</strong> sacrifica algo de crecimiento a cambio de mucha menos volatilidad. Los porcentajes son sobre tu capital total disponible.</div>`;
     }
 
     /* ── Patrones IA: conversión de Markdown de Claude a render enriquecido ──
@@ -1557,19 +1737,23 @@
       if (el) {
         el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
-            <div class="loader-logo" style="animation:pulse 1s infinite alternate;font-size:32px">${ico("sparkles", "ico-lg")}</div>
+            <div class="loader-logo ai-wait">${ico("sparkles", "ico-lg")}</div>
             <p>Claude está analizando todo tu historial para encontrar patrones EV+...</p>
             <small style="color:var(--text-3)">(Este proceso puede tardar unos 10-20 segundos)</small>
           </div>`;
       }
       try {
         const url = `${API_URL}/api/patterns` + (force ? "?force=true" : "");
-        const res = await fetchRetry503(url, { headers: apiHeaders() });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        _patronesData = await res.json();
+        // Generar cuesta: sin reintentos automáticos si se pide un análisis nuevo.
+        const res = force
+          ? await fetchConTimeout(url, { headers: apiHeaders() }, 90000)
+          : await fetchRetry503(url, { headers: apiHeaders() });
+        _patronesData = await safeJson(res);
         if (!_patronesData.error) _guardarPatrones(_patronesData);
       } catch (e) {
-        _patronesData = { error: e.message };
+        _patronesData = { error: e?.name === "AbortError"
+          ? "El análisis tardó demasiado. Prueba de nuevo en unos minutos."
+          : e.message };
       } finally {
         _patronesCargando = false;
         renderPatrones();
@@ -1598,8 +1782,8 @@
           // Primera vez (nada guardado todavía) → mostrar pantalla de bienvenida
           // con botón explícito. NO lanzar análisis automático.
           el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
-            <div class="explainer" style="margin-bottom:16px;background:rgba(0,168,128,0.06);border-color:rgba(0,168,128,0.25)">
-              <strong>BetStats IA:</strong> Claude analiza la distribución de tu ROI por Deporte, Mercado, Día y Cuotas para encontrar sesgos estadísticos.
+            <div class="explainer" style="margin-bottom:16px">
+              <strong>Betting Stats IA:</strong> Claude analiza la distribución de tu ROI por Deporte, Mercado, Día y Cuotas para encontrar sesgos estadísticos.
             </div>
             <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:32px 20px">
               <div>${ico("sparkles", "ico-lg")}</div>
@@ -1614,7 +1798,7 @@
       if (_patronesCargando) {
         el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
-            <div class="loader-logo" style="animation:pulse 1s infinite alternate;font-size:32px">${ico("sparkles", "ico-lg")}</div>
+            <div class="loader-logo ai-wait">${ico("sparkles", "ico-lg")}</div>
             <p>Claude está analizando todo tu historial para encontrar patrones EV+...</p>
             <small style="color:var(--text-3)">(Este proceso puede tardar unos 10-20 segundos)</small>
           </div>`;
@@ -1648,8 +1832,8 @@
       }
 
       el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
-        <div class="explainer" style="margin-bottom:16px;background:rgba(0,168,128,0.06);border-color:rgba(0,168,128,0.25)">
-          <strong>BetStats IA:</strong> Claude analiza la distribución de tu ROI por Deporte, Mercado, Día y Cuotas para encontrar sesgos estadísticos.
+        <div class="explainer" style="margin-bottom:16px">
+          <strong>Betting Stats IA:</strong> Claude analiza la distribución de tu ROI por Deporte, Mercado, Día y Cuotas para encontrar sesgos estadísticos.
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
           <div style="font-size:11px;color:var(--text-3)">Generado: <strong>${fechaTxt}</strong></div>
@@ -1716,11 +1900,11 @@
           : "";
         robustoHtml = avisoMuestra + `
     <div class="card" style="margin-bottom:10px">
-      <div class="card-title">Recomendación robusta (p95)</div>
+      <div class="card-title">Recomendación prudente</div>
       <div class="capital-hero" style="padding:10px 0 6px">
         <div class="capital-label">Capital cómodo robusto</div>
         <div class="capital-amount">${fmt(c.capital_comodo_robusto)}</div>
-        <div class="capital-sub">Sobrevive el drawdown al percentil 99</div>
+        <div class="capital-sub">Aguanta la peor racha esperable en 99 de cada 100 simulaciones</div>
       </div>
       <div style="margin-top:8px;padding:10px 12px;background:var(--card2);border-radius:var(--radius-md);border:1px solid var(--border)">
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
@@ -1746,7 +1930,7 @@
       // ── Card desglose capital mínimo ──────────────────────────────────────
       const desglose = (c.exp_maxima != null && c.drawdown_racha != null) ? `
     <div style="margin-top:10px;padding:10px 12px;background:var(--card2);border-radius:var(--radius-md);border:1px solid var(--border)">
-      <div style="font-size:10px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Composición del mínimo</div>
+      <div class="mini-head">Composición del mínimo</div>
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
         <span style="color:var(--text-2)">Exposición simultánea máx.</span>
         <span style="font-family:var(--font-num);color:var(--text)">${fmt(c.exp_maxima)}</span>
@@ -1780,14 +1964,14 @@
         ? "Capital cómodo — modelo simple (×1.5)"
         : "Capital cómodo recomendado";
 
-      return `<div class="section-header">Gestión de <span>capital</span></div>
+      return `<div class="section-header">Riesgo del <span>capital</span></div>
     ${ventajaHtml}
     ${robustoHtml}
     <div class="card">
       <div class="capital-hero">
         <div class="capital-label">${heroLabel}</div>
         <div class="capital-amount">${fmt(c.capital_comodo)}</div>
-        <div class="capital-sub">Para seguir al tipster sin riesgo de ruina</div>
+        <div class="capital-sub">Para seguir al tipster con poco riesgo de ruina</div>
       </div>
       ${desglose}
       <div class="cap-grid" style="margin-top:12px">
@@ -2408,7 +2592,7 @@
     function renderApuestas() {
       const deportesUnicos = ["Todos", ...new Set(DATA.apuestas.map(a => a.deporte).filter(Boolean))];
       return `<div class="section-header">Historial de apuestas</div>
-    <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
+    <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
     <div class="filter-row">${deportesUnicos.map(d => `<button class="filter-chip ${d === filtroDeporte ? "active" : ""}" data-filtro-deporte="${esc(d)}">${esc(d)}</button>`).join("")}</div>
     <div id="apuestasLista">${renderApuestasList()}</div>`;
     }
@@ -2428,7 +2612,7 @@
       if (col === "fecha") return a.fecha_partido || a.fecha || "";
       if (col === "monto") return a.monto || 0;
       if (col === "cuota") return parseFloat(a.cuota) || 0;
-      if (col === "ganancia") return a.ganancia || 0;
+      if (col === "ganancia") return ["win", "loss"].includes(a.status) ? netoDe(a) : -Infinity;
       return a.fecha_partido || a.fecha || "";
     }
     // Position: FAV/DOG para Moneyline/Handicap (cuota decimal < 2.0 = favorito,
@@ -2439,7 +2623,7 @@
       const cuota = parseFloat(a.cuota);
       if (tipo === "Moneyline" || tipo === "Handicap") {
         if (!(cuota > 0)) return "—";
-        return cuota < 2.0 ? "FAV" : "DOG";
+        return cuota < 2.0 ? "Favorito" : "No favorito";
       }
       return tipo;
     }
@@ -2488,10 +2672,10 @@
       });
       return `${filtroBanner}<div class="card wlog-card">
       <div class="card-head"><div class="card-title">${ordenado.length} apuesta${ordenado.length !== 1 ? "s" : ""}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
-      <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Return")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
+      <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
-      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">A ganar</th><th>Resultado</th>${th("ganancia", "Return", "num")}</tr></thead>
+      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">A ganar</th><th>Resultado</th>${th("ganancia", "Neto", "num")}</tr></thead>
       <tbody>${filas.map(f => f.tr).join("")}</tbody>
       </table></div>
       <div class="wl-pager">
@@ -2508,13 +2692,13 @@
       const partido = esParlay ? `Parlay · ${esc(a.equipo2 || "")}` : `${esc(partidoDe(a))}`;
       const mercado = esc(formatTipoApuesta(a));
       const pos = posicionBet(a);
-      const posTag = (pos === "FAV" || pos === "DOG") ? `<span class="wl-tag">${pos}</span>` : "";
+      const posTag = (pos === "Favorito" || pos === "No favorito") ? `<span class="wl-tag">${pos}</span>` : "";
       const cls = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
       const estado = { win: "Ganada", loss: "Perdida", void: "Nula" }[a.status] || "Pendiente";
       const pend = !["win", "loss", "void"].includes(a.status);
       const ret = pend ? `<span class="yellow">Pendiente</span>`
         : a.status === "void" ? `<span class="muted">Nula</span>`
-        : `<span class="${signColor(a.ganancia)}">${fmts(a.ganancia)}</span>`;
+        : `<span class="${signColor(netoDe(a))}">${fmts(netoDe(a))}</span>`;
       const aGanar = a.potencial ? fmt(a.potencial) : "—";
       const cuota = a.cuota ? esc(String(a.cuota)) : "—";
       const idxTxt = idx ? `#${idx}` : "";
@@ -2622,8 +2806,11 @@
     }
     function renderBetItem(a) {
       const icon = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
-      const res = a.status === "win" ? `+${fmt(a.ganancia)}` : a.status === "loss" ? `−${fmt(a.monto)}` : a.status === "void" ? `Nula` : `${fmt(a.potencial)}`;
-      const rc = a.status === "win" ? "green" : a.status === "loss" ? "red" : a.status === "void" ? "accent" : "yellow";
+      // Neto (no el cobro bruto, INV-MINI-36): una ganada de 1u a 1.90 es +0.9u.
+      const res = a.status === "win" ? fmts(netoDe(a)) : a.status === "loss" ? fmt(netoDe(a)) : a.status === "void" ? `Nula` : `${fmt(a.potencial)}`;
+      const resSub = a.status === "win" ? `<div class="bet-sub">cobro ${fmt(a.ganancia)}</div>`
+        : (a.status !== "loss" && a.status !== "void" && a.potencial != null) ? `<div class="bet-sub">cobro posible</div>` : "";
+      const rc = a.status === "win" ? "green" : a.status === "loss" ? "red" : a.status === "void" ? "muted" : "yellow";
       const _stMap = { win: ["Ganada", "win"], loss: ["Perdida", "loss"], void: ["Nula", "void"] };
       const [statusLabel, badgeKey] = _stMap[a.status] || ["Pendiente", "pend"];
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
@@ -2647,11 +2834,11 @@
       // INV-XCUT-20: EV del ticket frente a la línea justa de la referencia (1xBet) al registrar el pick.
       const evTxt = _evRefTexto(a);
       const evHtml = evTxt ? `<div class="bet-meta" style="color:${evTxt.color}">${evTxt.html}</div>` : "";
-      return `<div class="bet-item"><div class="bet-dot ${icon}" title="${statusLabel}" role="img" aria-label="${statusLabel}">${ico(_STATUS_ICO[a.status] || "clock")}</div><div class="bet-info"><div class="bet-teams">${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right"><div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div></div></div>`;
+      return `<div class="bet-item"><div class="bet-dot ${icon}" title="${statusLabel}" role="img" aria-label="${statusLabel}">${ico(_STATUS_ICO[a.status] || "clock")}</div><div class="bet-info"><div class="bet-teams">${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right"><div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}</div></div>`;
     }
 
     /* ── Charts ── */
-    function axisM(v) { const a = Math.abs(v); return a >= 1000 ? `${(v / 1000).toFixed(1)}ku` : `${+Number(v).toFixed(2)}u` }
+    function axisM(v) { const a = Math.abs(v); return a >= 1000 ? `${(v / 1000).toFixed(1)} mil u` : `${+Number(v).toFixed(2)}u` }
     // Colores de gráfica SIEMPRE desde variables del tema (INV-MINI-16/44): nunca hex fijos.
     const CHART_FONT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
     function cAlpha(v, a) { return _hexAlpha(cssVar(v) || "#888888", a); }
@@ -2759,7 +2946,7 @@
       Chart.defaults.plugins.legend.labels.usePointStyle = true;
       Chart.defaults.plugins.legend.labels.pointStyle = "circle";
       Chart.defaults.interaction = { mode: "index", intersect: false };
-      if (tabActual === "resumen") { makeChartCumulative(); makeChartMonthlyPL(); makeChartNeto(); makeChartMeses(); }
+      if (tabActual === "evolucion") { makeChartCumulative(); makeChartMonthlyPL(); makeChartNeto(); makeChartMeses(); }
       if (tabActual === "deportes") { makeChartDep(); }
       if (tabActual === "tipos") { makeChartTipoMix(); makeChartTipo(); }
       if (tabActual === "rolling") { makeChartRolling(); }
@@ -2835,11 +3022,21 @@
       if (mesCal) { haptic("select"); cambiarMesCal(parseInt(mesCal.dataset.mescalDir, 10)); return; }
       const calDay = e.target.closest("[data-cal-day]");
       if (calDay) { haptic("select"); calSelectDay(calDay.dataset.calDay); return; }
+      // «Ver las N de ese día» (tarjeta del último día en Resumen) → Calendario en ese día.
+      const gotoDia = e.target.closest("[data-goto-dia]");
+      if (gotoDia) {
+        const dia = gotoDia.dataset.gotoDia;
+        haptic("select");
+        if (mesesDisponibles.includes(dia.slice(0, 7))) mesCalActual = dia.slice(0, 7);
+        showTab("calendario");
+        calSelectDay(dia);
+        return;
+      }
 
       const actEl = e.target.closest("[data-action]");
       const act = actEl?.dataset.action;
       
-      if (e.target.id === "mOverlay") { closeModal(); return; }
+      if (e.target.id === "mOverlay") { requestCloseModal(); return; }
       
       if (act) {
         if (act === "logout") { logout(); return; }
@@ -2847,7 +3044,7 @@
         if (act === "new-bet") { openModal(null); return; }
         if (act === "edit-bet") { openModal(parseInt(actEl.dataset.rowid, 10)); return; }
         if (act === "delete-bet") { confirmDel(parseInt(actEl.dataset.rowid, 10), actEl.dataset.label); return; }
-        if (act === "close-modal") { closeModal(); return; }
+        if (act === "close-modal") { requestCloseModal(); return; }
         if (act === "open-unidad") { openUnidadModal(); return; }
         if (act === "save-unidad") { saveUnidad(); return; }
         if (act === "trigger-upload") { document.getElementById("uInput").click(); return; }
@@ -2867,12 +3064,32 @@
         if (act === "load-more-bets") { _gListLimit += 40; const l = document.getElementById("gLista"); if (l) l.innerHTML = renderGLista(); return; }
       }
     });
+    // Teclado (INV-MINI-13, delegación global): Esc cierra la hoja; Enter/Espacio
+    // activan los controles propios con role=button (zona de subida, banners).
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.getElementById("mOverlay")) { e.preventDefault(); requestCloseModal(); return; }
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('[role="button"][data-action]')) {
+        e.preventDefault(); e.target.click();
+      }
+    });
+    let _buscarT = null;
     document.addEventListener("input", e => {
+      if (e.target.closest?.("#mOverlay")) _markSheetDirty();
       const el = e.target.closest("[data-search-equipo]");
-      if (el) { filtroEquipo = el.value; wlPage = 1; const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); return; }
+      if (el) {
+        filtroEquipo = el.value; wlPage = 1;
+        clearTimeout(_buscarT);
+        _buscarT = setTimeout(() => { const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); }, 150);
+        return;
+      }
 
       const gEl = e.target.closest("[data-search-equipo-gestion]");
-      if (gEl) { filtroEquipoGestion = gEl.value; _gListLimit = 40; const l = document.getElementById("gLista"); if (l) l.innerHTML = renderGLista(); return; }
+      if (gEl) {
+        filtroEquipoGestion = gEl.value; _gListLimit = 40;
+        clearTimeout(_buscarT);
+        _buscarT = setTimeout(() => { const l = document.getElementById("gLista"); if (l) l.innerHTML = renderGLista(); }, 150);
+        return;
+      }
 
       const pInput = e.target.closest("[data-parlay-idx]");
       if (pInput) {
@@ -2880,13 +3097,13 @@
         const field = pInput.dataset.parlayField;
         if (_parlayPicks[idx]) {
           _parlayPicks[idx][field] = pInput.value;
-          if (field === "cuota") calcCuotaAuto();
+          if (field === "cuota") calcCuotaAuto(true);
         }
       }
       
       if (e.target.id === "mCuotaTotal") {
         const msg = document.getElementById("cuotaAutoMsg");
-        if (msg) msg.style.display = "none";
+        if (msg) msg.hidden = true;
       }
 
       if (e.target.closest("[data-unidad-input]")) { _syncUnidadPreview(); return; }
@@ -2937,49 +3154,51 @@
     function renderSubNav() {
       const el = document.getElementById("subNav");
       if (!el) return;
-      let chips;
-      if (_inAdvanced) {
-        chips = `<button class="sub-chip sub-back" data-advanced-close>${ico("chevL")}Volver</button>`
-          + ADVANCED.map(s => `<button class="sub-chip" data-section="${s}">${SECTION_LABELS[s]}</button>`).join("");
-      } else {
-        const g = NAV_GROUPS.find(x => x.id === currentGroup) || NAV_GROUPS[0];
-        chips = g.sections.map(s => `<button class="sub-chip" data-section="${s}">${SECTION_LABELS[s]}</button>`).join("");
-        if (g.more) chips += `<button class="sub-chip sub-more" data-advanced>Más análisis${ico("chevR")}</button>`;
+      const g = NAV_GROUPS.find(x => x.id === currentGroup) || NAV_GROUPS[0];
+      const secs = sectionsOf(g);
+      el.setAttribute("aria-label", `Secciones de ${g.label}`);
+      el.innerHTML = secs.map(s => {
+        const on = s === tabActual;
+        return `<button class="sub-chip${on ? " active" : ""}" data-section="${s}" aria-pressed="${on}">${esc(SECTION_LABELS[s] || s)}</button>`;
+      }).join("");
+      el.style.display = secs.length > 1 ? "flex" : "none";
+      // El chip activo siempre a la vista (con 8 en Análisis, la fila se desplaza)
+      // y degradado en el borde que aún tiene chips ocultos.
+      const act = el.querySelector(".sub-chip.active");
+      if (act && el.scrollWidth > el.clientWidth) {
+        const r = act.offsetLeft - (el.clientWidth - act.offsetWidth) / 2;
+        el.scrollLeft = Math.max(0, r);
       }
-      el.innerHTML = chips;
-      el.style.display = el.querySelectorAll(".sub-chip").length > 1 ? "flex" : "none";
-      el.querySelectorAll(".sub-chip[data-section]").forEach(c =>
-        c.classList.toggle("active", c.dataset.section === tabActual));
+      _syncSubNavFade();
     }
+    function _syncSubNavFade() {
+      const el = document.getElementById("subNav");
+      if (!el) return;
+      el.classList.toggle("fade-end", el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+      el.classList.toggle("fade-start", el.scrollLeft > 4);
+    }
+    document.addEventListener("scroll", e => { if (e.target?.id === "subNav") _syncSubNavFade(); }, true);
     function showGroup(groupId) {
       const g = NAV_GROUPS.find(x => x.id === groupId);
       if (!g) return;
       haptic("light");
-      showTab(g.sections[0]);
+      showTab(sectionsOf(g)[0]);
     }
-    function openAdvanced(section) { haptic("light"); showTab(section || ADVANCED[0]); }
-    function closeAdvanced() {
-      haptic("light");
-      const g = NAV_GROUPS.find(x => x.id === currentGroup) || NAV_GROUPS[0];
-      showTab(g.sections[0]);
-    }
+    // Compatibilidad: enlaces antiguos a la sub-vista «Más análisis».
+    function openAdvanced(section) { haptic("light"); showTab(section || sectionsOf(NAV_GROUPS.find(x => x.id === "analisis"))[0]); }
+    function closeAdvanced() { showGroup("resumen"); }
 
     function showTab(id) {
       // Liberar canvases del tab anterior antes de cambiar
-      if (tabActual === "resumen") { destroyChart("neto"); destroyChart("meses"); }
+      if (tabActual === "evolucion") { destroyChart("neto"); destroyChart("meses"); destroyChart("cumulative"); destroyChart("monthlypl"); }
       if (tabActual === "deportes") { destroyChart("dep"); }
       if (tabActual === "tipos") { destroyChart("tipo"); }
       if (tabActual === "rolling") { destroyChart("rolling"); }
       if (tabActual === "backtest") { destroyChart("bt"); }
       if (tabActual === "compounding") { destroyChart("ct"); }
-      // Sincronizar grupo / sub-vista avanzada según la sección destino
-      if (ADVANCED.includes(id)) {
-        if (!_inAdvanced) { _inAdvanced = true; try { tg?.BackButton?.show(); } catch (_) {} }
-      } else {
-        const g = groupOf(id);
-        if (g) currentGroup = g.id;
-        if (_inAdvanced) { _inAdvanced = false; try { tg?.BackButton?.hide(); } catch (_) {} }
-      }
+      // Sincronizar el grupo activo con la sección destino
+      const g = groupOf(id);
+      if (g) currentGroup = g.id;
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       const sec = document.getElementById(id);
       if (sec) {
@@ -2990,25 +3209,72 @@
         sec.classList.add("active");
       }
       tabActual = id;
-      // Estado activo de la nav inferior (ningún grupo activo dentro de "Más")
-      document.querySelectorAll(".nav-item").forEach(t =>
-        t.classList.toggle("active", !_inAdvanced && t.dataset.group === currentGroup));
+      // Estado activo de la nav inferior
+      document.querySelectorAll(".nav-item").forEach(t => {
+        const on = t.dataset.group === currentGroup;
+        t.classList.toggle("active", on);
+        if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+      });
       renderSubNav();
       setTimeout(initCharts, 80);
     }
 
+    // Recarga en segundo plano: la vista y el scroll se quedan donde estaban, solo gira
+    // el icono de recargar; los datos se sustituyen cuando llegan (cargarDatos pinta
+    // primero la caché, que es lo que ya está en pantalla).
     async function recargar() {
       if (cargando) return;
       cargando = true;
-      document.getElementById("app").innerHTML = `<div class="loader"><div class="loader-logo">Bet<span>Stats</span></div><div class="loader-bar"><div class="loader-bar-fill"></div></div><p>Actualizando...</p></div>`;
-      const nav = document.getElementById("bottomNav");
-      if (nav) nav.style.display = "none";
+      _setRefreshing(true);
+      const y = window.scrollY;
       // No borramos el análisis IA guardado: persiste entre recargas y sesiones.
       // El usuario pide uno nuevo con "⚡ Nuevo análisis" cuando lo necesite; la
       // fecha de "Generado:" deja claro a qué historial corresponde.
       _patronesData = null;
       _patronesPeekDone = false;   // un refresh completo vuelve a reconciliar con el bot
-      try { await cargarDatos(); } finally { cargando = false; }
+      try { await cargarDatos(); } finally {
+        cargando = false;
+        _setRefreshing(false);
+        requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+    }
+
+    // ── Hora de la última sincronización (cabecera) ──
+    let _lastSync = 0;
+    function _syncTexto() {
+      if (!_lastSync) return "";
+      const min = Math.floor((Date.now() - _lastSync) / 60000);
+      return min < 1 ? "Actualizado ahora" : min < 60 ? `Actualizado hace ${min} min` : `Actualizado hace ${Math.floor(min / 60)} h`;
+    }
+    function _updateSyncLabel() {
+      const el = document.getElementById("syncLabel");
+      if (el) el.textContent = _syncTexto();
+    }
+    setInterval(_updateSyncLabel, 60000);
+    function _setRefreshing(on) {
+      document.querySelectorAll(".refresh-btn").forEach(b => {
+        b.classList.toggle("spinning", on);
+        b.setAttribute("aria-busy", on ? "true" : "false");
+      });
+      const el = document.getElementById("syncLabel");
+      if (el && on) el.textContent = "Actualizando…";
+      else _updateSyncLabel();
+    }
+
+    // Aviso breve (guardado, borrado). role=status: lo anuncian los lectores de pantalla.
+    let _toastT = null;
+    function _toast(msg) {
+      let el = document.getElementById("toast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "toast"; el.className = "toast";
+        el.setAttribute("role", "status");
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(_toastT);
+      _toastT = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     /* ── Compartir imagen: descarga la tarjeta PNG del bot (/api/share-card,
@@ -3101,7 +3367,7 @@
     <span class="g-count">${DATA?.apuestas?.length ?? 0} registradas</span>
   </div>
 
-  <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" placeholder="Buscar por equipo…" data-search-equipo-gestion value="${esc(filtroEquipoGestion)}"></div>
+  <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo-gestion value="${esc(filtroEquipoGestion)}"></div>
 
   <div id="gLista">${renderGLista()}</div>`;
     }
@@ -3126,7 +3392,7 @@
       const rowId = _rowIdOf(a, DATA.apuestas.indexOf(a));
       const stCls = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
       const stLbl = { win: "Ganada", loss: "Perdida", void: "Nula" }[a.status] || "Pendiente";
-      const gStr = a.status === "win" ? ` · <span class="green">+${fmt(a.ganancia)}</span>` : a.status === "loss" ? ` · <span class="red">−${fmt(a.monto)}</span>` : "";
+      const gStr = a.status === "win" ? ` · <span class="green">${fmts(netoDe(a))}</span>` : a.status === "loss" ? ` · <span class="red">${fmt(netoDe(a))}</span>` : "";
       // INV-XCUT-16: CLV visible en la tarjeta si la apuesta tiene cierre registrado.
       const clvStr = (typeof a.clv === "number")
         ? ` · <span style="color:${a.clv >= 0 ? "var(--win)" : "var(--loss)"}">CLV ${a.clv >= 0 ? "+" : ""}${(a.clv * 100).toFixed(1)}%</span>` : "";
@@ -3176,8 +3442,7 @@
       // En desktop (≥768px) el CSS ya maneja max-height con min(88vh,700px); no sobreescribir.
       if (window.matchMedia("(min-width:768px)").matches) return;
       const vh = window.visualViewport ? window.visualViewport.height : getVH();
-      const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 72;
-      sheet.style.maxHeight = Math.floor((vh - navH) * 0.94) + "px";
+      sheet.style.maxHeight = Math.floor(vh * 0.94) + "px";
     }
 
     // ── MainButton nativo de Telegram para la acción primaria del modal ──
@@ -3218,128 +3483,149 @@
         status: a.status || "pending",
       };
       
-      document.getElementById("gModal").innerHTML = `
-  <div class="m-overlay" id="mOverlay">
-    <div class="m-sheet" id="mSheet" style="max-height:${window.matchMedia('(min-width:768px)').matches ? '' : '' + Math.floor((getVH() - 72) * 0.94) + 'px'}">
-      <div class="m-handle"></div>
+      // Deportes ya usados en este canal: sugerencias para no fragmentar filtros
+      // («Fútbol» frente a «Football»). Texto libre igualmente permitido.
+      const deportes = [...new Set((DATA?.apuestas || []).map(x => String(x.deporte || "").trim()).filter(Boolean))].sort().slice(0, 60);
+      const legs = Array.isArray(a.legs) ? a.legs : [];
+      const legsRO = rowId !== null && legs.length ? `<div class="m-legs-ro"><div class="m-label">Patas (solo lectura)</div>${legs.map((p, i) =>
+        `<div class="m-leg-ro"><b>#${i + 1}</b> ${esc(partidoDe(p))} · ${esc(p.tipo_apuesta || "")}${p.cuota ? ` @ ${esc(String(p.cuota))}` : ""}</div>`).join("")}</div>` : "";
+      const notasOrig = String(a.notas || "");
+      const unidadHint = esc(fmtEq(1).replace("≈ ", ""));
+
+      _openSheet(`
+    <div class="m-sheet" id="mSheet">
+      <div class="m-handle" aria-hidden="true"></div>
       <div class="m-head">
         <div class="m-title">
-          <span>${rowId === null ? "Nueva apuesta" : "Editar apuesta"}</span>
-          <button class="m-close" data-action="close-modal">✕</button>
+          <span id="mTitle">${rowId === null ? "Nueva apuesta" : "Editar apuesta"}</span>
+          <button class="m-close" data-action="close-modal" aria-label="Cerrar">${ico("x")}</button>
         </div>
       </div>
       <div class="m-body">
         ${rowId === null ? `
-        <div class="u-zone" id="uZone"
-             data-action="trigger-upload"
-             data-dropzone>
+        <div class="u-zone" id="uZone" role="button" tabindex="0"
+             data-action="trigger-upload" data-dropzone>
           <div class="u-icon">${ico("image")}</div>
-          <div class="u-text">Foto del ticket → auto-rellena el formulario</div>
-          <div class="u-sub">Toca o arrastra la imagen</div>
+          <div class="u-text">Foto del ticket: rellena el formulario sola</div>
+          <div class="u-sub">Toca para elegir la imagen o arrástrala aquí</div>
         </div>
-        <input id="uInput" type="file" accept="image/*" style="display:none" data-action="upload-image">
-        <div class="u-analyzing" id="uAn">Analizando con IA…</div>`: ""}
+        <input id="uInput" type="file" accept="image/*" hidden data-action="upload-image">
+        <div class="u-analyzing" id="uAn" role="status">Leyendo el ticket…</div>
 
-        <!-- Toggle Parlay (solo en creación nueva) -->
-        ${rowId === null ? `
-        <div class="m-group" style="display:flex;align-items:center;gap:10px;margin-top:8px">
-          <label class="m-label" style="margin:0;flex:1">Es Parlay / Acumulador</label>
-          <label style="position:relative;display:inline-block;width:44px;height:24px">
-            <input type="checkbox" id="mEsParlay"
-                   style="opacity:0;width:0;height:0">
-            <span id="parlaySlider" style="
-              position:absolute;cursor:pointer;inset:0;border-radius:24px;
-              background:var(--border);transition:.3s;
-            "></span>
-            <span id="parlayThumb" style="
-              position:absolute;top:3px;left:3px;width:18px;height:18px;
-              border-radius:50%;background:#fff;transition:.3s;
-            "></span>
-          </label>
-        </div>`: ""}
+        <label class="m-switch-row" for="mEsParlay">
+          <span>Es parlay o acumulador</span>
+          <input type="checkbox" id="mEsParlay" class="m-switch" role="switch">
+        </label>`: ""}
+        ${legsRO}
 
         <!-- Campos apuesta simple (ocultos en modo parlay) -->
         <div id="simpleFields">
           <div class="m-row">
-            <div class="m-group"><label class="m-label">Equipo 1</label><input id="mEq1" class="m-input" value="${esc(v.eq1)}" placeholder="Real Madrid"></div>
-            <div class="m-group"><label class="m-label">Equipo 2</label><input id="mEq2" class="m-input" value="${esc(v.eq2)}" placeholder="Barcelona"></div>
+            <div class="m-group"><label class="m-label" for="mEq1">Equipo 1</label><input id="mEq1" class="m-input" value="${esc(v.eq1)}" placeholder="Real Madrid" autocomplete="off"></div>
+            <div class="m-group"><label class="m-label" for="mEq2">Equipo 2</label><input id="mEq2" class="m-input" value="${esc(v.eq2)}" placeholder="Barcelona" autocomplete="off"></div>
           </div>
-          <div class="m-group"><label class="m-label">Tipo de apuesta</label><input id="mTipo" class="m-input" value="${esc(v.tipo)}" placeholder="moneyline, handicap, total over 2.5, corners total over 9.5…"></div>
-          <div class="m-row">
-            <div class="m-group"><label class="m-label">Cuota</label><input id="mCuota" class="m-input" type="number" step="0.01" value="${esc(String(v.cuota))}" placeholder="1.85"></div>
-            <div class="m-group"><label class="m-label">Unidades <span class="m-hint">(1u = ${esc(fmtEq(1).replace("≈ ", ""))})</span></label><input id="mMonto" class="m-input" type="number" step="0.01" min="0" value="${esc(String(v.monto))}" placeholder="1"></div>
-          </div>
+          <div class="m-group"><label class="m-label" for="mTipo">Tipo de apuesta</label><input id="mTipo" class="m-input" value="${esc(v.tipo)}" placeholder="Ganador, hándicap −1.5, más de 2.5 goles…" autocomplete="off"></div>
+          <div class="m-group"><label class="m-label" for="mCuota">Cuota</label><input id="mCuota" class="m-input" type="text" inputmode="decimal" value="${esc(String(v.cuota))}" placeholder="1.85" autocomplete="off"></div>
         </div>
 
         <!-- Sección Parlay (visible solo en modo parlay) -->
-        <div id="parlaySection" style="display:none">
-          <div class="m-group" style="background:var(--surface-2,#1e2235);border-radius:10px;padding:10px">
-            <div style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px">PICKS DEL PARLAY</div>
+        <div id="parlaySection" hidden>
+          <div class="m-parlay">
+            <div class="m-parlay-title">Picks del parlay</div>
             <div id="picksContainer"></div>
-            <button data-action="add-parlay-pick"
-                    style="width:100%;margin-top:8px;padding:8px;border:1px dashed var(--accent);
-                           border-radius:8px;background:transparent;color:var(--accent);
-                           font-size:13px;cursor:pointer">
-              Agregar pick
-            </button>
+            <button type="button" class="m-add-pick" data-action="add-parlay-pick">${ico("plus", "ico-sm")}Agregar pick</button>
           </div>
-          <div class="m-row" style="margin-top:8px">
-            <div class="m-group">
-              <label class="m-label">Cuota total</label>
-              <div style="display:flex;gap:6px;align-items:center">
-                <input id="mCuotaTotal" class="m-input" type="number" step="0.001" placeholder="Auto" style="flex:1">
-                <button data-action="calc-cuota"
-                        style="padding:8px 10px;border-radius:8px;background:var(--accent);
-                               color:#fff;border:none;cursor:pointer;white-space:nowrap;font-size:12px">
-                  Calcular
-                </button>
-              </div>
-              <div id="cuotaAutoMsg" style="font-size:11px;color:var(--text-2);margin-top:4px;display:none"></div>
+          <div class="m-group">
+            <label class="m-label" for="mCuotaTotal">Cuota total</label>
+            <div class="m-inline">
+              <input id="mCuotaTotal" class="m-input" type="text" inputmode="decimal" placeholder="Se calcula sola">
+              <button type="button" class="m-inline-btn" data-action="calc-cuota">Calcular</button>
             </div>
-            <div class="m-group"><label class="m-label">Unidades <span class="m-hint">(1u = ${esc(fmtEq(1).replace("≈ ", ""))})</span></label><input id="mMonto" class="m-input" type="number" step="0.01" min="0" value="${esc(String(v.monto))}" placeholder="1"></div>
+            <div id="cuotaAutoMsg" class="m-help" role="status" hidden></div>
           </div>
         </div>
 
+        <!-- Un solo campo de unidades para simple y parlay -->
+        <div class="m-group"><label class="m-label" for="mMonto">Unidades <span class="m-hint">(1u = ${unidadHint})</span></label><input id="mMonto" class="m-input" type="text" inputmode="decimal" value="${esc(String(v.monto))}" placeholder="1" autocomplete="off"></div>
+
         <!-- Campos comunes (deporte, liga, fecha, hora) -->
         <div class="m-row">
-          <div class="m-group"><label class="m-label">Deporte</label><input id="mDep" class="m-input" value="${esc(v.dep)}" placeholder="Football…"></div>
-          <div class="m-group"><label class="m-label">Liga</label><input id="mLiga" class="m-input" value="${esc(v.liga)}" placeholder="Opcional"></div>
+          <div class="m-group"><label class="m-label" for="mDep">Deporte</label><input id="mDep" class="m-input" value="${esc(v.dep)}" placeholder="Fútbol" list="mDepList" autocomplete="off"><datalist id="mDepList">${deportes.map(d => `<option value="${esc(d)}"></option>`).join("")}</datalist></div>
+          <div class="m-group"><label class="m-label" for="mLiga">Liga <span class="m-hint">(opcional)</span></label><input id="mLiga" class="m-input" value="${esc(v.liga)}" autocomplete="off"></div>
         </div>
         <div class="m-group">
-          <label class="m-label">Fecha del partido</label>
+          <label class="m-label" for="mFecha">Fecha y hora del partido</label>
           <div class="m-date-row">
-            <button class="m-now-btn" data-action="set-fecha-now">Ahora</button>
-            <input id="mFecha" class="m-input" type="date" value="${esc(v.fecha)}" style="flex:1">
+            <button type="button" class="m-now-btn" data-action="set-fecha-now">Ahora</button>
+            <input id="mFecha" class="m-input" type="date" value="${esc(v.fecha)}">
           </div>
-          <input id="mHora" class="m-input" type="time" value="${esc(v.hora)}" style="margin-top:6px">
+          <input id="mHora" class="m-input m-hora" type="time" value="${esc(v.hora)}" aria-label="Hora del partido">
           <input id="mNotas" type="hidden" value="">
         </div>
         <div class="m-group">
-          <label class="m-label">Notas (opcional)</label>
-          <input id="mNotasVisible" class="m-input" value="" placeholder="Notas adicionales…">
+          <label class="m-label" for="mNotasVisible">Notas <span class="m-hint">(opcional)</span></label>
+          <input id="mNotasVisible" class="m-input" value="${esc(notasOrig)}" data-orig="${esc(notasOrig)}" placeholder="Notas adicionales…" autocomplete="off">
         </div>
         ${rowId !== null ? `
-        <div class="m-group"><label class="m-label">Resultado</label>
+        <div class="m-group"><label class="m-label" for="mStatus">Resultado</label>
           <select id="mStatus" class="m-input">
             <option value="pending" ${v.status === "pending" ? "selected" : ""}>Pendiente</option>
-            <option value="win"     ${v.status === "win" ? "selected" : ""}>Win</option>
-            <option value="loss"    ${v.status === "loss" ? "selected" : ""}>Loss</option>
-            <option value="void"    ${v.status === "void" ? "selected" : ""}>Void</option>
+            <option value="win"     ${v.status === "win" ? "selected" : ""}>Ganada</option>
+            <option value="loss"    ${v.status === "loss" ? "selected" : ""}>Perdida</option>
+            <option value="void"    ${v.status === "void" ? "selected" : ""}>Nula</option>
           </select></div>`: ""}
       </div>
       <div class="m-foot">
-        <div class="m-err" id="mErr"></div>
+        <div class="m-err" id="mErr" role="alert"></div>
         <button class="m-submit" id="mSubmitBtn" data-action="submit-bet">${rowId === null ? "Registrar apuesta" : "Guardar cambios"}</button>
       </div>
-    </div>
-  </div>`;
+    </div>`);
+      _setupMainButton(rowId === null ? "Registrar apuesta" : "Guardar cambios");
+    }
+
+    /* ── Hoja modal común (alta/edición y valor de la unidad) ──
+       Diálogo accesible: role=dialog + aria-modal, foco dentro, Esc y BackButton de
+       Telegram cierran la hoja (no la mini-app), el fondo queda inert, y si hay
+       cambios sin guardar se pide confirmación antes de perderlos. */
+    let _sheetDirty = false, _sheetReturnFocus = null;
+    function _openSheet(sheetHtml) {
+      _sheetReturnFocus = document.activeElement;
+      _sheetDirty = false;
+      document.getElementById("gModal").innerHTML =
+        `<div class="m-overlay" id="mOverlay" role="dialog" aria-modal="true" aria-labelledby="mTitle">${sheetHtml}</div>`;
+      ["app", "bottomNav"].forEach(id => document.getElementById(id)?.setAttribute("inert", ""));
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", syncModalToViewport);
         window.visualViewport.addEventListener("scroll", syncModalToViewport);
       }
       syncModalToViewport();
-      _setupMainButton(rowId === null ? "Registrar apuesta" : "Guardar cambios");
+      try { tg?.BackButton?.show(); } catch (_) {}
+      // Foco en la hoja (no en un input: abriría el teclado del teléfono sin pedirlo).
+      const sheet = document.getElementById("mSheet");
+      if (sheet) { sheet.setAttribute("tabindex", "-1"); sheet.focus({ preventScroll: true }); }
     }
+    function _markSheetDirty() {
+      if (_sheetDirty) return;
+      _sheetDirty = true;
+      try { tg?.enableClosingConfirmation?.(); } catch (_) {}
+    }
+    // Cierre pedido por el usuario (overlay, Esc, BackButton, ✕): confirma si hay cambios.
+    function requestCloseModal() {
+      if (!document.getElementById("mOverlay")) return;
+      if (!_sheetDirty) { closeModal(); return; }
+      _confirmar("¿Descartar lo que escribiste en el formulario?", ok => { if (ok) closeModal(); });
+    }
+    // Confirmación nativa de Telegram si existe (window.confirm no siempre funciona en su iframe).
+    function _confirmar(msg, cb) {
+      if (tg?.initData && typeof tg.showConfirm === "function") { try { tg.showConfirm(msg, cb); return; } catch (_) {} }
+      cb(window.confirm(msg));
+    }
+    function _avisar(msg) {
+      if (tg?.initData && typeof tg.showAlert === "function") { try { tg.showAlert(msg); return; } catch (_) {} }
+      window.alert(msg);
+    }
+    // Número escrito con coma o punto («1,85» o «1.85»); NaN si no es un número.
+    function _num(v) { return parseFloat(String(v ?? "").trim().replace(",", ".")); }
 
     // archivo: index.html
     function closeModal() {
@@ -3349,9 +3635,15 @@
       }
       _teardownMainButton();
       document.getElementById("gModal").innerHTML = "";
+      ["app", "bottomNav"].forEach(id => document.getElementById(id)?.removeAttribute("inert"));
+      try { tg?.BackButton?.hide(); } catch (_) {}
+      try { tg?.disableClosingConfirmation?.(); } catch (_) {}
+      _sheetDirty = false;
       _editRowId = null;
       _parlayPicks = [];  // ← limpiar picks al cerrar
       _ocrCombinadaPicks = [];
+      const back = _sheetReturnFocus; _sheetReturnFocus = null;
+      if (back && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch (_) {} }
     }
 
     /* ── Valor de la unidad (INV-MINI-43 / INV-XCUT-22) ──
@@ -3362,15 +3654,14 @@
       if (!_isAuthed()) return;
       const u = unidad();
       const neto = DATA?.resumen?.neto;
-      document.getElementById("gModal").innerHTML = `
-  <div class="m-overlay" id="mOverlay">
-    <div class="m-sheet">
-      <div class="m-handle"></div>
-      <div class="m-head"><div class="m-title"><span>Valor de la unidad</span>
-        <button class="m-close" data-action="close-modal">✕</button></div></div>
+      _openSheet(`
+    <div class="m-sheet" id="mSheet">
+      <div class="m-handle" aria-hidden="true"></div>
+      <div class="m-head"><div class="m-title"><span id="mTitle">Valor de la unidad</span>
+        <button class="m-close" data-action="close-modal" aria-label="Cerrar">${ico("x")}</button></div></div>
       <div class="m-body">
         <p class="unit-help">Las estadísticas de este canal se llevan en <b>unidades</b>. Aquí defines cuánto dinero es 1u: se usa para convertir el importe de los tickets y para mostrar el equivalente en dinero.</p>
-        <div class="m-group"><label class="m-label">1 unidad = (${esc(u.moneda)})</label>
+        <div class="m-group"><label class="m-label" for="uValor">1 unidad = (${esc(u.moneda)})</label>
           <input id="uValor" class="m-input" type="text" inputmode="decimal" value="${esc(String(u.valor))}" data-unidad-input></div>
         <div class="m-group">
           <label class="unit-opt"><input type="radio" name="uModo" value="reescalar" checked data-unidad-input>
@@ -3384,8 +3675,7 @@
         <div class="m-err" id="mErr"></div>
         <button class="m-submit" id="uSaveBtn" data-action="save-unidad">Guardar</button>
       </div>
-    </div>
-  </div>`;
+    </div>`);
     }
     function _unidadPreview(valorNuevo, reescalar, neto) {
       const u = unidad(), v = parseFloat(String(valorNuevo).replace(",", "."));
@@ -3401,11 +3691,22 @@
       const re = document.querySelector('input[name="uModo"]:checked')?.value !== "mantener";
       el.innerHTML = _unidadPreview(val, re, DATA?.resumen?.neto);
     }
+    let _unidadConfirmada = false;
     async function saveUnidad() {
       const raw = (document.getElementById("uValor")?.value || "").trim().replace(",", ".");
       const valor = parseFloat(raw);
       if (!(valor > 0) || !isFinite(valor)) { showErr("El valor debe ser un número mayor que 0."); return; }
       const reescalar = document.querySelector('input[name="uModo"]:checked')?.value !== "mantener";
+      // Recalcular reescribe TODO el historial y no se puede deshacer: confirmar con la cifra.
+      if (reescalar && !_unidadConfirmada) {
+        const n = DATA?.apuestas?.length ?? 0;
+        _confirmar(`Se reescribirán las unidades de ${n} apuesta${n === 1 ? "" : "s"} de este canal. No se puede deshacer. ¿Continuar?`, ok => {
+          if (!ok) return;
+          _unidadConfirmada = true;
+          try { saveUnidad(); } finally { _unidadConfirmada = false; }
+        });
+        return;
+      }
       const btn = document.getElementById("uSaveBtn");
       if (btn) { btn.disabled = true; btn.textContent = "Guardando…"; }
       try {
@@ -3428,12 +3729,8 @@
     let _ocrCombinadaPicks = [];  // selecciones de una combinada detectada por foto (para enviar como legs)
 
     function toggleParlay(on) {
-      const slider = document.getElementById("parlaySlider");
-      const thumb = document.getElementById("parlayThumb");
-      if (slider) { slider.style.background = on ? "var(--accent)" : "var(--border)"; }
-      if (thumb) { thumb.style.left = on ? "23px" : "3px"; }
-      document.getElementById("simpleFields").style.display = on ? "none" : "";
-      document.getElementById("parlaySection").style.display = on ? "" : "none";
+      document.getElementById("simpleFields").hidden = on;
+      document.getElementById("parlaySection").hidden = !on;
       if (on && _parlayPicks.length === 0) addParlayPick();
     }
 
@@ -3450,54 +3747,44 @@
     function renderParlayPicks() {
       const container = document.getElementById("picksContainer");
       if (!container) return;
+      // Cada campo lleva aria-label con el número de pick (no hay <label> visible por espacio).
+      const f = (i, field, ph, extra = "") => `<input class="m-input m-input-sm" placeholder="${ph}" aria-label="Pick ${i + 1}: ${ph}" value="${esc(String(_parlayPicks[i][field] ?? ""))}" data-parlay-idx="${i}" data-parlay-field="${field}" autocomplete="off" ${extra}>`;
       container.innerHTML = _parlayPicks.map((p, i) => `
-    <div style="background:var(--surface,#151929);border-radius:8px;padding:8px;margin-bottom:6px;position:relative">
-      <div style="font-size:11px;font-weight:700;color:var(--text-2);margin-bottom:6px">
-        Pick #${i + 1}
+    <div class="m-pick">
+      <div class="m-pick-head">
+        <span>Pick ${i + 1}</span>
         ${_parlayPicks.length > 1
-          ? `<button data-action="remove-parlay-pick" data-idx="${i}"
-                     style="position:absolute;right:8px;top:8px;background:transparent;
-                            border:none;color:var(--red,#e05);cursor:pointer;font-size:13px">✕</button>`
+          ? `<button type="button" class="m-pick-del" data-action="remove-parlay-pick" data-idx="${i}" aria-label="Quitar el pick ${i + 1}">${ico("x", "ico-sm")}</button>`
           : ""}
       </div>
-      <div style="display:flex;gap:6px;margin-bottom:4px">
-        <input class="m-input" placeholder="Equipo 1" value="${esc(p.equipo1)}"
-               data-parlay-idx="${i}" data-parlay-field="equipo1" style="flex:1;font-size:12px">
-        <input class="m-input" placeholder="Equipo 2" value="${esc(p.equipo2)}"
-               data-parlay-idx="${i}" data-parlay-field="equipo2" style="flex:1;font-size:12px">
-      </div>
-      <div style="display:flex;gap:6px">
-        <input class="m-input" placeholder="Tipo (moneyline, over 2.5, corners over 9.5…)" value="${esc(p.tipo_apuesta)}"
-               data-parlay-idx="${i}" data-parlay-field="tipo_apuesta" style="flex:2;font-size:12px">
-        <input class="m-input" placeholder="Cuota" type="number" step="0.01" value="${esc(String(p.cuota))}"
-               data-parlay-idx="${i}" data-parlay-field="cuota" style="flex:1;font-size:12px">
-      </div>
-      <div style="display:flex;gap:6px;margin-top:4px">
-        <input class="m-input" placeholder="Deporte" value="${esc(p.deporte || "")}"
-               data-parlay-idx="${i}" data-parlay-field="deporte" style="flex:1;font-size:12px">
-        <input class="m-input" placeholder="Liga" value="${esc(p.liga || "")}"
-               data-parlay-idx="${i}" data-parlay-field="liga" style="flex:1;font-size:12px">
-      </div>
-      <div style="display:flex;gap:6px;margin-top:4px">
-        <input class="m-input" type="date" title="Fecha del partido" value="${esc(p.fecha_partido || "")}"
-               data-parlay-idx="${i}" data-parlay-field="fecha_partido" style="flex:1;font-size:12px">
-        <input class="m-input" type="time" title="Hora del partido" value="${esc(p.hora_partido || "")}"
-               data-parlay-idx="${i}" data-parlay-field="hora_partido" style="flex:1;font-size:12px">
-      </div>
+      <div class="m-pick-row">${f(i, "equipo1", "Equipo 1")}${f(i, "equipo2", "Equipo 2")}</div>
+      <div class="m-pick-row">${f(i, "tipo_apuesta", "Tipo (ganador, más de 2.5…)", 'style="flex:2"')}${f(i, "cuota", "Cuota", 'type="text" inputmode="decimal"')}</div>
+      <div class="m-pick-row">${f(i, "deporte", "Deporte", 'list="mDepList"')}${f(i, "liga", "Liga")}</div>
+      <div class="m-pick-row">${f(i, "fecha_partido", "Fecha", 'type="date"')}${f(i, "hora_partido", "Hora", 'type="time"')}</div>
     </div>
   `).join("");
     }
 
-    function calcCuotaAuto() {
-      const cuotas = _parlayPicks.map(p => parseFloat(p.cuota)).filter(c => c > 0);
-      if (cuotas.length < 2) return;
+    function calcCuotaAuto(silencioso) {
+      const cuotas = _parlayPicks.map(p => _num(p.cuota)).filter(c => c > 0);
+      const msg = document.getElementById("cuotaAutoMsg");
+      if (cuotas.length < 2) {
+        if (msg && !silencioso) { msg.textContent = "Escribe la cuota de al menos 2 picks para calcular la total."; msg.hidden = false; }
+        return;
+      }
       const total = cuotas.reduce((a, b) => a * b, 1);
       const el = document.getElementById("mCuotaTotal");
-      const msg = document.getElementById("cuotaAutoMsg");
       if (el && !el.value) { el.value = total.toFixed(3); }
-      if (msg) { msg.textContent = `Calculado: ${total.toFixed(3)} (producto de ${cuotas.length} cuotas)`; msg.style.display = "block"; }
+      if (msg) { msg.textContent = `Calculada: ${total.toFixed(3)} (producto de ${cuotas.length} cuotas)`; msg.hidden = false; }
     }
-    function setFechaNow() { const n = new Date(); document.getElementById("mFecha").value = n.toISOString().slice(0, 10); document.getElementById("mHora").value = n.toTimeString().slice(0, 5); }
+    // Fecha LOCAL del teléfono (toISOString daba la de UTC: después de las 18:00 en
+    // CDMX ponía el día siguiente con la hora de hoy).
+    function setFechaNow() {
+      const n = new Date(), p = x => String(x).padStart(2, "0");
+      document.getElementById("mFecha").value = `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`;
+      document.getElementById("mHora").value = `${p(n.getHours())}:${p(n.getMinutes())}`;
+      _markSheetDirty();
+    }
 
     function handleDrop(e) {
       e.preventDefault(); document.getElementById("uZone").classList.remove("drag");
@@ -3574,8 +3861,9 @@
         // Feedback visible: en Telegram WebApp móvil no hay acceso a la consola.
         // Mostramos los tamaños en la zona de upload para diagnóstico inmediato.
         const uTextEl = uz.querySelector(".u-text");
-        if (uTextEl) uTextEl.textContent = `Comprimida ${mbIn}→${mbOut}MB · analizando…`;
-        const resp = await fetch(`${API_URL}/api/analyze-ticket`, { method: "POST", headers: apiHeaders(), body: JSON.stringify({ image_b64: b64 }) });
+        if (uTextEl) uTextEl.textContent = "Leyendo el ticket…";
+        _markSheetDirty();
+        const resp = await fetchConTimeout(`${API_URL}/api/analyze-ticket`, { method: "POST", headers: apiHeaders(), body: JSON.stringify({ image_b64: b64 }) }, 90000);
         const j = await safeJson(resp);
         if (!j.ok) throw new Error(j.error || "No se detectó ticket");
         const d = j.datos;
@@ -3623,7 +3911,7 @@
           Parlay · ${d.picks.length} picks · Cuota total: ${esc(String(d.cuota || ""))}
         </div>
         <div style="width:100%;margin-top:8px;text-align:left">${picksHtml}</div>
-        <div class="u-sub" style="margin-top:6px">Revisa las unidades y guarda ↓</div>`;
+        <div class="u-sub" style="margin-top:6px">Revisa las unidades y guarda</div>`;
         } else if (esCombinada) {
           // Guardar las selecciones para enviarlas como legs al confirmar (mismo partido).
           _ocrCombinadaPicks = d.picks.map(p => ({ tipo_apuesta: p.tipo_apuesta || "" }));
@@ -3634,28 +3922,40 @@
           Combinada · ${d.picks.length} selecciones · Cuota: ${esc(String(d.cuota || ""))}
         </div>
         <div style="width:100%;margin-top:8px;text-align:left;font-size:11px;padding:4px 0">${sels}</div>
-        <div class="u-sub" style="margin-top:6px">Revisa las unidades y guarda ↓</div>`;
+        <div class="u-sub" style="margin-top:6px">Revisa las unidades y guarda</div>`;
         } else {
           uz.innerHTML = `<div class="u-icon">${ico("check")}</div><div class="u-text" style="color:var(--win)">Ticket detectado — revisa los campos</div>`;
         }
-      } catch (err) { showErr("" + err.message); uz.style.opacity = "1"; }
+      } catch (err) {
+        showErr(err.name === "AbortError" ? "La lectura del ticket tardó demasiado. Reintenta o rellena a mano." : "" + err.message);
+        uz.style.opacity = "1";
+        const uTextEl = uz.querySelector(".u-text");
+        if (uTextEl) uTextEl.textContent = "Foto del ticket: rellena el formulario sola";
+      }
       finally { an.style.display = "none"; }
     }
 
     // archivo: index.html
+    let _enviando = false;
     async function submitBet() {
       if (!_isAuthed()) { showErr("Inicia sesión para usar esta función."); return; }
+      if (_enviando) return;   // doble toque en Guardar / MainButton
       const esParlay = document.getElementById("mEsParlay")?.checked || false;
-      const monto = document.getElementById("mMonto")?.value.trim();
+      const montoN = _num(document.getElementById("mMonto")?.value);
+      const monto = isFinite(montoN) ? String(montoN) : "";
       const dep = document.getElementById("mDep")?.value.trim();
       const liga = document.getElementById("mLiga")?.value.trim();
       const fecha = document.getElementById("mFecha")?.value.trim();
       const hora = document.getElementById("mHora")?.value.trim();
       const st = document.getElementById("mStatus")?.value || "pending";
-      const notasVis = document.getElementById("mNotasVisible")?.value.trim() || "";
+      const notasEl = document.getElementById("mNotasVisible");
+      const notasVis = notasEl?.value.trim() || "";
+      // Al editar, solo se manda `notas` si cambió: el PUT sobrescribe el campo y un
+      // vacío borraba las notas guardadas (incluido el resumen de patas del parlay).
+      const notasCambiaron = notasVis !== (notasEl?.dataset.orig || "").trim();
 
-      if (!monto) { showErr("Ingresa las unidades apostadas."); return; }
-      if (!(parseFloat(monto) > 0)) { showErr("Las unidades deben ser mayores que 0."); return; }
+      if (!monto) { showErr("Escribe las unidades apostadas (por ejemplo 1 o 0,5)."); return; }
+      if (!(montoN > 0)) { showErr("Las unidades deben ser mayores que 0."); return; }
 
       let payload;
 
@@ -3667,12 +3967,13 @@
           const field = inp.dataset.parlayField;
           if (_parlayPicks[idx] && field) _parlayPicks[idx][field] = (inp.value || "").trim();
         });
+        _parlayPicks.forEach(p => { const c = _num(p.cuota); if (c > 0) p.cuota = String(c); });
 
-        const validPicks = _parlayPicks.filter(p => p.equipo1 && p.equipo2 && p.tipo_apuesta && p.cuota);
-        if (validPicks.length < 2) { showErr("Un parlay necesita al menos 2 picks completos."); return; }
+        const validPicks = _parlayPicks.filter(p => p.equipo1 && p.equipo2 && p.tipo_apuesta && _num(p.cuota) > 0);
+        if (validPicks.length < 2) { showErr("Un parlay necesita al menos 2 picks con equipos, tipo y cuota."); return; }
 
-        const cuotaTotal = parseFloat(document.getElementById("mCuotaTotal")?.value) ||
-          validPicks.reduce((a, b) => a * parseFloat(b.cuota || 1), 1);
+        const cuotaTotal = _num(document.getElementById("mCuotaTotal")?.value) ||
+          validPicks.reduce((a, b) => a * _num(b.cuota), 1);
 
         const notasPicks = validPicks.map((p, i) =>
           `#${i + 1}: ${partidoDe(p)} | ${p.tipo_apuesta} @ ${p.cuota}`
@@ -3708,11 +4009,16 @@
         const eq1 = document.getElementById("mEq1")?.value.trim();
         const eq2 = document.getElementById("mEq2")?.value.trim();
         const tipo = document.getElementById("mTipo")?.value.trim();
-        const cuota = document.getElementById("mCuota")?.value.trim();
-        if (!eq1 || !eq2 || !tipo || !cuota) { showErr("Completa: equipos, tipo y cuota."); return; }
+        const cuotaN = _num(document.getElementById("mCuota")?.value);
+        const cuota = cuotaN > 0 ? String(cuotaN) : "";
+        const faltan = [!eq1 && "equipo 1", !eq2 && "equipo 2", !tipo && "tipo de apuesta", !cuota && "cuota"].filter(Boolean);
+        if (faltan.length) { showErr(`Falta: ${faltan.join(", ")}.`); return; }
 
-        const notas = document.getElementById("mNotas")?.value || notasVis;
+        // Notas del OCR (ocultas) + las que escribe el usuario: antes las del OCR pisaban las suyas.
+        const notasOcr = (document.getElementById("mNotas")?.value || "").trim();
+        const notas = [notasOcr, notasVis].filter(Boolean).join(" · ");
         payload = { equipo1: eq1, equipo2: eq2, tipo_apuesta: tipo, cuota, monto, deporte: dep || "Otro", liga, fecha_partido: fecha, hora_partido: hora, notas };
+        if (_editRowId !== null && !notasCambiaron) delete payload.notas;
 
         // INV-BIZ-16/17: combinada mismo-partido detectada por foto → registrar sus
         // selecciones como legs (los equipos van al nivel superior). Guardado condicional
@@ -3729,24 +4035,27 @@
 
       const btn = document.getElementById("mSubmitBtn");
       const originalTxt = btn?.textContent || "";
+      _enviando = true;
       if (btn) { btn.disabled = true; btn.textContent = "Guardando…"; }
       const mb = tg?.MainButton;
       if (mb) { try { mb.showProgress(); mb.disable(); } catch (_) {} }
 
+      const _editRowIdGuardado = _editRowId;
       try {
         let resp;
         if (_editRowId === null) {
-          resp = await fetch(`${API_URL}/api/bets`, { method: "POST", headers: apiHeaders(), body: JSON.stringify(payload) });
+          resp = await fetchConTimeout(`${API_URL}/api/bets`, { method: "POST", headers: apiHeaders(), body: JSON.stringify(payload) });
         } else {
           if (st !== "pending") {
             payload.status_final = st.charAt(0).toUpperCase() + st.slice(1);
-            const cuotaEdit = parseFloat(document.getElementById("mCuota")?.value || "0");
-            const montoEdit = parseFloat(monto || "0");
+            const cuotaEdit = _num(document.getElementById("mCuota")?.value || "0");
+            const montoEdit = montoN;
             if (st === "win") {
               // FIX-GANANCIA: si cuota o monto no son válidos en este momento, no hay
               // forma confiable de calcular el retorno bruto — antes esto mandaba
               // ganancia_real = monto (ganancia $0 silenciosa e incorrecta).
               if (!(cuotaEdit > 0) || !(montoEdit > 0)) {
+                _enviando = false;
                 if (btn) { btn.disabled = false; btn.textContent = originalTxt; }
                 if (mb) { try { mb.hideProgress(); mb.enable(); } catch (_) {} }
                 showErr("Completa cuota y unidades válidas antes de marcar como ganada.");
@@ -3759,18 +4068,21 @@
             if (st === "loss") payload.ganancia_real = String((-Math.abs(montoEdit || 0)).toFixed(4));
             if (st === "void") payload.ganancia_real = "0";
           }
-          resp = await fetch(`${API_URL}/api/bets/${_editRowId}`, { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
+          resp = await fetchConTimeout(`${API_URL}/api/bets/${_editRowId}`, { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
         }
         const j = await safeJson(resp);
         if (!j.ok) throw new Error(j.error || `Error ${resp.status}`);
         _parlayPicks = [];
+        _enviando = false;
         haptic("success");
         closeModal();
+        _toast(_editRowIdGuardado === null ? "Apuesta registrada" : "Cambios guardados");
         await recargar();
         _returnToEditOrigin();
       } catch (err) {
+        _enviando = false;
         haptic("error");
-        showErr("" + err.message);
+        showErr(err.name === "AbortError" ? "El servidor tardó demasiado. Revisa en la lista si se guardó antes de reintentar." : "" + err.message);
         if (btn) { btn.disabled = false; btn.textContent = originalTxt; }
         if (mb) { try { mb.hideProgress(); mb.enable(); } catch (_) {} }
       }
@@ -3778,19 +4090,25 @@
 
     function confirmDel(rowId, label) {
       _rememberEditOrigin();
-      if (!confirm(`¿Borrar?\n\n${label}\n\nAcción irreversible.`)) return;
-      deleteBet(rowId);
+      _confirmar(`¿Borrar esta apuesta?\n\n${label}\n\nNo se puede deshacer.`, ok => { if (ok) deleteBet(rowId); });
     }
 
+    let _borrando = false;
     async function deleteBet(rowId) {
-      if (!_isAuthed()) { alert("Inicia sesión para usar esta función."); return; }
+      if (!_isAuthed()) { _avisar("Inicia sesión para usar esta función."); return; }
+      if (_borrando) return;
+      _borrando = true;
       try {
-        const resp = await fetch(`${API_URL}/api/bets/${rowId}`, { method: "DELETE", headers: apiHeaders() });
+        const resp = await fetchConTimeout(`${API_URL}/api/bets/${rowId}`, { method: "DELETE", headers: apiHeaders() });
         const j = await safeJson(resp);
-        if (!j.ok) throw new Error(j.error);
+        if (!j.ok) throw new Error(j.error || "No se pudo borrar.");
+        haptic("success");
+        _toast("Apuesta borrada");
         await recargar();
         _returnToEditOrigin();
-      } catch (err) { alert("" + err.message); }
+      } catch (err) {
+        _avisar(err.name === "AbortError" ? "El servidor tardó demasiado. Recarga para ver si se borró." : "" + err.message);
+      } finally { _borrando = false; }
     }
 
     function showErr(msg) { const el = document.getElementById("mErr"); if (el) { el.textContent = msg; el.style.display = "block"; } }

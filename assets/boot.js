@@ -30,6 +30,14 @@
       }
     })();
 
+    // Fuente Inter sin bloquear el render: el <link id="fontInter"> llega con media="print".
+    (function () {
+      var f = document.getElementById("fontInter");
+      if (!f) return;
+      var activar = function () { f.media = "all"; };
+      if (f.sheet) activar(); else f.addEventListener("load", activar);
+    })();
+
     // Aplica no-blur antes del primer paint para evitar backdrop-filter en Linux/Desktop
     (function () {
       var ua = navigator.userAgent;

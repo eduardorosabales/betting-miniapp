@@ -61,10 +61,10 @@
     const s = DATA?.salud;
     if (!s) return "";
     const alertas = (s.alertas || []).map(a =>
-      `<div class="ed-alert ${a.nivel}">${esc(a.mensaje)}</div>`).join("");
+      `<div class="ed-alert ${["alto","medio","bajo"].includes(a.nivel) ? a.nivel : ""}">${esc(a.mensaje)}</div>`).join("");
     const rancias = (s.rancias || []).slice(0, 8).map(r =>
-      `<div style="font-size:11.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.06)">
-         #${r.row_id} ${esc(r.partido)} — ${esc(r.fecha_partido)} <span style="color:var(--loss)">(${r.dias} d)</span>
+      `<div class="ed-rancia">
+         #${esc(r.row_id)} ${esc(r.partido)} — ${esc(r.fecha_partido)} <span style="color:var(--loss)">(${r.dias} d)</span>
        </div>`).join("");
     return `<div class="ed-card">
       <h4>Salud de los datos</h4>
@@ -115,7 +115,7 @@
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Apuestas con cierre</div><div class="v">${c.n}</div><div class="s">${fmtPct1(c.cobertura)} del historial prepartido</div></div>
         <div class="ed-kpi"><div class="l">CLV medio</div><div class="v" style="color:${(c.clv_medio || 0) >= 0 ? "var(--win)" : "var(--loss)"}">${fmtPctS(c.clv_medio)}</div></div>
-        <div class="ed-kpi"><div class="l">Beat rate</div><div class="v">${fmtPct1(c.beat_rate)}</div><div class="s">${c.beats}/${c.n} por encima del cierre</div></div>
+        <div class="ed-kpi"><div class="l">Bate al cierre</div><div class="v">${fmtPct1(c.beat_rate)}</div><div class="s">${c.beats}/${c.n} por encima del cierre</div></div>
         <div class="ed-kpi"><div class="l">IC 95%</div><div class="v" style="font-size:13px">${fmtPct1(c.wilson_low)} – ${fmtPct1(c.wilson_high)}</div></div>
       </div>
       ${DATA?.valor_ref?.nombre_ref ? `<p class="ed-note">Cierre de referencia: <b>${esc(DATA.valor_ref.nombre_ref)}</b> sin su margen (si no cotiza el partido, el consenso de las demás casas).</p>` : ""}
@@ -401,31 +401,31 @@
     return `<div class="ed-card">
       <h4>Nueva regla</h4>
       <div class="ed-form">
-        <div class="full"><label>Nombre</label><input id="edRNombre" value="${esc(n.nombre)}" placeholder="Ej: Basket hándicap, cuota alta"></div>
-        <div><label>Acción</label>
+        <div class="full"><label for="edRNombre">Nombre</label><input id="edRNombre" value="${esc(n.nombre)}" placeholder="Ej: Basket hándicap, cuota alta"></div>
+        <div><label for="edRAccion">Acción</label>
           <select id="edRAccion">
             <option value="saltar" ${n.accion === "saltar" ? "selected" : ""}>Saltar</option>
             <option value="apostar" ${n.accion === "apostar" ? "selected" : ""}>Apostar</option>
           </select>
         </div>
-        <div><label>Cuota mín.</label><input id="edRCuotaMin" type="number" step="0.01" value="${esc(n.cuota_min)}"></div>
-        <div><label>Cuota máx.</label><input id="edRCuotaMax" type="number" step="0.01" value="${esc(n.cuota_max)}"></div>
+        <div><label for="edRCuotaMin">Cuota mín.</label><input id="edRCuotaMin" type="text" inputmode="decimal" value="${esc(n.cuota_min)}"></div>
+        <div><label for="edRCuotaMax">Cuota máx.</label><input id="edRCuotaMax" type="text" inputmode="decimal" value="${esc(n.cuota_max)}"></div>
       </div>
-      <div style="margin-top:8px"><label style="font-size:10.5px;color:var(--text-3)">Deportes (vacío = todos)</label>
+      <div style="margin-top:8px"><div class="ed-sublabel">Deportes (sin marcar = todos)</div>
         <div class="ed-chips">${_chipsSet("deportes", _deportesDisponibles(), n.deportes)}</div></div>
-      <div style="margin-top:6px"><label style="font-size:10.5px;color:var(--text-3)">Tipos de mercado (vacío = todos)</label>
+      <div style="margin-top:6px"><div class="ed-sublabel">Tipos de mercado (sin marcar = todos)</div>
         <div class="ed-chips">${_chipsSet("tipos", _tiposDisponibles(), n.tipos)}</div></div>
       <div id="edRErr" class="ed-note" style="color:var(--loss)"></div>
       <button class="ed-btn" style="margin-top:8px" data-ed-action="regla-crear">Congelar regla</button>
-      <p class="ed-note">La evidencia (rendimiento visible y en el holdout que el buscador nunca vio) se calcula en el servidor al congelar — no se puede inventar desde aquí.</p>
+      <p class="ed-note">Al congelarla, el servidor mide cómo le habría ido a la regla con tu historial, incluida una parte reservada que el buscador nunca vio (para no engañarse con un ajuste a la medida). Esa evidencia no se puede cambiar desde aquí.</p>
     </div>`;
   }
 
   async function _crearRegla() {
     const nombre = document.getElementById("edRNombre")?.value.trim() || "";
     const accion = document.getElementById("edRAccion")?.value || "saltar";
-    const cuota_min = parseFloat(document.getElementById("edRCuotaMin")?.value);
-    const cuota_max = parseFloat(document.getElementById("edRCuotaMax")?.value);
+    const cuota_min = parseFloat(String(document.getElementById("edRCuotaMin")?.value || "").replace(",", "."));
+    const cuota_max = parseFloat(String(document.getElementById("edRCuotaMax")?.value || "").replace(",", "."));
     const errBox = document.getElementById("edRErr");
     if (errBox) errBox.textContent = "";
     if (!nombre) { if (errBox) errBox.textContent = "Ingresa un nombre."; return; }
@@ -483,27 +483,37 @@
       <h4>Consultar un pick</h4>
       <p class="ed-note">¿Qué diría el sistema de este pick, sin registrarlo?</p>
       <div class="ed-form">
-        <div><label>Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="Soccer"></div>
-        <div><label>Liga</label><input id="edELiga" value="${esc(p.liga)}" placeholder="Opcional"></div>
-        <div class="full"><label>Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="Total Over 2.5"></div>
-        <div><label>Cuota</label><input id="edECuota" type="number" step="0.01" value="${esc(p.cuota)}" placeholder="1.90"></div>
-        <div><label>Fecha</label><input id="edEFecha" type="date" value="${esc(p.fecha_partido)}"></div>
-        <div><label>Hora</label><input id="edEHora" type="time" value="${esc(p.hora_partido)}"></div>
+        <div><label for="edEDeporte">Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="Fútbol"></div>
+        <div><label for="edELiga">Liga</label><input id="edELiga" value="${esc(p.liga)}" placeholder="Opcional"></div>
+        <div class="full"><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="Más de 2.5 goles"></div>
+        <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="1.90"></div>
+        <div><label for="edEFecha">Fecha</label><input id="edEFecha" type="date" value="${esc(p.fecha_partido)}"></div>
+        <div><label for="edEHora">Hora</label><input id="edEHora" type="time" value="${esc(p.hora_partido)}"></div>
       </div>
       <button class="ed-btn" style="margin-top:8px" data-ed-action="pick-evaluar">${_evalCargando ? "Consultando…" : "Consultar"}</button>
       <div style="margin-top:8px">${resultadoHtml}</div>
     </div>`;
   }
 
+  // Guarda lo escrito en «Nueva regla» antes de repintar Política (si no, Consultar lo borraba).
+  function _guardarBorradorRegla() {
+    const v = id => document.getElementById(id)?.value;
+    if (v("edRNombre") != null) _nuevaRegla.nombre = v("edRNombre");
+    if (v("edRAccion") != null) _nuevaRegla.accion = v("edRAccion");
+    if (v("edRCuotaMin") != null) _nuevaRegla.cuota_min = v("edRCuotaMin");
+    if (v("edRCuotaMax") != null) _nuevaRegla.cuota_max = v("edRCuotaMax");
+  }
+
   async function _evaluarPick() {
+    _guardarBorradorRegla();
     _evalPick.deporte = document.getElementById("edEDeporte")?.value.trim() || "";
     _evalPick.liga = document.getElementById("edELiga")?.value.trim() || "";
     _evalPick.tipo_apuesta = document.getElementById("edETipo")?.value.trim() || "";
-    _evalPick.cuota = document.getElementById("edECuota")?.value.trim() || "";
+    _evalPick.cuota = (document.getElementById("edECuota")?.value.trim() || "").replace(",", ".");
     _evalPick.fecha_partido = document.getElementById("edEFecha")?.value || "";
     _evalPick.hora_partido = document.getElementById("edEHora")?.value || "";
     if (!(parseFloat(_evalPick.cuota) > 1.0)) {
-      _evalError = "Ingresa una cuota decimal mayor que 1."; _evalResultado = null;
+      _evalError = "Escribe una cuota decimal mayor que 1 (por ejemplo 1.90)."; _evalResultado = null;
       const sec = document.getElementById("politica"); if (sec) sec.innerHTML = renderPolitica();
       return;
     }
@@ -523,7 +533,7 @@
     setTimeout(() => { _cargarReglas(false); }, 0);
     return `<div class="section-header">Política <span>pre-apuesta</span></div>
       <div class="ed-card"><h4>Configuración activa</h4><div id="edPoliticaConfig">${_renderConfigPolitica()}</div>
-        <p class="ed-note">Se ajusta con variables de entorno del bot (STAKE_POLICY_MODE, BANKROLL, KELLY_FRACTION…) — no desde aquí.</p></div>
+        <p class="ed-note">Esta configuración la cambia el administrador del bot; no se puede editar desde la app.</p></div>
       ${_renderEvaluador()}
       <div class="ed-card"><h4>Reglas congeladas</h4><div id="edReglas">${_renderReglas()}</div></div>
       ${_renderNuevaReglaForm()}`;
@@ -602,10 +612,10 @@
     wrap.innerHTML = `<details class="ed-fold" style="margin-top:10px">
       <summary>Ventaja real (opcional)</summary>
       <div class="ed-form" style="margin-top:8px">
-        <div><label>Casa de apuestas</label><input id="edMCasa" class="m-input" value="${esc(a.casa || "")}" placeholder="Bet365"></div>
-        <div><label>Cuota mejor vista</label><input id="edMCuotaMejor" class="m-input" type="number" step="0.01" value="${esc(a.cuota_mejor || "")}" placeholder="2.05"></div>
-        <div><label>Casa de la mejor cuota</label><input id="edMCasaMejor" class="m-input" value="${esc(a.casa_mejor || "")}" placeholder="Pinnacle"></div>
-        <div><label>Cuota de cierre</label><input id="edMCuotaCierre" class="m-input" type="number" step="0.01" value="${esc(a.cuota_cierre || "")}" placeholder="1.95"></div>
+        <div><label for="edMCasa">Casa de apuestas</label><input id="edMCasa" class="m-input" value="${esc(a.casa || "")}" placeholder="Bet365"></div>
+        <div><label for="edMCuotaMejor">Cuota mejor vista</label><input id="edMCuotaMejor" class="m-input" type="text" inputmode="decimal" value="${esc(a.cuota_mejor || "")}" placeholder="2.05"></div>
+        <div><label for="edMCasaMejor">Casa de la mejor cuota</label><input id="edMCasaMejor" class="m-input" value="${esc(a.casa_mejor || "")}" placeholder="Pinnacle"></div>
+        <div><label for="edMCuotaCierre">Cuota de cierre</label><input id="edMCuotaCierre" class="m-input" type="text" inputmode="decimal" value="${esc(a.cuota_cierre || "")}" placeholder="1.95"></div>
       </div>
       <p class="ed-note">La cuota de cierre es el precio del mercado justo antes de que empiece el partido — cárgala a mano si no tienes captura automática, para medir tu CLV.</p>
     </details>
@@ -613,9 +623,9 @@
       <summary>Cuotas de ${nomRef} (desde tu app)</summary>
       ${_refEstado(a)}
       <div class="ed-form" style="margin-top:8px">
-        <div><label>Tu lado (p. ej. Más de 7)</label><input id="edMRefLado" class="m-input" type="number" step="0.001" inputmode="decimal" placeholder="1.86"></div>
-        <div><label>Lado contrario (Menos de 7)</label><input id="edMRefOtro" class="m-input" type="number" step="0.001" inputmode="decimal" placeholder="1.90"></div>
-        <div><label>Empate (solo 1X2 de fútbol)</label><input id="edMRefEmpate" class="m-input" type="number" step="0.001" inputmode="decimal" placeholder="—"></div>
+        <div><label for="edMRefLado">Tu lado (p. ej. Más de 7)</label><input id="edMRefLado" class="m-input" type="text" inputmode="decimal" placeholder="1.86"></div>
+        <div><label for="edMRefOtro">Lado contrario (Menos de 7)</label><input id="edMRefOtro" class="m-input" type="text" inputmode="decimal" placeholder="1.90"></div>
+        <div><label for="edMRefEmpate">Empate (solo 1X2 de fútbol)</label><input id="edMRefEmpate" class="m-input" type="text" inputmode="decimal" placeholder="—"></div>
       </div>
       <p class="ed-note">Copia de la app de ${nomRef} los dos lados de la <b>misma línea</b> que tu ticket. El bot les quita el margen y calcula el EV contra ${nomRef}; ese pick entra en «Valor al apostar».</p>
     </details>`;
@@ -630,12 +640,13 @@
     // envolvemos fetch temporalmente para inyectar los campos extra en el body de
     // /api/bets ó /api/bets/:id, sin duplicar la lógica de validación/parlay/edición.
     const casa = document.getElementById("edMCasa")?.value.trim();
-    const cuotaMejor = document.getElementById("edMCuotaMejor")?.value.trim();
+    const dec = id => (document.getElementById(id)?.value.trim() || "").replace(",", ".");
+    const cuotaMejor = dec("edMCuotaMejor");
     const casaMejor = document.getElementById("edMCasaMejor")?.value.trim();
-    const cuotaCierre = document.getElementById("edMCuotaCierre")?.value.trim();
-    const refLado = document.getElementById("edMRefLado")?.value.trim();
-    const refOtro = document.getElementById("edMRefOtro")?.value.trim();
-    const refEmpate = document.getElementById("edMRefEmpate")?.value.trim();
+    const cuotaCierre = dec("edMCuotaCierre");
+    const refLado = dec("edMRefLado");
+    const refOtro = dec("edMRefOtro");
+    const refEmpate = dec("edMRefEmpate");
     const extra = {};
     if (casa) extra.casa = casa;
     if (cuotaMejor) extra.cuota_mejor = cuotaMejor;
