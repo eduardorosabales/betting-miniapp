@@ -9,3 +9,19 @@ credentials.json
 .vscode/
 .idea/
 .DS_Store
+
+# impeccable (skill de diseño, solo en el equipo de desarrollo). Se reinstala con:
+#   npx impeccable@4.13.16 install --providers=claude --scope=project
+# .impeccable/config.json sí se versiona (hook activo + excepción de Inter, INV-MINI-44).
+.claude/skills/impeccable/
+.claude/agents/impeccable-*.md
+**/.impeccable/config.local.json
+**/.impeccable/hook.cache.json
+**/.impeccable/hook.pending.json
+**/.impeccable/*.png
+**/.impeccable/review/
+**/.impeccable/questions/
+**/.impeccable/live/
+**/.impeccable/mocks/
+**/.impeccable/critique/*
+!**/.impeccable/critique/ignore.md
