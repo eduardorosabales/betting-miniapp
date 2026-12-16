@@ -36,6 +36,9 @@
   let _cmpCargando = false;
   let _reglas = null;          // respuesta de GET /api/policy
   let _reglasError = null;
+  let _nuevaReglaAbierta = false;
+  // «toggle» no burbujea: se escucha en captura para recordar si el usuario abrió «Nueva regla».
+  document.addEventListener("toggle", e => { if (e.target.id === "edNuevaRegla") _nuevaReglaAbierta = e.target.open; }, true);
   let _nuevaRegla = { nombre: "", accion: "saltar", deportes: new Set(), tipos: new Set(),
                       cuota_min: "", cuota_max: "" };
   let _evalPick = { deporte: "", liga: "", tipo_apuesta: "", cuota: "", fecha_partido: "", hora_partido: "" };
@@ -398,11 +401,13 @@
 
   function _renderNuevaReglaForm() {
     const n = _nuevaRegla;
-    return `<div class="ed-card">
-      <h4>Nueva regla</h4>
+    // Plegada por defecto (se usa poco); se mantiene abierta si hay borrador o el usuario la abrió.
+    const abierta = _nuevaReglaAbierta || n.nombre || n.cuota_min || n.cuota_max || n.deportes.size || n.tipos.size;
+    return `<details class="ed-card ed-card-fold" id="edNuevaRegla" ${abierta ? "open" : ""}>
+      <summary><h4>Nueva regla</h4></summary>
       <div class="ed-form">
         <div class="full"><label for="edRNombre">Nombre</label><input id="edRNombre" value="${esc(n.nombre)}" placeholder="Ej: Basket hándicap, cuota alta"></div>
-        <div><label for="edRAccion">Acción</label>
+        <div class="full"><label for="edRAccion">Acción</label>
           <select id="edRAccion">
             <option value="saltar" ${n.accion === "saltar" ? "selected" : ""}>Saltar</option>
             <option value="apostar" ${n.accion === "apostar" ? "selected" : ""}>Apostar</option>
@@ -418,7 +423,7 @@
       <div id="edRErr" class="ed-note" style="color:var(--loss)"></div>
       <button class="ed-btn" style="margin-top:8px" data-ed-action="regla-crear">Congelar regla</button>
       <p class="ed-note">Al congelarla, el servidor mide cómo le habría ido a la regla con tu historial, incluida una parte reservada que el buscador nunca vio (para no engañarse con un ajuste a la medida). Esa evidencia no se puede cambiar desde aquí.</p>
-    </div>`;
+    </details>`;
   }
 
   async function _crearRegla() {
@@ -485,7 +490,7 @@
       <div class="ed-form">
         <div><label for="edEDeporte">Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="Fútbol"></div>
         <div><label for="edELiga">Liga</label><input id="edELiga" value="${esc(p.liga)}" placeholder="Opcional"></div>
-        <div class="full"><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="Más de 2.5 goles"></div>
+        <div><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="Más de 2.5 goles"></div>
         <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="1.90"></div>
         <div><label for="edEFecha">Fecha</label><input id="edEFecha" type="date" value="${esc(p.fecha_partido)}"></div>
         <div><label for="edEHora">Hora</label><input id="edEHora" type="time" value="${esc(p.hora_partido)}"></div>

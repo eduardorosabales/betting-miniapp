@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261215a">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216a">
   <title>Betting Stats</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,16 +154,8 @@
       -webkit-backdrop-filter: none !important
     }
 
-    .no-blur .progress-fill,
-    .no-blur .tipo-bar-fill,
-    .no-blur .kelly-fill,
-    .no-blur .dia-bar-fill {
-      transition: none !important
-    }
-
     .no-blur .loader-bar-fill {
       animation: none !important;
-      width: 40%
     }
 
     /* ── Header ── */
@@ -826,10 +818,6 @@
       margin-top: 2px
     }
 
-    .nav-label {
-      font-size: 11px
-    }
-
     /* ── Cards ── */
     .card {
       background: var(--card);
@@ -842,8 +830,8 @@
     }
 
     .card-title {
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 16px;
+      font-weight: 650;
       color: var(--text);
       letter-spacing: -0.01em;
       margin-bottom: 14px
@@ -997,7 +985,6 @@
       height: 100%;
       border-radius: 999px;
       background: var(--accent);
-      transition: width 0.8s var(--ease)
     }
 
     /* ── Chart ── */
@@ -1519,26 +1506,16 @@
 
     .loader-bar-fill {
       height: 100%;
+      width: 100%;
       background: var(--accent);
       border-radius: 999px;
-      animation: loader-slide 1.4s var(--ease) infinite
+      /* Late en su sitio (opacidad), sin recorrer la barra: indica espera sin arrastrar la mirada. */
+      animation: loader-pulse 1.1s ease-in-out infinite alternate
     }
 
-    @keyframes loader-slide {
-      0% {
-        width: 0%;
-        margin-left: 0
-      }
-
-      50% {
-        width: 60%;
-        margin-left: 20%
-      }
-
-      100% {
-        width: 0%;
-        margin-left: 100%
-      }
+    @keyframes loader-pulse {
+      from { opacity: .3 }
+      to { opacity: 1 }
     }
 
     .loader p {
@@ -1613,7 +1590,8 @@
     }
 
     .section-header span {
-      color: inherit
+      color: var(--text-2);
+      font-weight: 500
     }
 
     .explainer {
@@ -1657,7 +1635,6 @@
     .tipo-bar-fill {
       height: 100%;
       border-radius: 999px;
-      transition: width 0.8s var(--ease)
     }
 
     /* ── Rolling chart ── */
@@ -1703,7 +1680,6 @@
       height: 100%;
       border-radius: 999px;
       background: var(--accent);
-      transition: width 0.8s var(--ease)
     }
 
     .kelly-grid {
@@ -1731,14 +1707,14 @@
     }
 
     .kelly-card-lbl {
-      font-size: 12px;
-      color: var(--text-2);
-      font-weight: 500;
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 600;
       margin-top: 3px
     }
 
     .kelly-card-sub {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-3);
       margin-top: 2px
     }
@@ -1757,8 +1733,7 @@
     }
 
     .dia-label {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
       width: 36px;
       flex-shrink: 0;
       color: var(--text-2)
@@ -1775,7 +1750,6 @@
     .dia-bar-fill {
       height: 100%;
       border-radius: 999px;
-      transition: width 0.8s var(--ease)
     }
 
     .dia-roi {
@@ -2852,11 +2826,11 @@
     .bt-chip {
       background: var(--card2); border: 1px solid transparent; color: var(--text-2);
       border-radius: 999px; padding: 0 14px; font-size: 13.5px; font-weight: 500; cursor: pointer;
-      min-height: 38px; transition: color .2s, background .2s;
+      min-height: 44px; transition: color .2s, background .2s;
     }
     .bt-chip.active { background: var(--text); color: var(--bg); font-weight: 600; }
     .bt-modo-row { display: flex; gap: 4px; margin-top: 12px; padding: 4px; background: var(--card2); border-radius: 999px; }
-    .bt-modo-row .bt-chip { flex: 1; text-align: center; min-height: 40px; background: transparent; }
+    .bt-modo-row .bt-chip { flex: 1; text-align: center; min-height: 44px; background: transparent; }
     .bt-modo-row .bt-chip.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
     .bt-actions { display: flex; gap: 8px; margin-bottom: 14px; }
     .bt-run {
@@ -3038,7 +3012,11 @@
     .m-inline > .m-input { flex: 1; min-width: 0; }
     .m-inline-btn { flex-shrink: 0; min-height: 46px; padding: 0 16px; border: none; border-radius: var(--radius-md); background: var(--accent-dim); color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .m-help { font-size: 12.5px; color: var(--text-2); margin-top: 6px; }
-    .m-hora { margin-top: 6px; }
+    /* Ahora + fecha + hora en una fila solo si caben; en móvil la hora baja a su línea (la fecha se cortaba a 390px). */
+    @media (max-width: 479px) { .m-date-row { flex-wrap: wrap; } .m-date-row > .m-input.m-hora { flex: 1 1 100%; } }
+    .m-row:has(> [hidden]) { grid-template-columns: 1fr; }
+    .nowrap { white-space: nowrap; }
+    @media (max-width: 767px) { .g-count { flex-basis: 100%; margin-left: 0; order: 3; } }
     .m-date-row > .m-input { flex: 1; min-width: 0; }
     .m-legs-ro { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; }
     .m-leg-ro { font-size: 13px; color: var(--text-2); line-height: 1.5; padding: 3px 0; }
@@ -3054,7 +3032,6 @@
     .kpi-value.kpi-name { font-size: 15px; margin-top: 4px; }
     .kpi-sub { font-size: 13px; margin-top: 4px; font-weight: 600; }
     .muestra-chica { font-size: 12px; color: var(--text-2); font-weight: 400; }
-    .dia-label { font-size: 12px; color: var(--text-2); }
     .dia-label.dia-best { color: var(--text); font-weight: 600; }
     .card-text { font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
     .trend-v { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
@@ -3072,15 +3049,25 @@
     @media (prefers-reduced-motion: reduce) {
       .section.active { animation: fade-only .15s linear; }
       .m-sheet { animation: fade-only .15s linear; }
-      .skeleton, .skeleton::after, .loader-bar-fill, .refresh-btn.spinning svg { animation: none !important; }
+      .skeleton, .loader-bar-fill, .refresh-btn.spinning svg { animation: none !important; }
+      .m-overlay { animation: none; }
       .toast { transition: opacity .15s linear; transform: translate(-50%, 0); }
       .m-switch, .m-switch::after { transition: none; }
       html { scroll-behavior: auto; }
     }
     @keyframes fade-only { from { opacity: 0 } to { opacity: 1 } }
+    /* El fondo del formulario aparece con un fundido corto; la hoja sigue entrando desde abajo. */
+    .m-overlay { animation: fade-only .15s linear; }
+    /* Tipografía (revisión typeset): campos a 16px (iOS no hace zoom), cortes equilibrados, prosa medible. */
+    .search-input, .momentum-controls select { font-size: 16px; }
+    .section-header, .card-title, .m-title, .empty-start h2 { text-wrap: balance; }
+    .explainer, .card-text, .pat-p, .kpi-note, .empty { text-wrap: pretty; }
+    .fine-print { font-size: 12px; color: var(--text-3); line-height: 1.5; }
+    .no-blur .m-overlay { animation: none; }
 
     /* ── Desktop layout (≥768px) ── */
     @media(min-width:768px) {
+      .explainer, .card-text, .pat-p, .empty-start p { max-width: 68ch; }
       body {
         padding-bottom: 0;
         padding-left: var(--sidebar-w);
@@ -3329,6 +3316,8 @@
         left: 0;
         width: var(--sidebar-w);
         background: var(--nav-bg-solid);
+        border-right: 1px solid var(--border);
+        box-sizing: border-box;
         z-index: 201;
         text-decoration: none;
       }
@@ -3399,7 +3388,7 @@
       }
     }
   </style>
-  <script src="assets/boot.js?v=20261215a"></script>
+  <script src="assets/boot.js?v=20261216a"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3437,11 +3426,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261215a"></script>
+  <script src="assets/app.js?v=20261216a"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261215a"></script>
-  <script src="assets/pico.js?v=20261215a"></script>
+  <script src="assets/edge.js?v=20261216a"></script>
+  <script src="assets/pico.js?v=20261216a"></script>
 </body>
 
 </html>

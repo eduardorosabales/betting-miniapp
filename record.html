@@ -56,15 +56,16 @@
         --card: #FFFFFF;
         --card2: #F2F3F6;
         --border: rgba(20, 28, 46, .08);
-        --accent: #5B63F0;
+        --accent: #4F57E6;
         --accent-solid: #4F57E6;
         --accent-dim: rgba(91, 99, 240, .10);
-        --win: #16A35F;
-        --win-bg: rgba(22, 163, 95, .10);
-        --loss: #E5484D;
-        --loss-bg: rgba(229, 72, 77, .09);
-        --pend: #C9820F;
-        --pend-bg: rgba(201, 130, 15, .11);
+        /* Mismos tonos AA que la app en claro (assets/app.js, applyTelegramTheme): 4,5:1 sobre blanco. */
+        --win: #0A683B;
+        --win-bg: rgba(13, 116, 66, .10);
+        --loss: #B42026;
+        --loss-bg: rgba(201, 38, 44, .09);
+        --pend: #8F5D00;
+        --pend-bg: rgba(143, 93, 0, .11);
         --text: #111318;
         --text-2: #5F6570;
         --text-3: #8A909B;
@@ -132,7 +133,7 @@
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     }
 
-    p.note { color: var(--text-2); font-size: 13px; line-height: 1.6; margin-top: 8px; }
+    p.note { color: var(--text-2); font-size: 13px; line-height: 1.6; margin-top: 8px; max-width: 68ch; text-wrap: pretty; }
 
     /* Héroe: ROI protagonista + métricas en fila con divisores. */
     .hero {
@@ -166,6 +167,7 @@
     }
 
     .sample-note b { color: var(--pend); }
+    .sample-note.canal-aviso { margin: 0 0 12px; }
 
     .green { color: var(--win); }
     .red { color: var(--loss); }
@@ -181,11 +183,11 @@
     .badge.warn { background: var(--pend-bg); color: var(--pend); }
 
     .clv-row {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 14px; background: var(--border);
-      border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden;
+      /* Baldosas sobre la tarjeta (como .card .kpi en la app), no un panel con borde dentro de otro. */
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;
     }
 
-    .clv-kpi { background: var(--card); padding: 14px 10px; text-align: center; min-width: 0; }
+    .clv-kpi { background: var(--card2); border-radius: var(--radius-md); padding: 14px 10px; text-align: center; min-width: 0; }
 
     .clv-kpi .l { font-size: 12px; color: var(--text-2); font-weight: 500; }
 
@@ -233,7 +235,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/record.js?v=20261215a"></script>
+  <script src="assets/record.js?v=20261216a"></script>
 </body>
 
 </html>

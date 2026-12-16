@@ -22,10 +22,12 @@
 
   const params = new URLSearchParams(location.search);
   let canalActual = params.has("c") && CANALES[params.get("c")] ? params.get("c") : "1";
+  // Un ?c= que no existe cae al canal 1: se avisa una vez en vez de cambiarlo en silencio.
+  let avisoCanal = params.has("c") && !CANALES[params.get("c")] ? `<p class="sample-note canal-aviso"><span>Ese canal no existe. Te mostramos el ${CANALES["1"].label}.</span></p>` : "";
 
   const app = document.getElementById("app");
   const esc = s => s == null ? "" : String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const fmtp = n => n == null ? "—" : `${n >= 0 ? "+" : ""}${Number(n).toFixed(1)}%`;
+  const fmtp = n => n == null ? "—" : `${n >= 0 ? "+" : "−"}${Math.abs(Number(n)).toFixed(1)}%`;
   const fmtpAbs = n => n == null ? "—" : `${Number(n).toFixed(1)}%`;
   const signCls = n => n == null ? "" : (n >= 0 ? "green" : "red");
 
@@ -96,6 +98,9 @@
     const racha = d.racha ? `${d.racha} ${d.tipo_racha === "win" ? (d.racha === 1 ? "ganada" : "ganadas") : (d.racha === 1 ? "perdida" : "perdidas")}` : "—";
     const wilson = d.wilson_low_pct != null ? ` · IC 95% del win rate: ${fmtpAbs(d.wilson_low_pct)} – ${fmtpAbs(d.wilson_high_pct)}` : "";
 
+    if (resueltas === 0) {
+      return `<div class="card"><h2>Aún sin resultados</h2><p class="note">Este canal aún no tiene apuestas resueltas. Vuelve en unos días.</p></div>${ctaBlock}`;
+    }
     return `
       <section class="hero">
         <div class="hero-eyebrow">Rendimiento (ROI)</div>
@@ -167,11 +172,15 @@
       clearTimeout(t);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const d = await resp.json();
-      app.innerHTML = renderHeader() + renderContent(d);
+      app.innerHTML = renderHeader() + avisoCanal + renderContent(d);
+      avisoCanal = "";
       document.querySelectorAll("[data-canal]").forEach(b => b.addEventListener("click", onCanalClick));
       if (d.mensual && d.mensual.length) makeChartMensual(d.mensual);
     } catch (e) {
-      const msg = e.name === "AbortError" ? "Tiempo de espera agotado." : e.message;
+      const msg = e.name === "AbortError"
+        ? "El servidor tardó demasiado. Revisa tu conexión y reintenta."
+        : /^HTTP/.test(e.message) ? "Este canal no está disponible ahora. Prueba de nuevo en unos minutos."
+        : "No hay conexión con el servidor. Revisa tu red y reintenta.";
       app.innerHTML = renderHeader() + `<div class="error-box">
         <p>No se pudo cargar el historial de este canal.</p>
         <small>${esc(msg)}</small><br>

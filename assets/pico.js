@@ -75,11 +75,11 @@
 
   function renderPico() {
     const p = DATA && DATA.pico_historico;
-    if (!p) return '<div class="empty">Sin datos de récord todavía (o el bot aún no está actualizado).</div>';
+    if (!p) return `<div class="section-header">Máximo <span>y retiro</span></div><div class="card"><div class="empty compact">Tu máximo aparecerá cuando tengas apuestas resueltas.</div></div>`;
     const v = VEREDICTO[p.veredicto] || VEREDICTO.seguir;
     const pk = p.pico, ac = p.actual, m = p.mes;
 
-    const cabecera = `<div class="section-header">Récord y <span>retiro</span></div>
+    const cabecera = `<div class="section-header">Máximo <span>y retiro</span></div>
       <div class="pc-verdict ${v.cls}"><div class="pc-vico">${v.icono}</div>
         <div><div class="pc-vt" style="color:${v.col}">${v.titulo}</div>
         <div class="pc-vs">${p.veredicto === "parar" ? "Hay una señal para proteger la ganancia." :

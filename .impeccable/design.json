@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T06:05:44.680866+00:00",
+  "title": "Design System: Betting Stats",
+  "extensions": {
+    "colorMeta": {
+      "indigo-accent": {
+        "role": "primary",
+        "displayName": "Índigo",
+        "canonical": "#7C83FF",
+        "light": "#4F57E6"
+      },
+      "indigo-solid": {
+        "role": "primary",
+        "displayName": "Índigo sólido",
+        "canonical": "#5B63F0",
+        "light": "#4F57E6"
+      },
+      "win-green": {
+        "role": "semantic",
+        "displayName": "Verde ganada",
+        "canonical": "#3DD68C",
+        "light": "#0A683B"
+      },
+      "loss-red": {
+        "role": "semantic",
+        "displayName": "Rojo perdida",
+        "canonical": "#FF6B6B",
+        "light": "#B42026"
+      },
+      "pending-amber": {
+        "role": "semantic",
+        "displayName": "Ámbar pendiente",
+        "canonical": "#F5B54A",
+        "light": "#8F5D00"
+      },
+      "graphite-page": {
+        "role": "neutral",
+        "displayName": "Grafito página",
+        "canonical": "#0B0C0E"
+      },
+      "graphite-card": {
+        "role": "neutral",
+        "displayName": "Grafito tarjeta",
+        "canonical": "#16181C"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#F3F4F6"
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "La cifra principal de la vista, una por pantalla."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Encabezado de sección."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Valores de KPI."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de tarjeta."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de KPI y metadatos."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Fragmentos de código dentro del texto de Patrones IA."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toast",
+        "value": "0 1px 2px rgba(0,0,0,0.25), 0 10px 30px -12px rgba(0,0,0,0.45)",
+        "purpose": "Avisos flotantes."
+      },
+      {
+        "name": "sheet",
+        "value": "0 -10px 40px rgba(0,0,0,0.4)",
+        "purpose": "Hoja modal inferior."
+      },
+      {
+        "name": "chip-active",
+        "value": "0 1px 2px rgba(0,0,0,0.18)",
+        "purpose": "Chip de rango activo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "Curva estándar de toda la app."
+      },
+      {
+        "name": "sheet-in",
+        "value": "0.32s",
+        "purpose": "Entrada de la hoja modal."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "768px"
+      },
+      {
+        "name": "wide",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de la pantalla.",
+      "html": "<button class=\"ds-btn\">Registrar apuesta</button>",
+      "css": ".ds-btn{background:#5B63F0;color:#fff;border:none;border-radius:999px;padding:0 20px;min-height:46px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:transform .15s,filter .2s}.ds-btn:hover{filter:brightness(1.06)}.ds-btn:focus-visible{outline:2px solid #7C83FF;outline-offset:2px}.ds-btn:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Chips de rango",
+      "kind": "chip",
+      "refersTo": "range-chip",
+      "description": "Selector de periodo.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-on\">30 días</button><button class=\"ds-chip\">Todo</button></div>",
+      "css": ".ds-chips{display:inline-flex;gap:2px;background:#121418;border-radius:999px;padding:3px}.ds-chip{min-height:44px;padding:0 14px;border:none;background:transparent;color:#A1A6B0;border-radius:999px;font:550 13px Inter,system-ui,sans-serif;cursor:pointer}.ds-chip:hover{color:#F3F4F6}.ds-chip:focus-visible{outline:2px solid #7C83FF}.ds-chip:active{transform:scale(.96)}.ds-on{background:#16181C;color:#F3F4F6;box-shadow:0 1px 2px rgba(0,0,0,.18)}"
+    },
+    {
+      "name": "Tarjeta con KPI",
+      "kind": "card",
+      "refersTo": "kpi-tile",
+      "description": "Tarjeta con baldosas de métricas.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-kpi\"><div class=\"ds-l\">Win rate</div><div class=\"ds-v\">54,2 %</div></div></div>",
+      "css": ".ds-card{background:#16181C;border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:18px;font-family:Inter,system-ui,sans-serif;font-feature-settings:'tnum'}.ds-kpi{background:#1F2227;border-radius:14px;padding:12px 14px}.ds-l{font-size:12.5px;font-weight:500;color:#A1A6B0;margin-bottom:6px}.ds-v{font-size:18px;font-weight:650;color:#F3F4F6;letter-spacing:-.02em}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo del formulario de apuesta.",
+      "html": "<input class=\"ds-in\" placeholder=\"Cuota\">",
+      "css": ".ds-in{width:100%;min-height:46px;background:#16181C;border:1px solid rgba(255,255,255,.07);border-radius:14px;color:#F3F4F6;font:16px Inter,system-ui,sans-serif;padding:10px 14px;outline:none;transition:border-color .2s,box-shadow .2s}.ds-in:hover{border-color:rgba(255,255,255,.14)}.ds-in:focus-visible,.ds-in:focus{border-color:rgba(124,131,255,.4);box-shadow:0 0 0 3px rgba(124,131,255,.14)}"
+    },
+    {
+      "name": "Insignias de resultado",
+      "kind": "chip",
+      "refersTo": "",
+      "description": "Ganada, perdida o pendiente.",
+      "html": "<span class=\"ds-b ds-w\">Ganada</span> <span class=\"ds-b ds-x\">Perdida</span> <span class=\"ds-b ds-p\">Pendiente</span>",
+      "css": ".ds-b{display:inline-block;padding:3px 10px;border-radius:999px;font:600 12px Inter,system-ui,sans-serif}.ds-w{color:#3DD68C;background:rgba(61,214,140,.12)}.ds-x{color:#FF6B6B;background:rgba(255,107,107,.12)}.ds-p{color:#F5B54A;background:rgba(245,181,74,.12)}.ds-b:hover,.ds-b:focus-visible,.ds-b:active{filter:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El extracto de cuenta",
+    "overview": "La app se lee como el extracto de una cuenta de inversión, no como una casa de apuestas. Superficies grafito,\nuna sola familia tipográfica con cifras tabulares y un único acento índigo. El color con significado (verde,\nrojo, ámbar) se reserva para lo que ganó, perdió o sigue pendiente; todo lo demás es tinta sobre grafito.\nLa cifra manda: cada pantalla abre con el número que responde «¿cómo voy?» y el resto lo explica.\n\nSe rechaza a propósito la estética de casa de apuestas: neones, degradados en el texto, brillos, cuotas\ngritonas y celebraciones. Tampoco es un panel de trading lleno de paneles: es una sola columna que se lee\nde arriba abajo en el móvil, dentro de Telegram.",
+    "keyCharacteristics": [
+      "Grafito por capas (página, tarjeta, baldosa), sin sombras de profundidad salvo hojas y avisos flotantes.",
+      "Inter con `tnum` en todo el documento: las columnas de cifras se alinean solas.",
+      "Un acento índigo para acciones y foco; los colores semánticos no decoran.",
+      "Hereda el modo claro u oscuro de Telegram sin cambiar el significado de ningún color."
+    ],
+    "rules": [
+      {
+        "name": "The Meaning Rule",
+        "body": "Verde, rojo y ámbar solo dicen ganada, perdida o pendiente. Una cifra neutra principal\n(el ROI del héroe en positivo, un total) va en tinta, no en verde ni en índigo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Meaning Rule",
+        "body": "En tema claro cambia el tono, nunca el significado: cada color semántico tiene su\nvariante clara que llega a 4,5:1 sobre blanco, y `--text-2` se corrige en código si el `hint_color` de Telegram no llega.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "`font-feature-settings: \"cv11\", \"tnum\"` va en `body`: toda cifra es tabular. Los negativos\nllevan el signo menos tipográfico (−), no el guion.",
+        "section": "typography"
+      },
+      {
+        "name": "The 16px Field Rule",
+        "body": "Todo campo editable usa 16px, o iOS hace zoom al enfocarlo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Card Rule",
+        "body": "Las tarjetas no llevan sombra. Si algo necesita separarse, sube un escalón de tono.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** abrir cada vista con la cifra que responde «¿cómo voy?» y explicar debajo.",
+      "**Do** usar `var(--…)` para todo color: los temas de Telegram reescriben las variables en tiempo de ejecución.",
+      "**Do** respetar `prefers-reduced-motion` y el modo `no-blur`: sin animaciones de desplazamiento ni de entrada.",
+      "**Do** escribir en español de México, en segunda persona y sin jerga técnica en los errores."
+    ],
+    "donts": [
+      "**Don't** teñir de verde, rojo, ámbar o índigo una cifra que no indica resultado ni acción.",
+      "**Don't** usar degradados en el texto, brillos, neones ni texturas: es lo que la app evita parecer.",
+      "**Don't** añadir una segunda familia tipográfica ni bajar de 11px.",
+      "**Don't** poner sombras a las tarjetas ni manejadores de eventos en línea (`onclick=`, INV-MINI-13).",
+      "**Don't** quitar ninguna métrica existente sin el visto bueno del dueño (INV-MINI-44)."
+    ]
+  }
+}
