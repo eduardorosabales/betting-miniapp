@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216f">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216g">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -60,8 +60,8 @@
       --win-bg: rgba(74, 222, 128, 0.14);
       --loss: #FF8E82;
       --loss-bg: rgba(255, 142, 130, 0.14);
-      --pend: #F5B54A;
-      --pend-bg: rgba(245, 181, 74, 0.14);
+      --pend: #F59A45;
+      --pend-bg: rgba(245, 154, 69, 0.14);
       --text: #F2F4EF;
       --text-2: #B4D6C2;
       --text-3: #9CC4AD;
@@ -3000,7 +3000,7 @@
     .bet-result.muted, .muted { color: var(--text-2); }
 
     /* Sub-navegación: degradado en el borde que aún tiene chips ocultos */
-    .sub-nav.fade-end { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
+    .sub-nav.fade-end { -webkit-mask-image: linear-gradient(to right, #000 72%, transparent); mask-image: linear-gradient(to right, #000 72%, transparent); }
     .sub-nav.fade-start { -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
     .sub-nav.fade-start.fade-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
 
@@ -3344,6 +3344,26 @@
     .cal-num { font-size: 13px; }
     .cal-net { font-size: 13px; }
     .bet-sub, .wl-tag { font-size: 13px; }
+    .liq-bet { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+    .liq-bet b { color: var(--text); }
+    .liq-ops { display: grid; gap: 8px; }
+    .liq-op { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 14px; background: var(--card2); color: var(--text); border: 0; text-align: left; cursor: pointer; }
+    .liq-op:disabled { opacity: .5; cursor: default; }
+    .liq-txt { display: flex; flex-direction: column; gap: 2px; }
+    .liq-txt b { font: 700 18px/1.1 var(--font-head); text-transform: uppercase; letter-spacing: .03em; }
+    .liq-txt small { font-size: 13px; color: var(--text-2); }
+    .liq-edit { margin-top: 14px; }
+    .status-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 10px; font-size: 13px; color: var(--text-2); }
+    .status-legend .bet-dot { width: 22px; height: 22px; min-width: 22px; font-size: 13px; margin-left: 6px; }
+    .status-legend .bet-dot:first-child { margin-left: 0; }
+    .wl-cobro { color: var(--text-2); }
+    .wl-log td .bet-dot, .wager-log td .bet-dot { width: 28px; height: 28px; min-width: 28px; font-size: 14px; }
+    .wlog-sub { font-size: 13px; }
+    .bt-badge, .wl-badge { font-size: 12.5px; }
+    .band-hint { font-weight: 500; font-size: 13px; color: var(--chalk-2); text-transform: none; letter-spacing: 0; }
+    .bt-field > span { font: 700 13px/1.2 var(--font-head); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+    .bt-reset { text-transform: uppercase; font-family: var(--font-head); font-weight: 700; letter-spacing: .04em; }
+    .cal-detail { scroll-margin-top: 72px; scroll-margin-bottom: 96px; }
     .sec-intro { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
     .kelly-scale { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); margin: 4px 0 8px; }
     .range-lbl { align-self: center; font-size: 13px; color: var(--text-2); margin-right: 4px; }
@@ -3769,7 +3789,7 @@
       .bottom-nav { padding-top: 16px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261216f"></script>
+  <script src="assets/boot.js?v=20261216g"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3807,11 +3827,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216f"></script>
+  <script src="assets/app.js?v=20261216g"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216f"></script>
-  <script src="assets/pico.js?v=20261216f"></script>
+  <script src="assets/edge.js?v=20261216g"></script>
+  <script src="assets/pico.js?v=20261216g"></script>
 </body>
 
 </html>

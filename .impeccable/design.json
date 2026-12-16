@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T18:09:59+00:00",
+  "generatedAt": "2026-12-16T23:44:31+00:00",
   "title": "Design System: Betting Stats",
   "seededFrom": "seed:9bf8b7a52c727f3d",
   "extensions": {
@@ -188,16 +188,16 @@
       "pend-dark": {
         "role": "tertiary",
         "displayName": "Pendiente (oscuro)",
-        "canonical": "#F5B54A",
+        "canonical": "#F59A45",
         "tonalRamp": [
-          "#190500",
-          "#3F1A00",
-          "#663406",
-          "#8C5320",
-          "#B07540",
-          "#D19967",
-          "#EFC197",
-          "#FFEACE"
+          "#372515",
+          "#673E19",
+          "#9C5617",
+          "#D76D0E",
+          "#F29440",
+          "#F0B57F",
+          "#F1D5BB",
+          "#F8F2ED"
         ]
       },
       "light-ground": {
@@ -392,7 +392,7 @@
       "refersTo": "bug-score",
       "description": "Rótulo del partido arriba de cada pantalla: nombre, récord en amarillo y canal, inclinado −10°.",
       "html": "<div class=\"ds-bug\"><span class=\"ds-bug-name\">Smart AI</span><span class=\"ds-bug-score\">412–318</span><span class=\"ds-bug-canal\">Canal 1</span></div>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-bug{display:inline-flex;height:38px;transform:skewX(-10deg);margin-left:5px;background:var(--pitch);}.ds-bug>*{display:flex;align-items:center;padding:0 12px;white-space:nowrap;}.ds-bug-name{background:var(--chalk);color:var(--pitch);font:800 19px/1 var(--font-head);text-transform:uppercase;letter-spacing:.02em;}.ds-bug-score{background:var(--hl);color:var(--on-hl);font:800 22px/1 var(--font-head);}.ds-bug-canal{background:var(--pitch-3);color:var(--chalk);font:700 14px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-bug{display:inline-flex;height:38px;transform:skewX(-10deg);margin-left:5px;background:var(--pitch);}.ds-bug>*{display:flex;align-items:center;padding:0 12px;white-space:nowrap;}.ds-bug-name{background:var(--chalk);color:var(--pitch);font:800 19px/1 var(--font-head);text-transform:uppercase;letter-spacing:.02em;}.ds-bug-score{background:var(--hl);color:var(--on-hl);font:800 22px/1 var(--font-head);}.ds-bug-canal{background:var(--pitch-3);color:var(--chalk);font:700 14px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;}"
     },
     {
       "name": "Botón principal",
@@ -400,7 +400,7 @@
       "refersTo": "button-primary",
       "description": "Acción principal de la pantalla: barra amarilla llena en mayúsculas.",
       "html": "<button class=\"ds-btn-primary\">Nueva apuesta</button>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-primary{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--hl);color:var(--on-hl);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-primary:hover{background:#F5D21A;}.ds-btn-primary:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-primary:active{background:#D9B700;}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-primary{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--hl);color:var(--on-hl);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-primary:hover{background:#F5D21A;}.ds-btn-primary:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-primary:active{background:#D9B700;}"
     },
     {
       "name": "Botón secundario",
@@ -408,7 +408,7 @@
       "refersTo": "button-secondary",
       "description": "Acción secundaria al lado de la principal (Compartir).",
       "html": "<button class=\"ds-btn-sec\">Compartir</button>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-sec{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-sec:hover{background:var(--pitch-3);}.ds-btn-sec:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-sec:active{background:var(--pitch);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-sec{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-sec:hover{background:var(--pitch-3);}.ds-btn-sec:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-sec:active{background:var(--pitch);}"
     },
     {
       "name": "Tarjeta con rótulo",
@@ -416,7 +416,7 @@
       "refersTo": "card",
       "description": "Cuerpo plano con el rótulo de transmisión a sangre como primer hijo.",
       "html": "<div class=\"ds-card\"><div class=\"ds-rotulo\"><span>Historial</span><span class=\"ds-meta\">730</span></div><p>412 ganadas · 318 perdidas · 14 pendientes</p></div>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-card{background:var(--pitch-2);padding:14px 16px 16px;font-size:15px;line-height:1.5;}.ds-rotulo{display:flex;justify-content:space-between;align-items:center;min-height:42px;margin:-14px -16px 14px;padding:10px 16px;background:var(--band);color:var(--chalk);font:800 17px/1.1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;}.ds-meta{color:var(--chalk-2);font-weight:700;font-size:16px;}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-card{background:var(--pitch-2);padding:14px 16px 16px;font-size:15px;line-height:1.5;}.ds-rotulo{display:flex;justify-content:space-between;align-items:center;min-height:42px;margin:-14px -16px 14px;padding:10px 16px;background:var(--band);color:var(--chalk);font:800 17px/1.1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;}.ds-meta{color:var(--chalk-2);font-weight:700;font-size:16px;}"
     },
     {
       "name": "Rótulo de sección",
@@ -424,7 +424,7 @@
       "refersTo": "section-slate",
       "description": "Título de sección suelto: pizarra de tiza inclinada.",
       "html": "<h2 class=\"ds-slate\">Rendimiento <span>(30 días)</span></h2>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-slate{display:table;margin:0 0 12px 5px;padding:7px 14px 6px;background:var(--chalk);color:var(--pitch);transform:skewX(-10deg);font:800 18px/1.1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;}.ds-slate span{color:var(--pitch-3);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-slate{display:table;margin:0 0 12px 5px;padding:7px 14px 6px;background:var(--chalk);color:var(--pitch);transform:skewX(-10deg);font:800 18px/1.1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;}.ds-slate span{color:var(--pitch-3);}"
     },
     {
       "name": "Franja de cifras",
@@ -432,7 +432,7 @@
       "refersTo": "number-cell",
       "description": "Celdas sobre el fondo con costuras de 2px (héroe, tablero, capital, CLV).",
       "html": "<div class=\"ds-strip\"><div class=\"ds-cell\"><b>+6.4%</b><span>ROI</span></div><div class=\"ds-cell\"><b>56%</b><span>% acierto</span></div><div class=\"ds-cell\"><b>412–318</b><span>Récord · 9 nulas</span></div></div>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--pitch);}.ds-cell{background:var(--pitch-2);padding:12px 16px 14px;min-width:0;}.ds-cell b{display:block;font:800 30px/1 var(--font-head);}.ds-cell span{display:block;margin-top:5px;font-size:13px;color:var(--chalk-2);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--pitch);}.ds-cell{background:var(--pitch-2);padding:12px 16px 14px;min-width:0;}.ds-cell b{display:block;font:800 30px/1 var(--font-head);}.ds-cell span{display:block;margin-top:5px;font-size:13px;color:var(--chalk-2);}"
     },
     {
       "name": "Chips de rango",
@@ -440,7 +440,7 @@
       "refersTo": "chip",
       "description": "Selector cuadrado; el elegido en amarillo.",
       "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">7D</button><button class=\"ds-chip ds-on\">30D</button><button class=\"ds-chip\">Todo</button></div>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-chips{display:flex;gap:2px;}.ds-chip{min-height:44px;padding:0 14px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk-2);font:700 15px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-chip:hover{color:var(--chalk);}.ds-chip:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-chip.ds-on,.ds-chip:active{background:var(--hl);color:var(--on-hl);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-chips{display:flex;gap:2px;}.ds-chip{min-height:44px;padding:0 14px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk-2);font:700 15px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-chip:hover{color:var(--chalk);}.ds-chip:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-chip.ds-on,.ds-chip:active{background:var(--hl);color:var(--on-hl);}"
     },
     {
       "name": "Marca de estado",
@@ -448,7 +448,7 @@
       "refersTo": "status-tab",
       "description": "Pestaña cuadrada con letra G/P/J/N en el color del resultado.",
       "html": "<span class=\"ds-dot ds-w\" role=\"img\" aria-label=\"Ganada\">G</span><span class=\"ds-dot ds-l\" role=\"img\" aria-label=\"Perdida\">P</span><span class=\"ds-dot ds-p\" role=\"img\" aria-label=\"Pendiente\">J</span><span class=\"ds-dot ds-v\" role=\"img\" aria-label=\"Nula\">N</span>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-dot{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin-right:6px;font:800 18px/1 var(--font-head);color:#111111;}.ds-w{background:var(--win);}.ds-l{background:var(--loss);}.ds-p{background:var(--pend);}.ds-v{background:var(--pitch-3);color:var(--chalk-2);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-dot{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin-right:6px;font:800 18px/1 var(--font-head);color:#111111;}.ds-w{background:var(--win);}.ds-l{background:var(--loss);}.ds-p{background:var(--pend);}.ds-v{background:var(--pitch-3);color:var(--chalk-2);}"
     },
     {
       "name": "Campo",
@@ -456,7 +456,7 @@
       "refersTo": "input",
       "description": "Fondo hundido con línea base; el foco la pinta de amarillo.",
       "html": "<label class=\"ds-lbl\">Monto<input class=\"ds-input\" value=\"250\"></label>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-lbl{display:block;font:700 13px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;color:var(--chalk-2);}.ds-input{display:block;width:100%;margin-top:6px;padding:10px 12px;border:0;border-bottom:2px solid #9CC4AD;border-radius:0;background:var(--pitch-3);color:var(--chalk);font:400 16px/1.3 var(--font-body);}.ds-input:hover{border-bottom-color:var(--chalk-2);}.ds-input:focus,.ds-input:focus-visible{outline:none;border-bottom-color:var(--hl);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-lbl{display:block;font:700 13px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;color:var(--chalk-2);}.ds-input{display:block;width:100%;margin-top:6px;padding:10px 12px;border:0;border-bottom:2px solid #9CC4AD;border-radius:0;background:var(--pitch-3);color:var(--chalk);font:400 16px/1.3 var(--font-body);}.ds-input:hover{border-bottom-color:var(--chalk-2);}.ds-input:focus,.ds-input:focus-visible{outline:none;border-bottom-color:var(--hl);}"
     },
     {
       "name": "Barra de navegación",
@@ -464,7 +464,7 @@
       "refersTo": "nav-bar",
       "description": "Barra inferior verde; la pestaña activa en amarillo con filete superior.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-active\" href=\"#\">Resumen</a><a class=\"ds-nav-item\" href=\"#\">Historial</a><a class=\"ds-nav-item\" href=\"#\">Análisis</a></nav>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F5B54A;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-nav{display:flex;height:64px;background:#071C14;}.ds-nav-item{flex:1;display:flex;align-items:center;justify-content:center;border-top:3px solid transparent;color:var(--chalk-2);text-decoration:none;font:700 13px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;}.ds-nav-item:hover{color:var(--chalk);}.ds-nav-item:focus-visible{outline:3px solid var(--hl);outline-offset:-3px;}.ds-nav-item.ds-active,.ds-nav-item:active{color:var(--hl);border-top-color:var(--hl);background:var(--pitch);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-nav{display:flex;height:64px;background:#071C14;}.ds-nav-item{flex:1;display:flex;align-items:center;justify-content:center;border-top:3px solid transparent;color:var(--chalk-2);text-decoration:none;font:700 13px/1 var(--font-head);text-transform:uppercase;letter-spacing:.05em;}.ds-nav-item:hover{color:var(--chalk);}.ds-nav-item:focus-visible{outline:3px solid var(--hl);outline-offset:-3px;}.ds-nav-item.ds-active,.ds-nav-item:active{color:var(--hl);border-top-color:var(--hl);background:var(--pitch);}"
     }
   ],
   "narrative": {
@@ -486,7 +486,7 @@
       },
       {
         "name": "The Result Colors Only Rule",
-        "body": "Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo grande se escribe en tiza, no en verde.",
+        "body": "Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo protagonista (héroe, neto del mes, neto total, KPI «Neto») se escribe en tiza y solo el negativo va en rojo (`netColor()`); verde y rojo quedan para variaciones pequeñas con signo, filas y resultados. Una cifra se muestra con la misma precisión en todas las pantallas (hasta 2 decimales; las celdas del calendario abrevian).",
         "section": "colors"
       },
       {

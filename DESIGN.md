@@ -15,7 +15,7 @@ colors:
   on-yellow: "#111111"
   win-dark: "#4ADE80"
   loss-dark: "#FF8E82"
-  pend-dark: "#F5B54A"
+  pend-dark: "#F59A45"
   light-ground: "#E2E8DE"
   light-card: "#F2F4EF"
   light-card-2: "#E6ECE2"
@@ -195,7 +195,7 @@ Una paleta de transmisión: verde de cancha profundo, tiza, un amarillo que señ
 - **Amarillo de transmisión** (#E8C400, texto #111111 encima): récord del marcador, botón principal («Nueva apuesta», «Guardar», CTA del récord), chip o selector elegido, pestaña activa de la barra inferior y su filete, subrayado de la pestaña activa en oscuro, foco en oscuro, filete superior del aviso, barra de carga, celda elegida del calendario, botón «Ahora», selección de texto. Hover del botón principal: #F5D21A.
 
 ### Tertiary (resultado)
-- **Ganada** (#4ADE80 oscuro / #11703A claro), **Perdida** (#FF8E82 oscuro / #B42026 claro), **Pendiente** (#F5B54A oscuro / #8A5A00 claro). Se usan como texto de cifra con signo, como relleno de la pestaña de estado, de la pastilla de cambio a 7 días, de la racha, de los rótulos de Patrones IA y del aviso de datos viejos. Sobre su relleno el texto es #111111 en oscuro y #FFFFFF en claro (`--on-sem`). Fondos tenues al 9–14 % para celdas de calendario (en claro, #DCEADF ganado y #F2E0DE perdido).
+- **Ganada** (#4ADE80 oscuro / #11703A claro), **Perdida** (#FF8E82 oscuro / #B42026 claro), **Pendiente** (#F59A45 oscuro, un naranja que no se confunde con el amarillo de selección / #8A5A00 claro). Se usan como texto de cifra con signo, como relleno de la pestaña de estado, de la pastilla de cambio a 7 días, de la racha, de los rótulos de Patrones IA y del aviso de datos viejos. Sobre su relleno el texto es #111111 en oscuro y #FFFFFF en claro (`--on-sem`). Fondos tenues al 9–14 % para celdas de calendario (en claro, #DCEADF ganado y #F2E0DE perdido).
 
 ### Neutral
 - **Tiza** (#F2F4EF): texto en oscuro; texto de la carcasa en ambos temas; superficie de tarjeta en claro; fondo del rótulo de sección en oscuro y del tramo «nombre» del marcador.

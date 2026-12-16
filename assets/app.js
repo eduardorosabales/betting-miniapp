@@ -1147,11 +1147,11 @@
       const netoMax = md != null ? md.neto_max : null;
       const pico = netoMax !== null && ap.length ? `<span class="mb-sub">Pico del neto acumulado <b class="${signColor(netoMax)}">${fmts(netoMax)}</b></span>` : "";
       const lead = `<div class="mb-lead"><span class="mb-l">Neto del mes</span><span class="mb-v ${netColor(netoMes)}">${fmts(netoMes)}</span>${pico}</div>`;
-      const dias = (extra) => `<div class="mb-c"${extra}><span class="mb-cv"><span class="green">${dG}</span>/<span class="red">${dP}</span></span><span class="mb-cl">Días +/−</span></div>`;
+      const dias = (extra) => `<div class="mb-c"${extra}><span class="mb-cv"><span class="green">${dG}</span>/<span class="red">${dP}</span></span><span class="mb-cl">Días arriba / abajo</span></div>`;
       if (!ap.length) return `<div class="mes-board">${lead}${dias(' style="grid-column:1/-1"')}</div>`;
       const roi = apo > 0 ? (gan - apo) / apo * 100 : 0, wr = (w + l) > 0 ? `${(w / (w + l) * 100).toFixed(1)}%` : "—";
       return `<div class="mes-board">${lead}
-      <div class="mb-c"><span class="mb-cv"><span class="green">${w}</span>–<span class="red">${l}</span></span><span class="mb-cl">Ganadas–perdidas</span></div>
+      <div class="mb-c"><span class="mb-cv"><span class="green">${w}</span>–<span class="red">${l}</span></span><span class="mb-cl">Récord</span></div>
       <div class="mb-c"><span class="mb-cv yellow">${p}</span><span class="mb-cl">Pendientes${v ? ` · ${_pl(v, "nula", "nulas")}` : ""}</span></div>
       ${dias("")}
       <div class="mb-c"><span class="mb-cv ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</span><span class="mb-cl">ROI del mes</span></div>
@@ -1210,13 +1210,14 @@
         const fecha = `${mesCalActual}-${String(d).padStart(2, "0")}`;
         const info = mapa[fecha];
         if (info && !diasResueltos.has(fecha)) {
-          celdas += `<button class="cal-cell cal-neutral" data-cal-day="${fecha}"><span class="cal-num">${d}</span><span class="cal-net cal-jugando">J</span></button>`;
+          celdas += `<button class="cal-cell cal-neutral" data-cal-day="${fecha}" aria-pressed="false" aria-label="${_diaLargo(fecha)}: apuestas en juego"><span class="cal-num" aria-hidden="true">${d}</span><span class="cal-net cal-jugando" aria-hidden="true">J</span></button>`;
           continue;
         }
         const nt = info ? info.neto : null;
         const cls = nt == null || nt === 0 ? "cal-neutral" : nt > 0 ? "cal-win" : "cal-loss";
         const monto = nt == null ? "" : `<span class="cal-net">${fmtsCompact(nt)}</span>`;
-        celdas += `<button class="cal-cell ${cls}" data-cal-day="${fecha}"><span class="cal-num">${d}</span>${monto}</button>`;
+        const aria = info ? `${_diaLargo(fecha)}: ${fmts(nt)}, ${_pl(info.wins, "ganada", "ganadas")} y ${_pl(info.losses, "perdida", "perdidas")}` : `${_diaLargo(fecha)}: sin apuestas`;
+        celdas += `<button class="cal-cell ${cls}" data-cal-day="${fecha}" aria-pressed="false" aria-label="${esc(aria)}"><span class="cal-num" aria-hidden="true">${d}</span>${monto.replace('class="cal-net"', 'class="cal-net" aria-hidden="true"')}</button>`;
       }
       return `${_tableroMes(mesCalActual, netoMes, diasGanados, diasPerdidos)}
     <div class="cal-grid">${celdas}</div>
@@ -1234,9 +1235,13 @@
       const ni = mesesDisponibles.indexOf(mesCalActual);
       document.querySelectorAll("[data-mescal-dir]").forEach(btn => { const d = parseInt(btn.dataset.mescalDir, 10), dis = (d === -1 && ni <= 0) || (d === 1 && ni >= mesesDisponibles.length - 1); btn.disabled = dis; btn.style.opacity = dis ? "0.3" : ""; btn.style.cursor = dis ? "default" : ""; });
     }
+    function _diaLargo(fecha) {
+      const [y, m, d] = fecha.split("-").map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+    }
     function calSelectDay(fecha, desplazar) {
       calDiaSel = fecha;
-      document.querySelectorAll(".cal-cell[data-cal-day]").forEach(c => c.classList.toggle("cal-sel", c.dataset.calDay === fecha));
+      document.querySelectorAll(".cal-cell[data-cal-day]").forEach(c => { const on = c.dataset.calDay === fecha; c.classList.toggle("cal-sel", on); c.setAttribute("aria-pressed", String(on)); });
       const det = document.getElementById("calDetail");
       if (!det) return;
       const info = _calMap()[fecha];
@@ -1247,7 +1252,7 @@
       const pctDia = (info && info.apostado > 0) ? ` · ${info.neto >= 0 ? "+" : "−"}${Math.abs(info.neto / info.apostado * 100).toFixed(0)}%` : "";
       const head = `<div class="cal-detail-head">${titulo}${info ? ` · <span class="${signColor(info.neto)}">${fmts(info.neto)}</span>${pctDia} · <span class="green">${info.wins}G</span> <span class="red">${info.losses}P</span>` : ""}</div>`;
       det.innerHTML = head + (ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap].reverse().map(renderGCard).join(""));
-      if (desplazar) det.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (desplazar) det.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
 
     /* ── Tab: Deportes ── */
@@ -2009,7 +2014,7 @@
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title" role="heading" aria-level="3">Filtros <span style="font-weight:500;color:var(--text-2);font-size:13px">(sin marcar, entra todo)</span></div>
+      <div class="card-title" role="heading" aria-level="3">Filtros <span class="band-hint">(sin marcar, entra todo)</span></div>
       ${deportes.length ? `<div class="bt-flbl">Deporte</div><div class="bt-chips">${depChips}</div>` : ""}
       ${tipos.length ? `<div class="bt-flbl">Tipo de apuesta</div><div class="bt-chips">${tipoChips}</div>` : ""}
       <div class="bt-flbl">Día de la semana</div><div class="bt-chips">${diaChips}</div>
@@ -2564,6 +2569,7 @@
       });
       return `${filtroBanner}<div class="card wlog-card">
       <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length} apuesta${ordenado.length !== 1 ? "s" : ""}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
+      <p class="status-legend"><span class="bet-dot win" aria-hidden="true">G</span>ganada <span class="bet-dot loss" aria-hidden="true">P</span>perdida <span class="bet-dot pend" aria-hidden="true">J</span>en juego <span class="bet-dot void" aria-hidden="true">N</span>nula</p>
       <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
@@ -2588,7 +2594,7 @@
       const cls = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
       const estado = { win: "Ganada", loss: "Perdida", void: "Nula" }[a.status] || "Pendiente";
       const pend = !["win", "loss", "void"].includes(a.status);
-      const ret = pend ? `<span class="yellow">Pendiente</span>`
+      const ret = pend ? `<span class="wl-cobro">${a.potencial ? fmt(a.potencial) : "—"}</span>`
         : a.status === "void" ? `<span class="muted">Nula</span>`
         : `<span class="${signColor(netoDe(a))}">${fmts(netoDe(a))}</span>`;
       const aGanar = a.potencial ? fmt(a.potencial) : "—";
@@ -2615,7 +2621,7 @@
         <div class="wl-right">
           <div class="wl-ret">${ret}</div>
           <div class="wl-stake">${fmt(a.monto)} @ ${cuota}</div>
-          ${pend && a.potencial ? `<div class="wl-stake">cobra ${aGanar}</div>` : ""}
+          ${pend && a.potencial ? `<div class="wl-stake">cobro posible</div>` : ""}
         </div>
       </div>`;
       const tr = `<tr>
@@ -2624,7 +2630,7 @@
         <td class="wl-partido"><div class="wl-ellipsis">${partido}</div><div class="wlog-sub wl-ellipsis">${esc(a.liga || a.deporte || "—")}</div></td>
         <td class="wl-mercado"><div class="wl-ellipsis">${mercado}</div>${pos && esc(pos) !== mercado ? `<div class="wlog-sub">${esc(pos)}</div>` : ""}</td>
         <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num muted">${aGanar}</td>
-        <td><span class="wl-badge ${cls}">${estado}</span></td>
+        <td><span class="bet-dot ${cls}" title="${estado}" role="img" aria-label="${estado}">${_STATUS_LETRA[a.status] || "J"}</span></td>
         <td class="num wl-ret">${pend || a.status === "void" ? `<span class="muted">—</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
         <td class="wl-acc">${btnEdit}${btnDel}</td>
       </tr>`;
@@ -2746,7 +2752,7 @@
       if (a.row_id == null) return "";
       const lbl = esc((a.equipo2 || "").startsWith("PARLAY") ? _parlayLbl(a) : partidoDe(a));
       return a.status === "pending"
-        ? `<button class="bet-act" data-action="edit-bet" data-rowid="${a.row_id}" aria-label="Liquidar ${lbl}">Liquidar</button>`
+        ? `<button class="bet-act" data-action="liquidar" data-rowid="${a.row_id}" aria-label="Liquidar ${lbl}">Liquidar</button>`
         : `<button class="btn-edit bet-act-ico" data-action="edit-bet" data-rowid="${a.row_id}" aria-label="Editar ${lbl}" title="Editar">${ico("edit")}</button>`;
     }
 
@@ -2959,6 +2965,8 @@
         if (act === "recargar") { recargar(); return; }
         if (act === "new-bet") { openModal(null); return; }
         if (act === "edit-bet") { openModal(parseInt(actEl.dataset.rowid, 10)); return; }
+        if (act === "liquidar") { openLiquidar(parseInt(actEl.dataset.rowid, 10)); return; }
+        if (act === "liquidar-res") { liquidarComo(parseInt(actEl.dataset.rowid, 10), actEl.dataset.res); return; }
         if (act === "delete-bet") { confirmDel(parseInt(actEl.dataset.rowid, 10), actEl.dataset.label); return; }
         if (act === "close-modal") { requestCloseModal(); return; }
         if (act === "open-unidad") { openUnidadModal(); return; }
@@ -3298,8 +3306,8 @@
         <div class="g-main">
           <div class="bet-dot ${stCls}" title="${stLbl}" role="img" aria-label="${stLbl}">${_STATUS_LETRA[a.status] || "J"}</div>
           <div style="min-width:0">
-            <div class="g-teams">${esc(partidoDe(a))}</div>
-            <div class="g-meta">${esc(a.deporte || "")}${a.deporte ? " · " : ""}${esc(a.tipo || "")} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${a.fecha_partido ? ` · <span class="nowrap">${esc(_fechaLarga(a.fecha_partido))}</span>` : ""}${clvStr}${evStr}</div>
+            <div class="g-teams">${esc((a.equipo2 || "").startsWith("PARLAY") ? _parlayLbl(a) : partidoDe(a))}</div>
+            <div class="g-meta">${(a.equipo2 || "").startsWith("PARLAY") ? `${esc(new Set((a.legs || []).map(p => p.deporte).filter(Boolean)).size > 1 ? "Multideporte" : (a.deporte || ""))} · Acumulador` : `${esc(a.deporte || "")}${a.deporte ? " · " : ""}${esc(formatTipoApuesta(a))}`} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${a.fecha_partido ? ` · <span class="nowrap">${esc(_fechaLarga(a.fecha_partido))}</span>` : ""}${clvStr}${evStr}</div>
             ${suspensionHtml(a)}
           </div>
         </div>
@@ -3561,6 +3569,60 @@
         <button class="m-submit" id="uSaveBtn" data-action="save-unidad">Guardar</button>
       </div>
     </div>`);
+    }
+    // INV-MINI-55: liquidar en un toque. PUT parcial ({status_final, cuota, monto}); el bot
+    // calcula la ganancia con la cuota y el monto guardados (FIX-GANANCIA / INV-DB-17).
+    function openLiquidar(rowId) {
+      const a = _findApuestaByRowId(rowId);
+      if (!a) { openModal(rowId); return; }
+      _rememberEditOrigin();
+      const esParlay = (a.equipo2 || "").startsWith("PARLAY");
+      const nombre = esc(esParlay ? _parlayLbl(a) : partidoDe(a));
+      const cobro = (parseFloat(a.cuota) > 0 && parseFloat(a.monto) > 0) ? fmt(parseFloat(a.cuota) * parseFloat(a.monto)) : "—";
+      const op = (res, letra, txt, sub) => `<button class="liq-op liq-${res}" data-action="liquidar-res" data-rowid="${rowId}" data-res="${res}"><span class="bet-dot ${res === "void" ? "void" : res}" aria-hidden="true">${letra}</span><span class="liq-txt"><b>${txt}</b><small>${sub}</small></span></button>`;
+      _openSheet(`
+    <div class="m-sheet" id="mSheet">
+      <div class="m-handle" aria-hidden="true"></div>
+      <div class="m-head"><div class="m-title"><span id="mTitle">Liquidar</span>
+        <button class="m-close" data-action="close-modal" aria-label="Cerrar">${ico("x")}</button></div></div>
+      <div class="m-body">
+        <p class="liq-bet"><b>${nombre}</b><br>${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}</p>
+        <div class="liq-ops" role="group" aria-label="Resultado">
+          ${op("win", "G", "Ganada", `cobro ${cobro}`)}
+          ${op("loss", "P", "Perdida", `${fmt(-Math.abs(parseFloat(a.monto) || 0))}`)}
+          ${op("void", "N", "Nula", "se devuelve lo apostado")}
+        </div>
+        <button class="link-btn liq-edit" data-action="edit-bet" data-rowid="${rowId}">Editar todos los datos</button>
+      </div>
+      <div class="m-foot"><div class="m-err" id="mErr" role="alert"></div></div>
+    </div>`);
+    }
+    let _liquidando = false;
+    async function liquidarComo(rowId, res) {
+      if (!_isAuthed()) { showErr("Inicia sesión para usar esta función."); return; }
+      if (_liquidando || !["win", "loss", "void"].includes(res)) return;
+      const a = _findApuestaByRowId(rowId);
+      if (!a) return;
+      if (res === "win" && !(parseFloat(a.cuota) > 0 && parseFloat(a.monto) > 0)) {
+        showErr("A esta apuesta le falta la cuota o las unidades: complétalas en «Editar todos los datos».");
+        return;
+      }
+      _liquidando = true;
+      document.querySelectorAll(".liq-op").forEach(b => { b.disabled = true; });
+      try {
+        const payload = { status_final: res.charAt(0).toUpperCase() + res.slice(1), cuota: String(a.cuota || ""), monto: String(a.monto || "") };
+        const resp = await fetchConTimeout(`${API_URL}/api/bets/${rowId}`, { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
+        const j = await safeJson(resp);
+        if (!j.ok) throw new Error(j.error || `Error ${resp.status}`);
+        haptic("success");
+        closeModal();
+        _toast({ win: "Marcada como ganada", loss: "Marcada como perdida", void: "Marcada como nula" }[res]);
+        await recargar();
+      } catch (err) {
+        haptic("error");
+        document.querySelectorAll(".liq-op").forEach(b => { b.disabled = false; });
+        showErr(err.name === "AbortError" ? "El servidor tardó demasiado. Mira en el historial si se guardó antes de volver a intentarlo." : _errTexto(err));
+      } finally { _liquidando = false; }
     }
     function _unidadPreview(valorNuevo, reescalar, neto) {
       const u = unidad(), v = parseFloat(String(valorNuevo).replace(",", "."));
