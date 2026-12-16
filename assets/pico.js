@@ -94,7 +94,7 @@
         <div class="pc-big green" title="${esc(fmtEq(pk.neto, true))}">${fmts(pk.neto)}</div>${eqLine(pk.neto, true)}
         <p class="pc-story">El canal llegó a <b>${fmts(pk.neto)}</b> de ganancia neta el <b>${fechaCorta(pk.fecha)}</b>,
           usando solo <b>${fmt(cap)}</b> de capital, en <b>${pk.dias} días</b>
-          (${pk.apuestas} apuestas${pk.retorno_capital ? ` · <b>${pk.retorno_capital.toFixed(2)}×</b> el capital` : ""}).</p>
+          (${_pl(pk.apuestas, "apuesta", "apuestas")}${pk.retorno_capital ? ` · <b>${pk.retorno_capital.toFixed(2)}×</b> el capital` : ""}).</p>
         <div class="pc-kpis">
           <div class="pc-kpi"><div class="l">Capital necesario</div><div class="v">${fmt(cap)}</div><div class="s">${esc(fmtEq(cap))} · exposición máx. ${fmt(pk.exposicion_max)}</div></div>
           <div class="pc-kpi"><div class="l">Tiempo</div><div class="v">${pk.dias} d</div><div class="s">${pk.dias_activos} con apuestas</div></div>

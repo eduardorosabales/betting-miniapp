@@ -471,6 +471,8 @@
     // Línea pequeña bajo un hero/KPI con el equivalente en dinero.
     const eqLine = (n, signo) => n == null ? "" : `<div class="eq-line">${esc(fmtEq(n, signo))}</div>`;
     const signColor = n => Number(n) >= 0 ? "green" : "red";
+    // «1 apuesta» / «3 apuestas». La usan también edge.js y pico.js.
+    const _pl = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`;
     function mesLabel(m) { if (!m) return "—"; const [y, mo] = m.split("-"); return ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][parseInt(mo, 10) - 1] + " " + y }
 
     /* ── Fetch ── */
@@ -738,8 +740,8 @@
       <div class="card-head"><div class="card-title">Momentum</div>${r.racha >= 2 ? `<span class="card-meta">racha actual ${r.racha}${r.tipo_racha === "win" ? "W" : "L"}</span>` : ""}</div>
       <div class="momentum-controls">
         <span>Después de exactamente</span>
-        <select data-momentum-n>${opcionesN}</select>
-        <select data-momentum-tipo>
+        <select data-momentum-n aria-label="Número de resultados seguidos">${opcionesN}</select>
+        <select data-momentum-tipo aria-label="Tipo de resultado">
           <option value="win" ${momentumTipo === "win" ? "selected" : ""}>victorias</option>
           <option value="loss" ${momentumTipo === "loss" ? "selected" : ""}>derrotas</option>
         </select>
@@ -1034,8 +1036,10 @@
     function _hoyMx() { return _mxDia ? _mxDia.format(new Date()) : new Date().toISOString().slice(0, 10); }
     function _sumaDias(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
     const _diaDe = a => String(a.fecha_partido || a.fecha || "").slice(0, 10);
+    // Formato único de fecha en la app: «4 dic» (año solo si no es el actual).
     function _fechaLarga(iso) {
-      const [y, m, d] = iso.split("-").map(Number);
+      if (!/^\d{4}-\d{2}-\d{2}/.test(String(iso || ""))) return iso ? String(iso) : "";
+      const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
       const mes = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1];
       return `${d} ${mes}${y !== Number(_hoyMx().slice(0, 4)) ? " " + y : ""}`;
     }
@@ -1828,7 +1832,7 @@
       let fechaTxt = "—";
       if (_patronesData.timestamp > 0) {
         const fecha = new Date(_patronesData.timestamp * 1000);
-        fechaTxt = fecha.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" });
+        fechaTxt = fecha.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       }
 
       el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
@@ -2162,7 +2166,7 @@
           : `Con este subconjunto, <strong>seguir los análisis habría rendido más</strong> (${fmts(d.neto - r.neto)} de diferencia).`);
       return `
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">A favor vs en contra <span style="font-weight:500;color:var(--text-3);font-size:11px">(mismas ${r.n_apuestas} apuestas)</span></div>
+      <div class="card-title">A favor vs en contra <span style="font-weight:500;color:var(--text-3);font-size:11px">(mismas ${_pl(r.n_apuestas, "apuesta", "apuestas")})</span></div>
       <div class="bt-cmp" style="margin-bottom:0">
         <div class="bt-cmp-row"><span>Siguiendo los análisis</span><strong style="color:${col(d.neto)}">${fmts(d.neto)} · ${fmtp(d.roi)} ROI · WR ${fmtp(d.winrate * 100)}</strong></div>
         <div class="bt-cmp-row"><span>Apostando en contra</span><strong style="color:${col(r.neto)}">${fmts(r.neto)} · ${fmtp(r.roi)} ROI · WR ${fmtp(r.winrate * 100)}</strong></div>
@@ -2703,7 +2707,7 @@
       const cuota = a.cuota ? esc(String(a.cuota)) : "—";
       const idxTxt = idx ? `#${idx}` : "";
       const dia = diaSemanaLabel(a);
-      const fechaTag = wlSortCol !== "fecha" ? `<span class="wl-tag">${esc(fecha)} · ${dia}</span>` : "";
+      const fechaTag = wlSortCol !== "fecha" ? `<span class="wl-tag">${esc(_wlFechaCorta(fecha))} · ${dia}</span>` : "";
       const row = `<div class="wl-row">
         <div class="bet-dot ${cls}" title="${estado}" role="img" aria-label="${estado}">${ico(_STATUS_ICO[a.status] || "clock")}</div>
         <div class="wl-main">
@@ -2789,9 +2793,9 @@
     // INV-MINI-46: partido aplazado, suspendido, abandonado… con motivo y fecha nueva. Vacío en un partido normal.
     function _fechaSuspension(s) {
       if (!s) return "";
-      if (String(s).length <= 10) return String(s);
+      if (String(s).length <= 10) return _fechaLarga(String(s));
       const d = new Date(s);
-      return isNaN(d) ? "" : d.toLocaleString("es-MX", { timeZone: "America/Mexico_City", dateStyle: "short", timeStyle: "short" });
+      return isNaN(d) ? "" : d.toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     }
     function suspensionHtml(a) {
       const s = a.suspension || {};
@@ -2815,7 +2819,7 @@
       const [statusLabel, badgeKey] = _stMap[a.status] || ["Pendiente", "pend"];
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
       const teamsLabel = esParlay ? `Parlay · ${esc(a.equipo2 || "")}` : `${esc(partidoDe(a))}`;
-      const metaLabel = esParlay ? `${esc(a.deporte)} · Acumulador @ ${esc(a.cuota)} · ${(a.fecha_partido || a.fecha)?.slice(0, 10) || ""}` : `${esc(a.deporte)} · ${esc(formatTipoApuesta(a))} @ ${esc(a.cuota)} · ${(a.fecha_partido || a.fecha)?.slice(0, 10) || ""}`;
+      const metaLabel = esParlay ? `${esc(a.deporte)} · Acumulador @ ${esc(a.cuota)} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}` : `${esc(a.deporte)} · ${esc(formatTipoApuesta(a))} @ ${esc(a.cuota)} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}`;
       // INV-BIZ-16: patas estructuradas del parlay/combinada. Se muestra cada pick
       // con todos sus datos (antes solo se veía la pata #1 en las columnas planas).
       const legs = Array.isArray(a.legs) ? a.legs : [];
@@ -2824,7 +2828,7 @@
         const ctx = [p.deporte, p.liga].filter(Boolean).map(esc).join(" · ");
         const ctxHtml = ctx ? `<span style="opacity:.7">${ctx} · </span>` : "";
         const cuota = p.cuota ? ` @ ${esc(String(p.cuota))}` : "";
-        const cuando = [String(p.fecha_partido || "").slice(0, 10), p.hora_partido].filter(Boolean).map(esc).join(" ");
+        const cuando = [_fechaLarga(p.fecha_partido), p.hora_partido].filter(Boolean).map(esc).join(" ");
         const cuandoHtml = cuando ? `<span style="opacity:.6"> · ${cuando}</span>` : "";
         return `<div><b style="opacity:.8">#${i + 1}</b> ${ctxHtml}${teams}${esc(p.tipo_apuesta || "")}${cuota}${cuandoHtml}</div>`;
       }).join("")}</div>` : "";
@@ -2862,7 +2866,7 @@
       destroyChart("cumulative");
       let acum = 0;
       const data = ord.map(a => { acum += netoDe(a); return +acum.toFixed(2); });
-      charts.cumulative = new Chart(c, { type: "line", data: { labels: ord.map((_, i) => `#${i + 1}`), datasets: [{ label: "Ganancia acumulada", data, borderColor: cssVar("--accent"), backgroundColor: cFill("--accent"), borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmts(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 10, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.cumulative = new Chart(c, { type: "line", data: { labels: ord.map((_, i) => `#${i + 1}`), datasets: [{ label: "Ganancia acumulada", data, borderColor: cssVar("--accent"), backgroundColor: cFill("--accent"), borderWidth: 2, pointRadius: 0, fill: true, tension: data.length > 500 ? 0 : 0.25 }] }, options: { responsive: true, normalized: true, spanGaps: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmts(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 10, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartMonthlyPL() {
@@ -3854,12 +3858,7 @@
       const an = document.getElementById("uAn"); const uz = document.getElementById("uZone");
       an.style.display = "flex"; uz.style.opacity = "0.5";
       try {
-        const { b64, originalSize, compressedSize, dim, preset } = await compressImage(file);
-        const mbIn = (originalSize / 1024 / 1024).toFixed(2);
-        const mbOut = (compressedSize / 1024 / 1024).toFixed(2);
-        console.log(`[analyzeTicket] ${mbIn}MB → ${mbOut}MB · ${dim.w}x${dim.h} · q=${preset.quality}`);
-        // Feedback visible: en Telegram WebApp móvil no hay acceso a la consola.
-        // Mostramos los tamaños en la zona de upload para diagnóstico inmediato.
+        const { b64 } = await compressImage(file);
         const uTextEl = uz.querySelector(".u-text");
         if (uTextEl) uTextEl.textContent = "Leyendo el ticket…";
         _markSheetDirty();

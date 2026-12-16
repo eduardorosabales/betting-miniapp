@@ -70,7 +70,7 @@
       <h4>Salud de los datos</h4>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Resueltas</div><div class="v">${fmtPct1(s.pct_resueltas)}</div><div class="s">${s.resueltas}/${s.total}</div></div>
-        <div class="ed-kpi"><div class="l">Stake asumido</div><div class="v">${fmtPct1(s.pct_stake_asumido)}</div><div class="s">${s.n_stake_asumido} apuestas</div></div>
+        <div class="ed-kpi"><div class="l">Stake asumido</div><div class="v">${fmtPct1(s.pct_stake_asumido)}</div><div class="s">${_pl(s.n_stake_asumido, "apuesta", "apuestas")}</div></div>
         <div class="ed-kpi"><div class="l">Sin clasificar</div><div class="v">${fmtPct1(s.pct_sin_clasificar)}</div><div class="s">${s.n_sin_clasificar} en «Otro»</div></div>
         <div class="ed-kpi"><div class="l">Con cierre (CLV)</div><div class="v">${fmtPct1(s.pct_con_cierre)}</div><div class="s">${s.n_con_cierre}/${s.n_elegibles_cierre || 0} prepartido${s.n_en_vivo ? ` · ${s.n_en_vivo} en vivo (no aplica)` : ""}</div></div>
       </div>
@@ -355,7 +355,7 @@
       <div class="ev">${esc(filtroTxt)}</div>
       <div class="ev">Visible: n=${m.n ?? "—"}, yield ${m.yield_visible == null ? "—" : (m.yield_visible >= 0 ? "+" : "") + m.yield_visible.toFixed(3)}u ·
         Holdout: n=${m.n_holdout ?? "—"}, yield ${m.yield_holdout == null ? "—" : (m.yield_holdout >= 0 ? "+" : "") + m.yield_holdout.toFixed(3)}u
-        ${m.congelada_en ? ` · congelada ${esc(String(m.congelada_en).slice(0, 10))}` : ""}</div>
+        ${m.congelada_en ? ` · congelada ${esc(_fechaLarga(String(m.congelada_en)))}` : ""}</div>
       <div class="ed-cand-actions">
         <button class="ed-btn ghost small" data-ed-action="regla-toggle" data-ed-id="${r.id}" data-ed-activa="${r.activa ? "0" : "1"}">${r.activa ? "Desactivar" : "Activar"}</button>
         <button class="ed-btn danger small" data-ed-action="regla-borrar" data-ed-id="${r.id}">Borrar</button>

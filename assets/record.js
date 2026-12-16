@@ -113,7 +113,7 @@
       ${ctaBlock}
       <footer>
         Resultados liquidados por el bot; las correcciones manuales quedan registradas.<br>
-        Actualizado: ${d.actualizado ? new Date(d.actualizado).toLocaleString("es-MX") : "—"}
+        Actualizado: ${d.actualizado ? new Date(d.actualizado).toLocaleString("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
       </footer>`;
   }
 

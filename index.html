@@ -503,12 +503,6 @@
       transform: scale(0.97)
     }
 
-    .sub-chip.sub-more,
-    .sub-chip.sub-back {
-      color: var(--accent);
-      font-weight: 600
-    }
-
     .sub-chip svg {
       width: 16px;
       height: 16px
@@ -3021,6 +3015,12 @@
     .m-switch:checked { background: var(--accent-solid); border-color: transparent; }
     .m-switch:checked::after { transform: translateX(20px); background: #fff; }
     .m-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* Los campos quitan el outline por defecto: foco visible común para todos. */
+    input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+    /* Texto de acento sobre fondo tintado de acento: se acerca al color de texto para llegar a 4.5:1 en claro y oscuro. */
+    .m-now-btn, .m-inline-btn, .bt-search-btn { color: color-mix(in srgb, var(--accent) 78%, var(--text)); }
+    .wl-sortbar .range-chip { min-height: 44px; }
+    .momentum-controls select { min-height: 44px; }
     .m-parlay { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px; }
     .m-parlay-title { font-size: 13px; font-weight: 650; color: var(--text); margin-bottom: 10px; }
     .m-pick { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 8px; }
