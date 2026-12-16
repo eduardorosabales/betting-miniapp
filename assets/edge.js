@@ -130,7 +130,7 @@
 
   function _renderPrecio() {
     const p = DATA?.precio;
-    if (!p || !p.n_con_mejor) return `<div class="ed-card"><h4>Comparar casas</h4><p class="ed-note">Ninguna apuesta tiene todavía la «Cuota mejor vista». Apúntala al registrar o editar una apuesta y aquí verás cuánto dejas en la mesa por no comparar casas.</p></div>`;
+    if (!p || !p.n_con_mejor) return `<div class="ed-card ed-compact"><h4>Comparar casas</h4><p class="ed-note">Aún sin datos: apunta la «Cuota mejor vista» al registrar una apuesta.</p></div>`;
     const casas = (p.por_casa || []).slice(0, 8).map(c => `<tr>
       <td>${esc(c.casa)}</td><td class="n">${c.n}</td>
       <td class="n" style="color:${(c.roi ?? 0) >= 0 ? "var(--win)" : "var(--loss)"}">${c.roi == null ? "—" : fmtp(c.roi)}</td>
@@ -245,7 +245,7 @@
       _clvError = _errTexto(e);
     } finally {
       _clvCargando = false;
-      if (box) box.innerHTML = _renderClvDetalleBox();
+      if (box) { box.innerHTML = _renderClvDetalleBox(); box.closest(".ed-card")?.classList.toggle("ed-compact", !!box.querySelector(".ed-vacio")); }
     }
   }
 
@@ -257,7 +257,7 @@
       + _tablaSegmentos("Por tipo de mercado", seg.tipo)
       + _tablaSegmentos("Por rango de cuota", seg.rango_cuota)
       + _tablaSegmentos("Por liga", seg.liga)
-      || `<p class="ed-note">Sin segmentos con cierre todavía.</p>`;
+      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre.</p>`;
   }
 
   // ── Comparador de canales (best-effort: cada canal tiene SU PROPIA auth) ──────
@@ -312,7 +312,8 @@
 
   function renderClv() {
     setTimeout(() => { _cargarClvDetalle(false); }, 0);
-    return `<div class="section-header">Ventaja real <span>CLV · Precio · Sistema</span></div>
+    return `<div class="section-header" role="heading" aria-level="2">¿Le ganas <span>al cierre?</span></div>
+      <p class="sec-intro">CLV: cuánto mejor fue tu cuota que la de cierre, justo antes del partido. Si sale positivo de forma sostenida, hay ventaja real.</p>
       ${_renderSalud()}
       ${_renderRoiReal()}
       ${_renderClvGlobal()}
@@ -357,7 +358,7 @@
       </div>
       <div class="ev">${esc(filtroTxt)}</div>
       <div class="ev">Visible: n=${m.n ?? "—"}, yield ${m.yield_visible == null ? "—" : (m.yield_visible >= 0 ? "+" : "") + m.yield_visible.toFixed(3)}u ·
-        Holdout: n=${m.n_holdout ?? "—"}, yield ${m.yield_holdout == null ? "—" : (m.yield_holdout >= 0 ? "+" : "") + m.yield_holdout.toFixed(3)}u
+        Parte de prueba: n=${m.n_holdout ?? "—"}, yield ${m.yield_holdout == null ? "—" : (m.yield_holdout >= 0 ? "+" : "") + m.yield_holdout.toFixed(3)}u
         ${m.congelada_en ? ` · congelada ${esc(_fechaLarga(String(m.congelada_en)))}` : ""}</div>
       <div class="ed-cand-actions">
         <button class="ed-btn ghost small" data-ed-action="regla-toggle" data-ed-id="${r.id}" data-ed-activa="${r.activa ? "0" : "1"}">${r.activa ? "Desactivar" : "Activar"}</button>
@@ -370,7 +371,7 @@
     if (_reglasError) return `<p class="ed-note">${esc(_reglasError)} <button class="ed-btn ghost small" data-ed-action="reglas-reload">Reintentar</button></p>`;
     if (!_reglas) return `<p class="ed-note">Cargando…</p>`;
     const filas = (_reglas.reglas || []);
-    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Encuéntralas en <b>Simulador → Buscar el mejor filtro</b> y congela las que aguanten el holdout (la parte del historial que el buscador no usó), o crea una abajo.</p>`;
+    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Encuéntralas en <b>Simulador → Buscar el mejor filtro</b> y congela las que aguanten la parte de prueba (la del historial que el buscador no usó), o crea una abajo.</p>`;
     return filas.map(_renderReglaRow).join("");
   }
 
@@ -379,9 +380,9 @@
     if (!c) return "";
     return `<div class="ed-row">
       <div class="ed-kpi"><div class="l">Modo</div><div class="v" style="font-size:14px">${esc(c.modo)}</div></div>
-      <div class="ed-kpi"><div class="l">Bank</div><div class="v" style="font-size:14px">${c.bankroll_definido ? "definido" : "no definido"}</div></div>
+      <div class="ed-kpi"><div class="l">Capital</div><div class="v" style="font-size:14px">${c.bankroll_definido ? "definido" : "no definido"}</div></div>
       <div class="ed-kpi"><div class="l">Kelly</div><div class="v" style="font-size:14px">${c.kelly_fraccion}× · tope ${c.kelly_tope_pct}%</div></div>
-      <div class="ed-kpi"><div class="l">Holdout</div><div class="v" style="font-size:14px">${Math.round((c.holdout_frac || 0) * 100)}%</div></div>
+      <div class="ed-kpi"><div class="l">Parte de prueba</div><div class="v" style="font-size:14px">${Math.round((c.holdout_frac || 0) * 100)}%</div></div>
     </div>`;
   }
 
@@ -397,6 +398,8 @@
     if (box) box.innerHTML = _renderReglas();
     const cfg = document.getElementById("edPoliticaConfig");
     if (cfg) cfg.innerHTML = _renderConfigPolitica();
+    const cfgCard = document.getElementById("edPolCfgCard");
+    if (cfgCard) cfgCard.hidden = !_reglas?.config;
   }
 
   function _renderNuevaReglaForm() {
@@ -536,8 +539,8 @@
 
   function renderPolitica() {
     setTimeout(() => { _cargarReglas(false); }, 0);
-    return `<div class="section-header">Política <span>pre-apuesta</span></div>
-      <div class="ed-card"><h4>Configuración activa</h4><div id="edPoliticaConfig">${_renderConfigPolitica()}</div>
+    return `<div class="section-header" role="heading" aria-level="2">Política <span>pre-apuesta</span></div>
+      <div class="ed-card" id="edPolCfgCard"${_reglas?.config ? "" : " hidden"}><h4>Configuración activa</h4><div id="edPoliticaConfig">${_renderConfigPolitica()}</div>
         <p class="ed-note">Esta configuración la cambia el administrador del bot; no se puede editar desde la app.</p></div>
       ${_renderEvaluador()}
       <div class="ed-card"><h4>Reglas congeladas</h4><div id="edReglas">${_renderReglas()}</div></div>

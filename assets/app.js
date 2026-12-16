@@ -308,7 +308,7 @@
       chartCumulative: "Gráfica del neto acumulado", chartMonthlyPL: "Gráfica de ganancia y pérdida por mes",
       chartNeto: "Gráfica del neto por día", chartMeses: "Gráfica de apuestas por mes",
       chartDep: "Gráfica del neto por deporte", chartTipoMix: "Gráfica de la mezcla por tipo de apuesta",
-      chartTipo: "Gráfica del rendimiento por tipo de apuesta", chartRolling: "Gráfica del ROI rodante",
+      chartTipo: "Gráfica del rendimiento por tipo de apuesta", chartRolling: "Gráfica del ROI de cada ${VENTANA} apuestas seguidas",
       chartCompounding: "Gráfica del interés compuesto",
     };
     /* Renderiza un canvas o un botón lazy según el entorno */
@@ -431,7 +431,7 @@
     const fmtC = n => {
       if (n == null) return "—";
       const v = Number(n), a = Math.abs(v), s = v < 0 ? "−" : "";
-      if (a < 100) return `${s}${+a.toFixed(1)}u`;
+      if (a < 100) return `${s}${_num2(+a.toFixed(2))}u`;  // INV-MINI-54: misma precisión que fmt
       if (a < 999.5) return `${s}${Math.round(a)}u`;
       if (a < 999500) { const k = a / 1e3; return `${s}${k < 10 ? +k.toFixed(1) : Math.round(k)} mil u`; }
       const m = a / 1e6; return `${s}${m < 10 ? +m.toFixed(2) : +m.toFixed(1)} M u`;
@@ -454,6 +454,8 @@
     // Línea pequeña bajo un hero/KPI con el equivalente en dinero.
     const eqLine = (n, signo) => n == null ? "" : `<div class="eq-line">${esc(fmtEq(n, signo))}</div>`;
     const signColor = n => Number(n) >= 0 ? "green" : "red";
+    // INV-MINI-54: un neto protagonista positivo va en tiza; solo el negativo lleva color.
+    const netColor = n => Number(n) < 0 ? "red" : "";
     // «1 apuesta» / «3 apuestas». La usan también edge.js y pico.js.
     const _pl = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`;
     function mesLabel(m) { if (!m) return "—"; const [y, mo] = m.split("-"); return ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][parseInt(mo, 10) - 1] + " " + y }
@@ -725,7 +727,7 @@
       const wr = m.n > 0 ? (m.wins / m.n * 100) : 0;
       const opcionesN = [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === momentumN ? "selected" : ""}>${n}</option>`).join("");
       return `<div class="card">
-      <div class="card-head"><div class="card-title">Rachas</div>${r.racha >= 2 ? `<span class="card-meta">ahora: ${r.racha} ${r.tipo_racha === "win" ? "ganadas" : "perdidas"} seguidas</span>` : ""}</div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">Rachas</div>${r.racha >= 2 ? `<span class="card-meta">ahora: ${r.racha} ${r.tipo_racha === "win" ? "ganadas" : "perdidas"} seguidas</span>` : ""}</div>
       <div class="momentum-controls">
         <span>Tras</span>
         <select data-momentum-n aria-label="Número de resultados seguidos">${opcionesN}</select>
@@ -743,7 +745,7 @@
       return `<div class="kpi-row three">
       <div class="kpi"><div class="kpi-label">Récord</div><div class="kpi-value">${m.wins}–${m.losses}</div></div>
       <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr.toFixed(0)}%</div></div>
-      <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${signColor(m.neto)}">${fmts(m.neto)}</div></div>
+      <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${netColor(m.neto)}">${fmts(m.neto)}</div></div>
     </div>
     <div class="card-meta" style="margin:10px 0 12px">${m.n} ${m.n === 1 ? "vez" : "veces"} en el historial</div>
     <button class="filter-chip" data-action="momentum-filtrar">Ver estos picks en el historial</button>`;
@@ -971,7 +973,7 @@
       const delta = sNeto == null ? "" : `<span class="delta ${sNeto >= 0 ? "up" : "down"}" title="${esc(fmts(sNeto))} · ${esc(fmtEq(sNeto, true))}">${ico(sNeto >= 0 ? "up" : "down")}${fmtsC(sNeto)} en 7 días</span>`;
       const hero = `<section class="hero">
       <div class="hero-top"><span class="hero-eyebrow">Neto total</span></div>
-      <div class="hero-amount ${signColor(r.neto)}" title="${fmts(r.neto)}">${fmtsC(r.neto)}</div>
+      <div class="hero-amount ${netColor(r.neto)}" title="${fmts(r.neto)}">${fmtsC(r.neto)}</div>
       <div class="hero-subline"><span>${esc(fmtEq(r.neto, true))}</span>${delta}</div>
       ${heroSparkline()}
       <div class="hero-metrics">
@@ -985,14 +987,14 @@
       <button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
       <button class="pill-btn share-card-btn" data-action="share-card">${ico("share", "ico-sm")}Compartir</button>
     </div>`;
-      const dinero = `<div class="card"><div class="card-title">Totales</div><div class="stat-list">
+      const dinero = `<div class="card"><div class="card-title" role="heading" aria-level="3">Totales</div><div class="stat-list">
       <div class="stat-row"><span class="stat-row-l">Total apostado</span><span class="stat-row-v" title="${fmt(r.apostado)}">${fmtC(r.apostado)}${eqLine(r.apostado)}</span></div>
       <div class="stat-row"><span class="stat-row-l">Total cobrado</span><span class="stat-row-v" title="${fmt(r.ganado)}">${fmtC(r.ganado)}${eqLine(r.ganado)}</span></div>
       ${r.mejor_mes ? `<div class="stat-row"><span class="stat-row-l">Mejor mes · ${mesLabel(r.mejor_mes.mes)}</span><span class="stat-row-v ${signColor(r.mejor_mes.neto)}" title="${fmts(r.mejor_mes.neto)}">${fmtsC(r.mejor_mes.neto)}${eqLine(r.mejor_mes.neto, true)}</span></div>` : ""}
     </div></div>`;
       if (!DATA.apuestas.length) return `
     <div class="card empty-start">
-      <div class="card-title">Aún no hay apuestas en este canal</div>
+      <div class="card-title" role="heading" aria-level="3">Aún no hay apuestas en este canal</div>
       <p>Las apuestas llegan solas cuando el bot recibe los picks del canal. También puedes registrar una a mano o desde la foto del ticket.</p>
       <button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar la primera</button>
     </div>`;
@@ -1030,7 +1032,7 @@
       const lista = delDia.slice(0, 4).map(renderBetItem).join("");
       const mas = delDia.length > 4 ? `<button class="link-btn" data-goto-dia="${esc(dia)}">Ver las ${delDia.length} de ese día${ico("chevR", "ico-sm")}</button>` : "";
       return `<div class="card day-card">
-      <div class="card-head"><div class="card-title">${titulo}</div><span class="card-meta">${w}–${l}</span></div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${titulo}</div><span class="card-meta">${w}–${l}</span></div>
       <div class="day-neto ${signColor(neto)}">${fmts(neto)}<span class="eq-inline">${esc(fmtEq(neto, true))}</span></div>
       ${lista}${mas}
     </div>`;
@@ -1039,7 +1041,7 @@
     /* Pendientes: cuántas faltan por jugarse y las próximas 3. */
     function renderPendientes() {
       const pend = DATA.apuestas.filter(a => !["win", "loss", "void"].includes(a.status));
-      if (!pend.length) return `<div class="card"><div class="card-head"><div class="card-title">Pendientes</div><span class="card-meta">0</span></div><div class="empty compact">No hay apuestas por jugarse.</div></div>`;
+      if (!pend.length) return `<div class="card"><div class="card-head"><div class="card-title" role="heading" aria-level="3">Pendientes</div><span class="card-meta">0</span></div><div class="empty compact">No hay apuestas por jugarse.</div></div>`;
       const hoy = _hoyMx();
       const prox = [...pend].sort((a, b) => {
         const fa = _diaDe(a) || "9999", fb = _diaDe(b) || "9999";
@@ -1050,7 +1052,7 @@
       const apostado = pend.reduce((s, a) => s + (Number(a.monto) || 0), 0);
       const atrasadas = pend.filter(a => _diaDe(a) && _diaDe(a) < hoy).length;
       return `<div class="card">
-      <div class="card-head"><div class="card-title">Pendientes</div><span class="card-meta">${pend.length} ${pend.length === 1 ? "apuesta" : "apuestas"} · ${fmt(apostado)} en juego</span></div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">Pendientes</div><span class="card-meta">${pend.length} ${pend.length === 1 ? "apuesta" : "apuestas"} · ${fmt(apostado)} en juego</span></div>
       ${atrasadas ? `<button class="link-btn note-link" data-action="ver-vencidas">${atrasadas === 1 ? "1 con fecha pasada sin liquidar: liquídala" : `${atrasadas} con fecha pasada sin liquidar: liquídalas`}${ico("chevR", "ico-sm")}</button>` : ""}
       ${prox.slice(0, 3).map(renderBetItem).join("")}
       ${pend.length > 3 ? `<button class="link-btn" data-section="apuestas">Ver todas en Historial${ico("chevR", "ico-sm")}</button>` : ""}
@@ -1059,14 +1061,14 @@
 
     /* ── Tab: Evolución (Gráficas) — curvas del neto que antes llenaban Resumen ── */
     function renderEvolucion() {
-      return `<div class="card"><div class="card-head"><div class="card-title">Ganancia acumulada</div><span class="card-meta">pick a pick</span></div>${chartPlaceholder("chartCumulative", "cumulative", true)}</div>
-    <div class="card"><div class="card-title">Neto por periodo</div>
+      return `<div class="card"><div class="card-head"><div class="card-title" role="heading" aria-level="3">Ganancia acumulada</div><span class="card-meta">pick a pick</span></div>${chartPlaceholder("chartCumulative", "cumulative", true)}</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Neto por periodo</div>
       <div class="range-sel" role="group" aria-label="Periodo">
         <button class="range-chip ${monthlyPLVista === "mensual" ? "active" : ""}" data-monthlypl-vista="mensual" aria-pressed="${monthlyPLVista === "mensual"}">Mensual</button>
         <button class="range-chip ${monthlyPLVista === "semanal" ? "active" : ""}" data-monthlypl-vista="semanal" aria-pressed="${monthlyPLVista === "semanal"}">Semanal</button>
       </div>
       ${chartPlaceholder("chartMonthlyPL", "monthlypl")}</div>
-    <div class="card"><div class="card-title">Apostado frente a cobrado</div>${chartPlaceholder("chartMeses", "meses")}</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Apostado frente a cobrado</div>${chartPlaceholder("chartMeses", "meses")}</div>
     ${renderMomentum()}`;
     }
 
@@ -1102,7 +1104,7 @@
         <div class="form-cell-v">${f.wins}–${f.losses}</div>
         <div class="form-cell-s ${signColor(f.neto)}">${fmts(f.neto)}</div>
       </div>`;
-      return `<div class="card"><div class="card-title">Forma reciente</div><div class="form-grid">${item(l5, "Últimas 5")}${item(l10, "Últimas 10")}</div></div>`;
+      return `<div class="card"><div class="card-title" role="heading" aria-level="3">Forma reciente</div><div class="form-grid">${item(l5, "Últimas 5")}${item(l10, "Últimas 10")}</div></div>`;
     }
 
     /* ── Tab: Semana ── */
@@ -1117,7 +1119,7 @@
         const iso = f.length === 10 ? f + "T12:00:00" : f.replace(" ", "T") + "Z";
         return new Date(iso).getTime() >= Date.now() - 7 * 24 * 3600 * 1000;
       });
-      return `<div class="section-header">Últimos <span>7 días</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">Últimos <span>7 días</span></div>
     <div class="stats-grid">
       <div class="stat-card win-card"><div class="stat-value green">${s.wins}</div><div class="stat-label">Ganadas</div></div>
       <div class="stat-card loss-card"><div class="stat-value red">${s.losses}</div><div class="stat-label">Perdidas</div></div>
@@ -1125,14 +1127,14 @@
     </div>
     ${(s.voids ?? 0) > 0 ? `<div class="kpi-row"><div class="kpi"><div class="kpi-label">Nulas (void)</div><div class="kpi-value accent">${s.voids ?? 0}</div></div></div>` : ""}
     <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${signColor(s.neto)}">${fmts(s.neto)}</div>${eqLine(s.neto, true)}</div>
+      <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${netColor(s.neto)}">${fmts(s.neto)}</div>${eqLine(s.neto, true)}</div>
       <div class="kpi"><div class="kpi-label">ROI</div><div class="kpi-value ${signColor(s.roi)}">${(s.roi ?? 0) >= 0 ? "+" : ""}${fmtp(s.roi)}</div></div>
     </div>
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value accent">${fmt(s.apostado)}</div></div>
       <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}%</div></div>
     </div>
-    <div class="card"><div class="card-title">Apuestas (${ap7.length})</div>${ap7.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap7].reverse().map(renderBetItem).join("")}</div>`;
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Apuestas (${ap7.length})</div>${ap7.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap7].reverse().map(renderBetItem).join("")}</div>`;
     }
 
     /* ── Tablero del mes (INV-MINI-50/51): neto del mes al frente, como el marcador, y debajo
@@ -1144,7 +1146,7 @@
       const md = DATA.grafica_meses.find(m => m.mes === mes);
       const netoMax = md != null ? md.neto_max : null;
       const pico = netoMax !== null && ap.length ? `<span class="mb-sub">Pico del neto acumulado <b class="${signColor(netoMax)}">${fmts(netoMax)}</b></span>` : "";
-      const lead = `<div class="mb-lead"><span class="mb-l">Neto del mes</span><span class="mb-v ${signColor(netoMes)}">${fmts(netoMes)}</span>${pico}</div>`;
+      const lead = `<div class="mb-lead"><span class="mb-l">Neto del mes</span><span class="mb-v ${netColor(netoMes)}">${fmts(netoMes)}</span>${pico}</div>`;
       const dias = (extra) => `<div class="mb-c"${extra}><span class="mb-cv"><span class="green">${dG}</span>/<span class="red">${dP}</span></span><span class="mb-cl">Días +/−</span></div>`;
       if (!ap.length) return `<div class="mes-board">${lead}${dias(' style="grid-column:1/-1"')}</div>`;
       const roi = apo > 0 ? (gan - apo) / apo * 100 : 0, wr = (w + l) > 0 ? `${(w / (w + l) * 100).toFixed(1)}%` : "—";
@@ -1214,13 +1216,12 @@
         const nt = info ? info.neto : null;
         const cls = nt == null || nt === 0 ? "cal-neutral" : nt > 0 ? "cal-win" : "cal-loss";
         const monto = nt == null ? "" : `<span class="cal-net">${fmtsCompact(nt)}</span>`;
-        const pct = (info && info.apostado > 0) ? `<span class="cal-pct">${nt >= 0 ? "+" : ""}${(nt / info.apostado * 100).toFixed(0)}%</span>` : "";
-        celdas += `<button class="cal-cell ${cls}" data-cal-day="${fecha}"><span class="cal-num">${d}</span>${monto}${pct}</button>`;
+        celdas += `<button class="cal-cell ${cls}" data-cal-day="${fecha}"><span class="cal-num">${d}</span>${monto}</button>`;
       }
       return `${_tableroMes(mesCalActual, netoMes, diasGanados, diasPerdidos)}
     <div class="cal-grid">${celdas}</div>
     <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>Sin apuestas o en 0</span><span><b class="cal-jugando">J</b> en juego</span></div>
-    <div id="calDetail" class="cal-detail"><div class="empty">Toca un día para ver el detalle</div></div>`;
+    <div id="calDetail" class="cal-detail" aria-live="polite"><div class="empty">Toca un día para ver el detalle</div></div>`;
     }
     function cambiarMesCal(dir) {
       const idx = mesesDisponibles.indexOf(mesCalActual), nuevo = idx + dir;
@@ -1233,18 +1234,20 @@
       const ni = mesesDisponibles.indexOf(mesCalActual);
       document.querySelectorAll("[data-mescal-dir]").forEach(btn => { const d = parseInt(btn.dataset.mescalDir, 10), dis = (d === -1 && ni <= 0) || (d === 1 && ni >= mesesDisponibles.length - 1); btn.disabled = dis; btn.style.opacity = dis ? "0.3" : ""; btn.style.cursor = dis ? "default" : ""; });
     }
-    function calSelectDay(fecha) {
+    function calSelectDay(fecha, desplazar) {
       calDiaSel = fecha;
       document.querySelectorAll(".cal-cell[data-cal-day]").forEach(c => c.classList.toggle("cal-sel", c.dataset.calDay === fecha));
       const det = document.getElementById("calDetail");
       if (!det) return;
       const info = _calMap()[fecha];
       const ap = DATA.apuestas.filter(a => (a.fecha_partido || a.fecha)?.slice(0, 10) === fecha);
-      const [yy, mm, dd] = fecha.split("-");
-      const titulo = `${dd}/${mm}/${yy}`;
+      const [yy, mm, dd] = fecha.split("-").map(Number);
+      const titulo = new Date(yy, mm - 1, dd).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").replace(",", "");
       if (!info && ap.length === 0) { det.innerHTML = `<div class="cal-detail-head">${titulo}</div><div class="empty">Sin apuestas resueltas este día</div>`; return; }
-      const head = `<div class="cal-detail-head">${titulo}${info ? ` · <span class="${signColor(info.neto)}">${fmts(info.neto)}</span> · <span class="green">${info.wins}W</span> <span class="red">${info.losses}L</span>` : ""}</div>`;
+      const pctDia = (info && info.apostado > 0) ? ` · ${info.neto >= 0 ? "+" : "−"}${Math.abs(info.neto / info.apostado * 100).toFixed(0)}%` : "";
+      const head = `<div class="cal-detail-head">${titulo}${info ? ` · <span class="${signColor(info.neto)}">${fmts(info.neto)}</span>${pctDia} · <span class="green">${info.wins}G</span> <span class="red">${info.losses}P</span>` : ""}</div>`;
       det.innerHTML = head + (ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap].reverse().map(renderGCard).join(""));
+      if (desplazar) det.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
 
     /* ── Tab: Deportes ── */
@@ -1254,28 +1257,27 @@
       // Color por el SIGNO del ROI (un «mejor» negativo no va en verde) y sin «Peor»
       // cuando solo hay un deporte (sería el mismo).
       const kpiDep = (lbl, d) => `<div class="kpi"><div class="kpi-label">${lbl}</div><div class="kpi-value kpi-name">${esc(d.nombre)}</div><div class="kpi-sub ${signColor(d.roi)}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`;
-      return `<div class="section-header">ROI por <span>deporte</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">ROI por <span>deporte</span></div>
     <div class="kpi-row">
       ${kpiDep("Mejor", deps[0])}${deps.length > 1 ? kpiDep("Peor", deps[deps.length - 1]) : ""}
     </div>
-    <div class="card"><div class="card-title">ROI comparativo</div>${chartPlaceholder("chartDep", "dep")}</div>
-    <div class="card"><div class="card-title">Desglose</div>${deps.map(d => { const total = d.wins + d.losses, wr = total > 0 ? (d.wins / total * 100).toFixed(0) : 0; return `<div class="sport-item"><div><div class="sport-name">${esc(d.nombre)}</div><div class="sport-sub">${d.wins}–${d.losses} · ${wr}% WR · ${fmt(d.apostado)} apostado</div></div><div class="sport-roi ${d.roi >= 0 ? "green" : "red"}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`; }).join("")}</div>`;
+    <div class="card"><div class="card-title" role="heading" aria-level="3">ROI comparativo</div>${chartPlaceholder("chartDep", "dep")}</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Desglose</div>${deps.map(d => { const total = d.wins + d.losses, wr = total > 0 ? (d.wins / total * 100).toFixed(0) : 0; return `<div class="sport-item"><div><div class="sport-name">${esc(d.nombre)}</div><div class="sport-sub">${d.wins}–${d.losses} · ${wr}% acierto · ${fmt(d.apostado)} apostado</div></div><div class="sport-roi ${d.roi >= 0 ? "green" : "red"}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`; }).join("")}</div>`;
     }
 
     /* ── Tab: Tipos ── */
     function renderTipos() {
       const tipos = calcRoiPorTipo();
-      if (!tipos.length) return `<div class="section-header">ROI por <span>tipo de apuesta</span></div><div class="empty">Necesitas al menos una apuesta ganada o perdida para ver este análisis.</div>`;
+      if (!tipos.length) return `<div class="section-header" role="heading" aria-level="2">ROI por <span>tipo de apuesta</span></div><div class="empty">Necesitas al menos una apuesta ganada o perdida para ver este análisis.</div>`;
       const kpisMejorPeor = tipos.length > 1 ? `
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Mejor tipo</div><div class="kpi-value green" style="font-size:14px;margin-top:4px">${esc(tipoNombre(tipos[0].tipo))}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--win);margin-top:4px">${tipos[0].roi >= 0 ? "+" : ""}${fmtp(tipos[0].roi)}</div></div>
       <div class="kpi"><div class="kpi-label">Peor tipo</div><div class="kpi-value red" style="font-size:14px;margin-top:4px">${esc(tipoNombre(tipos[tipos.length - 1].tipo))}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--loss);margin-top:4px">${fmtp(tipos[tipos.length - 1].roi)}</div></div>
     </div>`: "";
-      return `<div class="section-header">ROI por <span>tipo</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">ROI por <span>tipo</span></div>
     ${kpisMejorPeor}
-    <div class="card"><div class="card-title">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(tipos)}${chartPlaceholder("chartTipoMix", "tipomix")}</div>
-    <div class="card"><div class="card-title">Rendimiento por tipo</div>${renderTipoTabla(tipos)}</div>
-    <div class="explainer">Un tipo con menos de 5 apuestas resueltas todavía no dice nada: su ROI cambia mucho con un solo resultado.</div>`;
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(tipos)}${window.innerWidth >= 768 ? chartPlaceholder("chartTipoMix", "tipomix") : ""}</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Rendimiento por tipo</div>${tipos.some(t => (t.wins + t.losses) < 5) ? `<p class="sec-intro">«Muestra pequeña»: menos de 5 apuestas resueltas, su ROI cambia mucho con un solo resultado.</p>` : ""}${renderTipoTabla(tipos)}</div>`;
     }
 
     // Paleta fija por tipo (mismo verde acento + tonos complementarios del tema,
@@ -1303,7 +1305,7 @@
       return `<div class="table-wrap"><table class="data-table">
       <thead><tr><th>Tipo</th><th>Récord</th><th class="num">ROI · neto</th></tr></thead>
       <tbody>${tipos.map(t => {
-        const sub = [t.cuotaMedia > 0 ? `cuota media ${t.cuotaMedia.toFixed(2)}` : "", (t.wins + t.losses) < 3 ? "muestra pequeña" : ""].filter(Boolean).join(" · ");
+        const sub = [t.cuotaMedia > 0 ? `cuota media ${t.cuotaMedia.toFixed(2)}` : "", (t.wins + t.losses) < 5 ? "muestra pequeña" : ""].filter(Boolean).join(" · ");
         return `<tr><td>${esc(tipoNombre(t.tipo))}${sub ? `<div class="wlog-sub">${sub}</div>` : ""}</td><td>${t.wins}–${t.losses}<div class="wlog-sub">${t.wr.toFixed(0)}% acierto</div></td><td class="num"><span class="${signColor(t.roi)}">${t.roi >= 0 ? "+" : ""}${fmtp(t.roi)}</span><div class="wlog-sub ${signColor(t.neto)}">${fmts(t.neto)}</div></td></tr>`;
       }).join("")}</tbody>
       </table></div>`;
@@ -1321,11 +1323,11 @@
     /* ── Tab: Temporal ── */
     function renderTemporal() {
       const data = calcTemporal();
-      if (!data.porDia.length && !data.porHora.length) return `<div class="section-header">Análisis <span>temporal</span></div><div class="empty">Necesitas apuestas con fecha y hora del partido para ver en qué días y horas te va mejor.</div>`;
+      if (!data.porDia.length && !data.porHora.length) return `<div class="section-header" role="heading" aria-level="2">Análisis <span>temporal</span></div><div class="empty">Necesitas apuestas con fecha y hora del partido para ver en qué días y horas te va mejor.</div>`;
       const maxAbsHora = Math.max(...data.porHora.map(d => Math.abs(d.roi)), 1);
-      return `<div class="section-header">¿Cuándo <span>rinde más</span>?</div>
+      return `<div class="section-header" role="heading" aria-level="2">¿Cuándo <span>rinde más</span>?</div>
     ${data.porDia.length ? `
-    <div class="card"><div class="card-title">Por día de la semana</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Por día de la semana</div>
       <div class="table-wrap"><table class="data-table">
       <thead><tr><th>Día</th><th>Récord</th><th class="num">ROI</th><th class="num">Neto</th></tr></thead>
       <tbody>${data.porDia.map(d => {
@@ -1336,7 +1338,7 @@
     </div>`: ""}
     ${data.porHora.length ? `
     <div class="card">
-      <div class="card-title">Por franja horaria (hora de publicación)</div>
+      <div class="card-title" role="heading" aria-level="3">Por franja horaria (hora de publicación)</div>
       ${data.horaMin ? `<div style="font-size:12px;color:var(--text-2);margin-bottom:8px">Rango real de publicación (todo el historial): <strong>${data.horaMin}</strong> — <strong>${data.horaMax}</strong></div>` : ""}
       ${data.porHora.map(d => {
         const barW = Math.min(100, Math.abs(d.roi) / maxAbsHora * 100);
@@ -1346,7 +1348,7 @@
           <span class="dia-label${best && d.roi > 0 ? " dia-best" : ""}">${d.label}${best && d.roi > 0 ? " · mejor" : ""}</span>
           <div class="dia-bar-wrap"><div class="dia-bar-fill" style="width:${barW}%;background:${col}"></div></div>
           <span class="dia-roi" style="color:${col}">${d.roi >= 0 ? "+" : ""}${d.roi.toFixed(1)}%</span>
-          <span class="dia-wl">${d.wins}W-${d.losses}L</span>
+          <span class="dia-wl">${d.wins}–${d.losses}</span>
         </div>`;
       }).join("")}
     </div>`: ""}
@@ -1359,10 +1361,10 @@
       const VENTANA = 20;
       const points = calcRolling(VENTANA);
       const res = DATA.apuestas.filter(a => a.status === "win" || a.status === "loss").length;
-      if (!points.length) return `<div class="section-header">ROI <span>rodante</span></div><div class="empty">Necesitas al menos ${VENTANA} apuestas resueltas. Tienes ${res}.</div>`;
+      if (!points.length) return `<div class="section-header" role="heading" aria-level="2">ROI <span>rodante</span></div><div class="empty">Necesitas al menos ${VENTANA} apuestas resueltas. Tienes ${res}.</div>`;
       const ultimo = points[points.length - 1];
       const tendencia = points.length >= 3 ? (() => { const t = points.slice(-3).map(p => p.roi); return t[2] > t[0] + 3 ? "Mejorando" : t[2] < t[0] - 3 ? "Empeorando" : "Estable"; })() : "—";
-      return `<div class="section-header">ROI <span>rodante</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">ROI <span>rodante</span></div>
     <div class="rolling-kpi">
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val ${signColor(ultimo.roi)}">${ultimo.roi >= 0 ? "+" : ""}${ultimo.roi.toFixed(1)}%</div>
@@ -1373,68 +1375,53 @@
         <div class="rolling-kpi-lbl">% acierto</div>
       </div>
       <div class="rolling-kpi-item">
-        <div class="rolling-kpi-val ${signColor(ultimo.netoAcum)}">${fmts(ultimo.netoAcum)}</div>
+        <div class="rolling-kpi-val ${netColor(ultimo.netoAcum)}">${fmts(ultimo.netoAcum)}</div>
         <div class="rolling-kpi-lbl">Neto total</div>
       </div>
     </div>
     <div class="card" style="margin-bottom:8px">
-      <div class="card-title">Tendencia reciente</div>
+      <div class="card-title" role="heading" aria-level="3">Tendencia reciente</div>
       <div class="trend-v ${tendencia === "Mejorando" ? "green" : tendencia === "Empeorando" ? "red" : ""}">${ico(tendencia === "Mejorando" ? "up" : tendencia === "Empeorando" ? "down" : "minus", "ico-sm")}${tendencia}</div>
     </div>
-    <div class="card"><div class="card-title">ROI rodante (ventana ${VENTANA})</div>
-      <div class="range-sel">
+    <div class="card"><div class="card-title" role="heading" aria-level="3">ROI de cada ${VENTANA} apuestas seguidas</div>
+      <div class="range-sel" role="group" aria-label="Mostrar"><span class="range-lbl">Mostrar</span>
         <button class="range-chip ${rollingShow === 30 ? "active" : ""}" data-rolling-show="30">Últimas 30</button>
         <button class="range-chip ${rollingShow === 60 ? "active" : ""}" data-rolling-show="60">60</button>
         <button class="range-chip ${rollingShow >= 9999 ? "active" : ""}" data-rolling-show="9999">Todas</button>
       </div>
       ${chartPlaceholder("chartRolling", "rolling", true)}</div>
-    <div class="explainer"><strong>ROI rodante:</strong> Calcula el rendimiento de las últimas ${VENTANA} apuestas cerradas. Si la línea sube, el tipster está mejorando. Si baja, hay una racha negativa real — no solo mala suerte en 1-2 apuestas.</div>`;
+    <div class="explainer"><strong>Cómo se lee:</strong> cada punto es el ROI de las ${VENTANA} apuestas cerradas que terminan ahí. Si la línea sube, el tipster está mejorando. Si baja, hay una racha negativa real — no solo mala suerte en 1-2 apuestas.</div>`;
     }
 
     /* ── Tab: Kelly ── */
     function renderKelly() {
       const k = calcKelly();
-      if (!k) return `<div class="section-header">Criterio de <span>Kelly</span></div><div class="empty">Necesitas al menos 10 apuestas resueltas con cuota. Llevas ${_resueltasN()}.</div>`;
+      if (!k) return `<div class="section-header" role="heading" aria-level="2">Criterio de <span>Kelly</span></div><div class="empty">Necesitas al menos 10 apuestas resueltas con cuota. Llevas ${_resueltasN()}.</div>`;
       // Sin ventaja (EV ≤ 0) Kelly recomienda no apostar: no se enseñan fracciones a 0 % con estrella.
-      if (!(k.f > 0)) return `<div class="section-header">Criterio de <span>Kelly</span></div>
+      if (!(k.f > 0)) return `<div class="section-header" role="heading" aria-level="2">Criterio de <span>Kelly</span></div>
     <div class="card">
-      <div class="card-title">Sin ventaja con este historial</div>
+      <div class="card-title" role="heading" aria-level="3">Sin ventaja con este historial</div>
       <p class="card-text">Con un ${k.p.toFixed(1)} % de acierto y cuota media ${k.cuotaMedia.toFixed(2)}, el valor esperado es ${k.ev.toFixed(3)} por unidad. Kelly recomienda <b>no apostar</b> hasta que el historial muestre ventaja.</p>
     </div>`;
-      const evColor = k.ev > 0 ? "green" : "red";
+      // INV-MINI-54: la cifra a usar es la del veredicto de Capital (cuarto de Kelly con la cuota
+      // de cada apuesta, del bot). Este cálculo con medias queda plegado como explicación.
       const kellyPct = Math.min(k.f * 100, 25);
-      return `<div class="section-header">Criterio de <span>Kelly</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">Criterio de <span>Kelly</span></div>
     <div class="card">
-      <div class="card-title">Valor esperado por unidad</div>
-      <div style="font-size:34px;font-weight:650;letter-spacing:-.03em;color:var(--${evColor});margin-bottom:8px">${k.ev >= 0 ? "+" : ""}${k.ev.toFixed(3)}</div>
-      <div class="card-text">Lo que ganas de media por unidad, estimado con tu % de acierto y tu cuota media. El veredicto de Capital usa la cuota de cada apuesta, por eso puede dar otra cifra.</div>
-    </div>
-    <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${k.p.toFixed(1)}%</div></div>
-      <div class="kpi"><div class="kpi-label">Cuota media</div><div class="kpi-value accent">${k.cuotaMedia.toFixed(2)}</div></div>
-    </div>
-    <div class="card">
-      <div class="card-title">Fracción Kelly óptima: ${kellyPct.toFixed(1)}% del capital</div>
-      <div class="kelly-meter"><div class="kelly-fill" style="width:${(kellyPct / 25) * 100}%"></div></div>
-      <div class="kelly-grid">
-        <div class="kelly-card">
-          <div class="kelly-card-pct green">${(k.f * 100).toFixed(1)}%</div>
-          <div class="kelly-card-lbl">Kelly completo</div>
-          <div class="kelly-card-sub">Alta volatilidad</div>
-        </div>
-        <div class="kelly-card" style="border-color:var(--border-hi)">
-          <div class="kelly-card-pct accent">${(k.fMedio * 100).toFixed(1)}%</div>
-          <div class="kelly-card-lbl">Medio Kelly</div>
-          <div class="kelly-card-sub">Recomendado</div>
-        </div>
-        <div class="kelly-card">
-          <div class="kelly-card-pct">${(k.fCuarto * 100).toFixed(1)}%</div>
-          <div class="kelly-card-lbl">Cuarto de Kelly</div>
-          <div class="kelly-card-sub">Más conservador</div>
-        </div>
-      </div>
-    </div>
-    <div class="explainer"><strong>Kelly</strong> dice qué parte del capital apostar para que crezca lo más rápido posible a largo plazo, pero no quita el riesgo de ruina: el completo pasa por rachas muy duras. Medio Kelly crece algo menos y se mueve mucho menos. Los porcentajes son sobre todo tu capital disponible.</div>`;
+      <p class="card-text">Kelly dice qué parte del capital apostar para que crezca lo más rápido posible. La cifra que usar es la del veredicto de arriba: un cuarto de Kelly calculado con la cuota de cada apuesta.</p>
+      <details class="ed-fold cap-fold"><summary>Cálculo con tus medias</summary>
+        <p class="cap-fold-txt">Con tu % de acierto y tu cuota media sale otra cifra, porque la cuota media no distingue a qué cuota ganas y a cuál pierdes.</p>
+        <div class="cap-row"><span>% acierto</span><b>${k.p.toFixed(1)}%</b></div>
+        <div class="cap-row"><span>Cuota media</span><b>${k.cuotaMedia.toFixed(2)}</b></div>
+        <div class="cap-row"><span>Rinde cada 1u apostada</span><b>${k.ev >= 0 ? "+" : "−"}${Math.abs(k.ev).toFixed(2)}u</b></div>
+        <div class="cap-row"><span>Kelly completo</span><b>${(k.f * 100).toFixed(1)}%</b></div>
+        <div class="kelly-meter" role="img" aria-label="Kelly completo: ${kellyPct.toFixed(1)} % en una escala de 0 a 25 %"><div class="kelly-fill" style="width:${(kellyPct / 25) * 100}%"></div></div>
+        <div class="kelly-scale"><span>0 %</span><span>escala hasta 25 % del capital</span><span>25 %</span></div>
+        <div class="cap-row"><span>Medio Kelly</span><b>${(k.fMedio * 100).toFixed(1)}%</b></div>
+        <div class="cap-row"><span>Cuarto de Kelly</span><b>${(k.fCuarto * 100).toFixed(1)}%</b></div>
+        <p class="cap-fold-txt">El Kelly completo pasa por rachas muy duras; las fracciones crecen algo menos y se mueven mucho menos. Los porcentajes son sobre todo tu capital disponible.</p>
+      </details>
+    </div>`;
     }
 
     /* ── Patrones IA: conversión de Markdown de Claude a render enriquecido ──
@@ -1621,7 +1608,7 @@
             </div>
             <div class="nm-driver">
               <span class="nm-chip">${esc(d.patron)}</span>${lowBadge}
-              <small>${d.wins}W-${d.losses}L · ROI ${Math.round(d.roi)}%</small>
+              <small>${d.wins}–${d.losses} · ROI ${Math.round(d.roi)}%</small>
             </div>
             <div class="nm-bar" title="Concentración del neto en el driver">
               <div class="nm-bar-fill" style="width:${conc.toFixed(0)}%"></div>
@@ -1665,7 +1652,7 @@
       _patronesCargando = true;
       const el = document.getElementById("patrones");
       if (el) {
-        el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
+        el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
             <div class="loader-bar ai-wait" aria-hidden="true"><div class="loader-bar-fill"></div></div>
             <p>Claude está revisando tu historial para ver en qué te va mejor y peor…</p>
@@ -1711,7 +1698,7 @@
         } else {
           // Primera vez (nada guardado todavía) → mostrar pantalla de bienvenida
           // con botón explícito. NO lanzar análisis automático.
-          el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
+          el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
             <div class="explainer" style="margin-bottom:16px">
               Claude revisa tus apuestas resueltas y te dice en qué deportes, mercados, días y cuotas te va mejor o peor. Tarda unos 20 segundos.
             </div>
@@ -1726,7 +1713,7 @@
       }
 
       if (_patronesCargando) {
-        el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
+        el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
             <div class="loader-bar ai-wait" aria-hidden="true"><div class="loader-bar-fill"></div></div>
             <p>Claude está revisando tu historial para ver en qué te va mejor y peor…</p>
@@ -1736,7 +1723,7 @@
       }
 
       if (_patronesData.error) {
-        el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
+        el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
           <div class="empty">
             <p>Error al cargar los patrones</p>
             <small style="color:var(--loss)">${esc(_patronesData.error)}</small>
@@ -1761,7 +1748,7 @@
         fechaTxt = fecha.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       }
 
-      el.innerHTML = `<div class="section-header">Patrones <span>IA</span></div>
+      el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
         <div class="explainer" style="margin-bottom:16px">
           Claude revisa tus apuestas resueltas y te dice en qué deportes, mercados, días y cuotas te va mejor o peor.
         </div>
@@ -1825,7 +1812,7 @@
     </div>` : "";
       const heroHtml = hayRobusto ? `
     <div class="card" style="margin-bottom:10px">
-      <div class="card-title">Capital recomendado</div>
+      <div class="card-title" role="heading" aria-level="3">Capital recomendado</div>
       <div class="capital-hero" style="padding:10px 0 6px">
         <div class="capital-amount">${fmt(c.capital_comodo_robusto)}</div>
         <div class="capital-sub">Con esto aguantas la peor racha que sale en 99 de cada 100 simulaciones de tu historial.</div>
@@ -1836,7 +1823,7 @@
       </div>
     </div>` : `
     <div class="card" style="margin-bottom:10px">
-      <div class="card-title">Capital recomendado</div>
+      <div class="card-title" role="heading" aria-level="3">Capital recomendado</div>
       <div class="capital-hero" style="padding:10px 0 6px">
         <div class="capital-amount">${fmt(c.capital_comodo)}</div>
         <div class="capital-sub">Tu peor caída real con un 50 % de colchón: para seguir al tipster con poco riesgo de ruina.</div>
@@ -1876,7 +1863,7 @@
         ${fila("Peor racha", cm.peor_racha)}
       </div>` : "";
 
-      return `<div class="section-header">Riesgo del <span>capital</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">Riesgo del <span>capital</span></div>
     ${ventajaHtml}
     ${avisoMuestra}
     ${heroHtml}
@@ -1892,7 +1879,7 @@
     /* ── Tab: Simulador "what-if" (backtesting) — INV-MINI-26 ──────────────────
        Presentación pura (INV-MINI-02): arma los filtros, llama POST /api/backtest
        (el cálculo vive en analytics.simular_backtest, INV-BIZ-14) y pinta KPIs +
-       curva del bank. Sin eventos inline (INV-MINI-13); todo por delegación. ── */
+       curva del capital. Sin eventos inline (INV-MINI-13); todo por delegación. ── */
     const _BT_DIAS = [["Lun", 0], ["Mar", 1], ["Mié", 2], ["Jue", 3], ["Vie", 4], ["Sáb", 5], ["Dom", 6]];
     // Compounding Tracker (B9): a diferencia del Simulador (_bt, what-if con
     // filtros), este SIEMPRE corre sobre TODO el historial sin filtrar — es un
@@ -1919,7 +1906,7 @@
         b.classList.toggle("active", b.dataset.btModo === _bt.modo));
       const lbl = document.getElementById("btStakeLabel");
       const suf = document.getElementById("btStakeSuffix");
-      if (lbl) lbl.textContent = _bt.modo === "porcentaje" ? "% del bank por apuesta" : "Unidades fijas por apuesta";
+      if (lbl) lbl.textContent = _bt.modo === "porcentaje" ? "% del capital por apuesta" : "Unidades fijas por apuesta";
       if (suf) suf.textContent = _bt.modo === "porcentaje" ? "%" : "u";
     }
     /* Lado de la apuesta: "favor" (seguir al tipster) o "contra" (fade). Solo
@@ -1961,7 +1948,7 @@
     }
 
     function renderBacktest() {
-      if (!DATA?.apuestas?.length) return `<div class="section-header">Simulador</div><div class="card empty-start"><p>Aquí podrás probar qué habría pasado si solo hubieras apostado a ciertos deportes, tipos o cuotas. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
+      if (!DATA?.apuestas?.length) return `<div class="section-header" role="heading" aria-level="2">Simulador</div><div class="card empty-start"><p>Aquí podrás probar qué habría pasado si solo hubieras apostado a ciertos deportes, tipos o cuotas. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
       const deportes = [...new Set(DATA.apuestas.map(a => (a.deporte || "").trim()).filter(Boolean))].sort();
       // Tipos = CATEGORÍAS canónicas (Moneyline, Handicap, Total O/U…), no la variante
       // cruda con equipo/línea: reusa normalizaTipo (gemelo JS de _normalizar_tipo,
@@ -1973,17 +1960,17 @@
       const tipoChips = tipos.map(t => chip("tipos", tipoNombre(t), t, _bt.sel.tipos.has(t))).join("");
       const diaChips = _BT_DIAS.map(([lbl, n]) => chip("dias", lbl, String(n), _bt.sel.dias.has(n))).join("");
       const sufijo = _bt.modo === "porcentaje" ? "%" : "u";
-      const stakeLbl = _bt.modo === "porcentaje" ? "% del bank por apuesta" : "Unidades fijas por apuesta";
+      const stakeLbl = _bt.modo === "porcentaje" ? "% del capital por apuesta" : "Unidades fijas por apuesta";
 
-      return `<div class="section-header">Simulador <span>¿y si…?</span></div>
+      return `<div class="section-header" role="heading" aria-level="2">Simulador <span>¿y si…?</span></div>
     <div class="explainer" style="margin-bottom:14px">
-      Reproduce tu historial real apostando <strong>solo</strong> lo que elijas, con un bank y un staking a tu medida. Recalcula cuánto habrías ganado o perdido (las pendientes no entran). Con el modo <strong>En contra</strong> simula lo opuesto: apostar <em>contra</em> cada análisis.
+      Reproduce tu historial real apostando <strong>solo</strong> lo que elijas, con el capital y el tamaño de apuesta que elijas. Recalcula cuánto habrías ganado o perdido (las pendientes no entran). Con el modo <strong>En contra</strong> simula lo opuesto: apostar <em>contra</em> cada análisis.
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">Parámetros</div>
+      <div class="card-title" role="heading" aria-level="3">Parámetros</div>
       <div class="bt-form">
-        <label class="bt-field"><span>Bank inicial</span>
+        <label class="bt-field"><span>Capital inicial</span>
           <div class="bt-input-wrap"><span class="bt-prefix">u</span><input class="bt-input" type="text" inputmode="decimal" data-bt-input="bank_inicial" value="${esc(_bt.bank_inicial)}"></div>
         </label>
         <label class="bt-field"><span id="btStakeLabel">${stakeLbl}</span>
@@ -1992,12 +1979,12 @@
       </div>
       <div class="bt-modo-row">
         <button class="bt-chip${_bt.modo === "fijo" ? " active" : ""}" data-bt-modo="fijo">Unidades fijas</button>
-        <button class="bt-chip${_bt.modo === "porcentaje" ? " active" : ""}" data-bt-modo="porcentaje">% del bank</button>
+        <button class="bt-chip${_bt.modo === "porcentaje" ? " active" : ""}" data-bt-modo="porcentaje">% del capital</button>
       </div>
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">Lado de la apuesta</div>
+      <div class="card-title" role="heading" aria-level="3">Lado de la apuesta</div>
       <div class="bt-modo-row" style="margin-top:0">
         <button class="bt-chip${!_bt.contra ? " active" : ""}" data-bt-lado="favor">A favor</button>
         <button class="bt-chip${_bt.contra ? " active" : ""}" data-bt-lado="contra">En contra</button>
@@ -2022,7 +2009,7 @@
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">Filtros <span style="font-weight:500;color:var(--text-3);font-size:12px">(sin marcar, entra todo)</span></div>
+      <div class="card-title" role="heading" aria-level="3">Filtros <span style="font-weight:500;color:var(--text-2);font-size:13px">(sin marcar, entra todo)</span></div>
       ${deportes.length ? `<div class="bt-flbl">Deporte</div><div class="bt-chips">${depChips}</div>` : ""}
       ${tipos.length ? `<div class="bt-flbl">Tipo de apuesta</div><div class="bt-chips">${tipoChips}</div>` : ""}
       <div class="bt-flbl">Día de la semana</div><div class="bt-chips">${diaChips}</div>
@@ -2062,10 +2049,10 @@
           : `Con este subconjunto, <strong>seguir los análisis habría rendido más</strong> (${fmts(d.neto - r.neto)} de diferencia).`);
       return `
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">A favor vs en contra <span style="font-weight:500;color:var(--text-3);font-size:12px">(mismas ${_pl(r.n_apuestas, "apuesta", "apuestas")})</span></div>
+      <div class="card-title" role="heading" aria-level="3">A favor vs en contra <span style="font-weight:500;color:var(--text-3);font-size:12px">(mismas ${_pl(r.n_apuestas, "apuesta", "apuestas")})</span></div>
       <div class="bt-cmp" style="margin-bottom:0">
-        <div class="bt-cmp-row"><span>Siguiendo los análisis</span><strong style="color:${col(d.neto)}">${fmts(d.neto)} · ${fmtp(d.roi)} ROI · WR ${fmtp(d.winrate * 100)}</strong></div>
-        <div class="bt-cmp-row"><span>Apostando en contra</span><strong style="color:${col(r.neto)}">${fmts(r.neto)} · ${fmtp(r.roi)} ROI · WR ${fmtp(r.winrate * 100)}</strong></div>
+        <div class="bt-cmp-row"><span>Siguiendo los análisis</span><strong style="color:${col(d.neto)}">${fmts(d.neto)} · ${fmtp(d.roi)} ROI · ${fmtp(d.winrate * 100)} acierto</strong></div>
+        <div class="bt-cmp-row"><span>Apostando en contra</span><strong style="color:${col(r.neto)}">${fmts(r.neto)} · ${fmtp(r.roi)} ROI · ${fmtp(r.winrate * 100)} acierto</strong></div>
       </div>
       <div style="font-size:12px;color:var(--text-3);margin-top:10px;line-height:1.5">
         ${veredicto} Los dos netos <strong>no</strong> son opuestos exactos: la casa se queda su margen (${fmtp(r.contrario.margen_pct)}) en cada lado, así que la suma de ambos es negativa. Ese es justo el motivo por el que fadear a un tipster perdedor no es dinero gratis.
@@ -2085,14 +2072,14 @@
         const om = r.apuestas_omitidas
           ? ` <strong>${r.apuestas_omitidas} apuesta(s) posteriores —incluidas las nuevas— no se simularon.</strong>`
           : "";
-        avisos += `<div class="bt-alert bt-alert-red"><strong>Quiebra${fq}:</strong> el bank llegó a 0u y la simulación se detuvo ahí.${om} Sube el bank inicial o baja el stake para recorrer el historial completo.</div>`;
+        avisos += `<div class="bt-alert bt-alert-red"><strong>Quiebra${fq}:</strong> el capital llegó a 0u y la simulación se detuvo ahí.${om} Sube el capital inicial o apuesta menos para recorrer el historial completo.</div>`;
       }
       if (r.stake_insostenible) {
         const fc = r.fecha_corte ? ` el ${esc(r.fecha_corte)}` : "";
         const om = r.apuestas_omitidas
           ? ` <strong>${r.apuestas_omitidas} apuesta(s) posteriores no se simularon.</strong>`
           : "";
-        avisos += `<div class="bt-alert bt-alert-red"><strong>Monto fijo insostenible${fc}:</strong> el bank cayó a ${fmt(r.bank_final)}, por debajo del monto fijo de ${fmt(parseFloat(_bt.stake_valor) || 0)} por apuesta. No puedes seguir apostando ese monto, así que la simulación se detuvo ahí.${om} Baja el monto fijo o sube el bank inicial.</div>`;
+        avisos += `<div class="bt-alert bt-alert-red"><strong>Monto fijo insostenible${fc}:</strong> el capital cayó a ${fmt(r.bank_final)}, por debajo del monto fijo de ${fmt(parseFloat(_bt.stake_valor) || 0)} por apuesta. No puedes seguir apostando ese monto, así que la simulación se detuvo ahí.${om} Baja el monto fijo o sube el capital inicial.</div>`;
       }
       if (!r.muestra_suficiente) {
         avisos += `<div class="bt-alert bt-alert-amber"><strong>Muestra baja</strong> (${r.n_resueltas} apuestas resueltas &lt; 30). El ROI y el winrate de este subconjunto son <strong>orientativos</strong>: filtrar el pasado buscando lo que "habría funcionado" es <em>data-mining</em> y no garantiza resultados futuros.</div>`;
@@ -2122,7 +2109,7 @@
     ${btRenderCaraACara()}
     <div class="card" style="margin-bottom:12px">
       <div class="capital-hero" style="padding:6px 0 10px">
-        <div class="capital-label">${fade ? "Bank final apostando EN CONTRA" : "Bank final"} (desde ${fmt(r.bank_inicial)})</div>
+        <div class="capital-label">${fade ? "Capital final apostando EN CONTRA" : "Capital final"} (desde ${fmt(r.bank_inicial)})</div>
         <div class="capital-amount" style="color:${netoCls}">${fmt(r.bank_final)}</div>
         <div class="capital-sub" style="color:${netoCls}">${fmts(r.neto)} neto · ${fmtp(r.roi)} ROI</div>
       </div>
@@ -2136,7 +2123,7 @@
         ${r.simultaneas_max != null ? `<div class="cap-stat"><div class="cap-stat-val">${r.simultaneas_max}</div><div class="cap-stat-lbl">Apuestas vivas a la vez (máx)</div></div>` : ""}
       </div>
       <div style="font-size:12px;color:var(--text-3);margin-top:8px;text-align:center">El acierto real está entre ${fmtp(wlow)} y ${fmtp(whigh)} (IC 95 % de Wilson)</div>
-      ${r.capital_simultaneo_max != null ? `<div style="font-size:12px;color:var(--text-3);margin-top:6px;text-align:center"><strong>Capital máx. en simultáneo</strong>: el dinero máximo que necesitaste tener disponible a la vez (apuestas vivas al mismo tiempo, desde que registras hasta que se resuelve el partido) para cubrir esta simulación con ese staking.</div>` : ""}
+      ${r.capital_simultaneo_max != null ? `<div style="font-size:12px;color:var(--text-3);margin-top:6px;text-align:center"><strong>Capital máx. en simultáneo</strong>: el dinero máximo que necesitaste tener disponible a la vez (apuestas vivas al mismo tiempo, desde que registras hasta que se resuelve el partido) para cubrir esta simulación con ese tamaño de apuesta.</div>` : ""}
     </div>
 
     ${cmp}
@@ -2144,7 +2131,7 @@
     ${btRenderMensual()}
 
     <div class="card">
-      <div class="card-title">Evolución del bank</div>
+      <div class="card-title" role="heading" aria-level="3">Evolución del capital</div>
       <div class="chart-wrap-tall"><canvas id="chartBt"></canvas></div>
     </div>`;
     }
@@ -2184,7 +2171,7 @@
       <div class="capital-hero" style="padding:6px 0 10px">
         <div class="capital-label">Máximo neto alcanzado${r.pico_neto_fecha ? ` (${esc(r.pico_neto_fecha)})` : ""}</div>
         <div class="capital-amount" style="color:${col(r.pico_neto)}">${fmts(r.pico_neto)}</div>
-        <div class="capital-sub">el punto más alto que tocó el bank en toda la simulación${r.pico_neto_i ? ` · apuesta #${r.pico_neto_i}` : ""}</div>
+        <div class="capital-sub">el punto más alto que tocó el capital en toda la simulación${r.pico_neto_i ? ` · apuesta #${r.pico_neto_i}` : ""}</div>
       </div>`;
 
       const resumen = `
@@ -2201,11 +2188,11 @@
 
       return `
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">Neto por mes <span style="font-weight:500;color:var(--text-3);font-size:12px">(de esta simulación)</span></div>
+      <div class="card-title" role="heading" aria-level="3">Neto por mes <span style="font-weight:500;color:var(--text-3);font-size:12px">(de esta simulación)</span></div>
       ${hero}
       ${resumen}
       <div class="nm-grid" style="margin-top:10px">${cards}</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:8px;text-align:center"><strong>Pico</strong> = mayor neto acumulado que tocó el bank dentro del mes · <strong>P/L mes</strong> = ganancia/pérdida del propio mes · <strong>Cierre</strong> = neto acumulado al terminar el mes.</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:8px;text-align:center"><strong>Pico</strong> = mayor neto acumulado que tocó el capital dentro del mes · <strong>P/L mes</strong> = ganancia/pérdida del propio mes · <strong>Cierre</strong> = neto acumulado al terminar el mes.</div>
     </div>`;
     }
 
@@ -2253,10 +2240,10 @@
       if (_bt.loading) return;
       const bank = parseFloat(_bt.bank_inicial), stake = parseFloat(_bt.stake_valor);
       const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El bank inicial debe ser mayor que 0."); return; }
+      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0."); return; }
       if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0."); return; }
-      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del bank, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
-      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el bank inicial."); return; }
+      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del capital, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
+      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el capital inicial."); return; }
 
       const filtros = {};
       if (_bt.date_from) filtros.date_from = _bt.date_from;
@@ -2307,10 +2294,10 @@
       if (_bt.searching) return;
       const bank = parseFloat(_bt.bank_inicial), stake = parseFloat(_bt.stake_valor);
       const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El bank inicial debe ser mayor que 0."); return; }
+      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0."); return; }
       if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0."); return; }
-      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del bank, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
-      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el bank inicial."); return; }
+      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del capital, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
+      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el capital inicial."); return; }
 
       const payload = { bank_inicial: bank, modo_stake: _bt.modo, stake_valor: stake };
       const btn = document.querySelector("[data-action='bt-search']");
@@ -2344,7 +2331,7 @@
       const d = _bt.search;
       if (!d) return "";
       if (d.error === "historial_insuficiente") {
-        return `<div class="bt-alert bt-alert-amber" style="margin-top:12px"><strong>Historial insuficiente</strong> para el buscador (${d.n_total || 0} apuestas resueltas). Necesitas más datos para partir en train/test y medir significancia. Sigue registrando y vuelve más adelante.</div>`;
+        return `<div class="bt-alert bt-alert-amber" style="margin-top:12px"><strong>Historial insuficiente</strong> para el buscador (${d.n_total || 0} apuestas resueltas). Necesita más datos para separar una parte donde buscar y otra donde comprobar. Sigue registrando y vuelve más adelante.</div>`;
       }
       const sp = d.split || {};
       const cands = d.candidatos || [];
@@ -2352,7 +2339,7 @@
     <div class="bt-alert bt-alert-muted" style="margin-top:12px">
       Evalué <strong>${d.evaluados}</strong> combinaciones (descarté ${d.descartados_muestra} por muestra &lt; ${d.min_muestra}).
       <strong>${d.robustos}</strong> superan significancia (FDR α=${d.alpha}); <strong>${d.sobreviven_oos}</strong> se mantienen fuera de muestra.
-      Descubierto en el ${Math.round((sp.train_frac || 0.7) * 100)}% antiguo (${sp.train_n} bets, hasta ${esc(sp.fecha_corte || "—")}); probado en el ${sp.test_n} más recientes.
+      Buscado en el ${Math.round((sp.train_frac || 0.7) * 100)}% más antiguo (${sp.train_n} apuestas, hasta ${esc(sp.fecha_corte || "—")}); comprobado en las ${sp.test_n} más recientes.
       <br><em>Filtrar el pasado es exploración estadística: el rendimiento histórico no garantiza el futuro.</em>
     </div>`;
 
@@ -2375,10 +2362,10 @@
       </div>
       <div class="bt-cand-metrics">
         <span>n=${c.n}</span>
-        <span>WR ${fmtp(c.winrate * 100)}</span>
+        <span>${fmtp(c.winrate * 100)} acierto</span>
         <span title="break-even de la cuota media">BE ${fmtp(c.break_even * 100)}</span>
-        <span>ROI train <strong style="color:${trCol}">${fmtp(c.roi_train)}</strong></span>
-        <span>ROI test ${teTxt}</span>
+        <span>ROI al buscar <strong style="color:${trCol}">${fmtp(c.roi_train)}</strong></span>
+        <span>ROI al comprobar ${teTxt}</span>
       </div>
       <button class="bt-cand-apply" data-action="bt-apply" data-bt-idx="${i}">Aplicar este filtro</button>
     </div>`;
@@ -2404,17 +2391,17 @@
 
     /* ── Tab: Compounding Tracker (B9) ── */
     function renderCompounding() {
-      if (!DATA?.apuestas?.length) return `<div class="section-header">Interés compuesto</div><div class="card empty-start"><p>Aquí verás cómo habría crecido tu bank reinvirtiendo las ganancias. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
+      if (!DATA?.apuestas?.length) return `<div class="section-header" role="heading" aria-level="2">Interés compuesto</div><div class="card empty-start"><p>Aquí verás cómo habría crecido tu capital reinvirtiendo las ganancias. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
       const capChip = (val, label) => `<button class="bt-chip${_ct.cap === val ? " active" : ""}" data-ct-cap="${val == null ? "" : val}">${label}</button>`;
-      return `<div class="section-header">Interés <span>compuesto</span></div>
-    <div class="explainer" style="margin-bottom:14px">Recorre todo tu historial, sin filtros, apostando un % fijo de un bank que se recalcula cada mes. Puedes poner un tope a la unidad.</div>
+      return `<div class="section-header" role="heading" aria-level="2">Interés <span>compuesto</span></div>
+    <div class="explainer" style="margin-bottom:14px">Recorre todo tu historial, sin filtros, apostando un % fijo de un capital que se recalcula cada mes. Puedes poner un tope a la unidad.</div>
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">Parámetros</div>
+      <div class="card-title" role="heading" aria-level="3">Parámetros</div>
       <div class="bt-form">
-        <label class="bt-field"><span>Bank inicial</span>
+        <label class="bt-field"><span>Capital inicial</span>
           <div class="bt-input-wrap"><span class="bt-prefix">u</span><input class="bt-input" type="text" inputmode="decimal" data-ct-input="bank_inicial" value="${esc(_ct.bank_inicial)}"></div>
         </label>
-        <label class="bt-field"><span>% de unidad por apuesta</span>
+        <label class="bt-field"><span>% del capital por apuesta</span>
           <div class="bt-input-wrap"><input class="bt-input" type="text" inputmode="decimal" data-ct-input="pct" value="${esc(_ct.pct)}"><span class="bt-prefix">%</span></div>
         </label>
       </div>
@@ -2433,10 +2420,10 @@
       <div class="kpi"><div class="kpi-label">Bankroll final</div><div class="kpi-value accent">${fmtC(r.bank_final)}</div></div>
       <div class="kpi"><div class="kpi-label">Return</div><div class="kpi-value ${signColor(r.neto)}">${r.bank_inicial > 0 ? (r.neto >= 0 ? "+" : "") + (r.neto / r.bank_inicial * 100).toFixed(1) + "%" : "—"}</div></div>
     </div>
-    <div class="card" style="margin:10px 0"><div class="card-title">Evolución del bank</div>${chartPlaceholder("chartCompounding", "bt2", true)}</div>
-    <div class="card"><div class="card-title">Desglose año/mes</div>
+    <div class="card" style="margin:10px 0"><div class="card-title" role="heading" aria-level="3">Evolución del capital</div>${chartPlaceholder("chartCompounding", "bt2", true)}</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Desglose año/mes</div>
       <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Mes</th><th>Bank inicial</th><th>Neto del mes</th><th>Bank final</th></tr></thead>
+      <thead><tr><th>Mes</th><th>Capital inicial</th><th>Neto del mes</th><th>Capital final</th></tr></thead>
       <tbody>${desglose.map(m => {
         // desglose_mensual (analytics.py:_bt_metricas_neto) no trae bank_ini directo:
         // se deriva del neto acumulado (neto_fin = neto al cierre del mes; neto_fin − pl = neto al inicio).
@@ -2446,15 +2433,15 @@
       }).join("")}</tbody>
       </table></div>
     </div>
-    ${r.quiebra ? `<div class="bt-alert bt-alert-danger" style="margin-top:10px">El bank llegó a 0u el ${esc(r.fecha_quiebra || "")} y la simulación se detuvo ahí.</div>` : ""}`;
+    ${r.quiebra ? `<div class="bt-alert bt-alert-danger" style="margin-top:10px">El capital llegó a 0u el ${esc(r.fecha_quiebra || "")} y la simulación se detuvo ahí.</div>` : ""}`;
     }
 
     async function runCompounding() {
       if (_ct.loading) return;
       const bank = parseFloat(_ct.bank_inicial), pct = parseFloat(_ct.pct);
       const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El bank inicial debe ser mayor que 0."); return; }
-      if (!(pct > 0) || pct > 100) { errEl("El % de unidad debe estar entre 0 y 100."); return; }
+      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0."); return; }
+      if (!(pct > 0) || pct > 100) { errEl("El % del capital debe estar entre 0 y 100."); return; }
       const payload = { bank_inicial: bank, modo_stake: "porcentaje", stake_valor: pct, filtros: {} };
       if (_ct.cap) payload.stake_cap = _ct.cap;
       const btn = document.querySelector("[data-action='ct-run']");
@@ -2491,7 +2478,7 @@
     /* ── Tab: Apuestas ── */
     function renderApuestas() {
       const deportesUnicos = ["Todos", ...new Set(DATA.apuestas.map(a => a.deporte).filter(Boolean))];
-      return `<div class="section-header">Historial de apuestas</div>
+      return `<div class="section-header" role="heading" aria-level="2">Historial de apuestas</div>
     <div class="g-toolbar">
       <button class="btn-add" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
       <button class="btn-unidad" data-action="open-unidad" title="Cambiar cuánto dinero vale 1 unidad">1u vale ${esc(fmtEq(1).replace("≈ ", ""))}</button>
@@ -2576,7 +2563,7 @@
         lista += f.row;
       });
       return `${filtroBanner}<div class="card wlog-card">
-      <div class="card-head"><div class="card-title">${ordenado.length} apuesta${ordenado.length !== 1 ? "s" : ""}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length} apuesta${ordenado.length !== 1 ? "s" : ""}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
       <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
@@ -2752,7 +2739,15 @@
       // INV-XCUT-20: EV del ticket frente a la línea justa de la referencia (1xBet) al registrar el pick.
       const evTxt = _evRefTexto(a);
       const evHtml = evTxt ? `<div class="bet-meta" style="color:${evTxt.color}">${evTxt.html}</div>` : "";
-      return `<div class="bet-item"><div class="bet-dot ${icon}" title="${statusLabel}" role="img" aria-label="${statusLabel}">${_STATUS_LETRA[a.status] || "J"}</div><div class="bet-info"><div class="bet-teams">${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right"><div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}</div></div>`;
+      return `<div class="bet-item"><div class="bet-dot ${icon}" title="${statusLabel}" role="img" aria-label="${statusLabel}">${_STATUS_LETRA[a.status] || "J"}</div><div class="bet-info"><div class="bet-teams">${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right"><div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}${_accionFila(a)}</div></div>`;
+    }
+    // INV-MINI-54: corregir donde se ve. Pendiente → «Liquidar»; resuelta → editar.
+    function _accionFila(a) {
+      if (a.row_id == null) return "";
+      const lbl = esc((a.equipo2 || "").startsWith("PARLAY") ? _parlayLbl(a) : partidoDe(a));
+      return a.status === "pending"
+        ? `<button class="bet-act" data-action="edit-bet" data-rowid="${a.row_id}" aria-label="Liquidar ${lbl}">Liquidar</button>`
+        : `<button class="btn-edit bet-act-ico" data-action="edit-bet" data-rowid="${a.row_id}" aria-label="Editar ${lbl}" title="Editar">${ico("edit")}</button>`;
     }
 
     /* ── Charts ── */
@@ -2940,7 +2935,7 @@
       const mesCal = e.target.closest("[data-mescal-dir]");
       if (mesCal) { haptic("select"); cambiarMesCal(parseInt(mesCal.dataset.mescalDir, 10)); return; }
       const calDay = e.target.closest("[data-cal-day]");
-      if (calDay) { haptic("select"); calSelectDay(calDay.dataset.calDay); return; }
+      if (calDay) { haptic("select"); calSelectDay(calDay.dataset.calDay, true); return; }
       // «Ver las N de ese día» (tarjeta del último día en Resumen) → Calendario en ese día.
       const gotoDia = e.target.closest("[data-goto-dia]");
       if (gotoDia) {
@@ -3365,7 +3360,7 @@
       const a = (rowId !== null) ? (_findApuestaByRowId(rowId) || {}) : {};
       const v = {
         eq1: a.equipo1 || "", eq2: a.equipo2 || "", tipo: a.tipo || "", cuota: a.cuota || "",
-        monto: a.monto || "", dep: a.deporte || "", liga: a.liga || "",
+        monto: a.monto || (rowId === null ? "1" : ""), dep: a.deporte || "", liga: a.liga || "",
         fecha: a.fecha_partido || "",
         hora: a.hora_partido || "",
         status: a.status || "pending",
@@ -3435,7 +3430,7 @@
         <!-- Cuota (solo apuesta simple) y unidades (un solo campo para simple y parlay) en la misma fila -->
         <div class="m-row">
           <div class="m-group" id="mCuotaWrap"><label class="m-label" for="mCuota">Cuota</label><input id="mCuota" class="m-input" type="text" inputmode="decimal" value="${esc(String(v.cuota))}" placeholder="ej. 1.85" autocomplete="off"></div>
-          <div class="m-group"><label class="m-label" for="mMonto">Unidades <span class="m-hint">(1u = ${unidadHint})</span></label><input id="mMonto" class="m-input" type="text" inputmode="decimal" value="${esc(String(v.monto))}" placeholder="1" autocomplete="off"></div>
+          <div class="m-group"><label class="m-label" for="mMonto">Unidades <span class="m-hint">(1u = ${unidadHint})</span></label><input id="mMonto" class="m-input" type="text" inputmode="decimal" value="${esc(String(v.monto))}" placeholder="ej. 1" autocomplete="off"></div>
         </div>
 
         <!-- Campos comunes (deporte, liga, fecha, hora) -->
@@ -3841,8 +3836,8 @@
       // vacío borraba las notas guardadas (incluido el resumen de patas del parlay).
       const notasCambiaron = notasVis !== (notasEl?.dataset.orig || "").trim();
 
-      if (!monto) { showErr("Escribe las unidades apostadas (por ejemplo 1 o 0,5)."); return; }
-      if (!(montoN > 0)) { showErr("Las unidades deben ser mayores que 0."); return; }
+      if (!monto) { showErr("Escribe las unidades apostadas (por ejemplo 1 o 0,5).", "mMonto"); return; }
+      if (!(montoN > 0)) { showErr("Las unidades deben ser mayores que 0.", "mMonto"); return; }
 
       let payload;
 
@@ -3899,7 +3894,7 @@
         const cuotaN = _num(document.getElementById("mCuota")?.value);
         const cuota = cuotaN > 0 ? String(cuotaN) : "";
         const faltan = [!eq1 && "equipo 1", !eq2 && "equipo 2", !tipo && "tipo de apuesta", !cuota && "cuota"].filter(Boolean);
-        if (faltan.length) { showErr(`Falta: ${faltan.join(", ")}.`); return; }
+        if (faltan.length) { showErr(`Falta: ${faltan.join(", ")}.`, [!eq1 && "mEq1", !eq2 && "mEq2", !tipo && "mTipo", !cuota && "mCuota"].filter(Boolean)); return; }
 
         // Notas del OCR (ocultas) + las que escribe el usuario: antes las del OCR pisaban las suyas.
         const notasOcr = (document.getElementById("mNotas")?.value || "").trim();
@@ -4000,6 +3995,29 @@
       } finally { _borrando = false; _setRefreshing(false); }
     }
 
-    function showErr(msg) { const el = document.getElementById("mErr"); if (el) { el.textContent = msg; el.style.display = "block"; } }
+    // INV-MINI-54: el error se ve junto al campo (aria-invalid + foco); el pie repite el texto.
+    function showErr(msg, campos) {
+      document.querySelectorAll(".m-field-err").forEach(e => e.remove());
+      document.querySelectorAll('[aria-invalid="true"]').forEach(e => e.removeAttribute("aria-invalid"));
+      const el = document.getElementById("mErr");
+      if (el) { el.textContent = msg; el.style.display = "block"; }
+      [].concat(campos || []).forEach((id, i) => {
+        const f = document.getElementById(id);
+        if (!f) return;
+        f.setAttribute("aria-invalid", "true");
+        if (i) return;
+        const m = document.createElement("div");
+        m.className = "m-field-err"; m.id = id + "Err"; m.textContent = msg;
+        f.setAttribute("aria-describedby", m.id);
+        f.insertAdjacentElement("afterend", m);
+        f.focus();
+      });
+    }
+    document.addEventListener("input", e => {
+      const f = e.target;
+      if (!f || f.getAttribute?.("aria-invalid") !== "true") return;
+      f.removeAttribute("aria-invalid"); f.removeAttribute("aria-describedby");
+      document.getElementById(f.id + "Err")?.remove();
+    });
 
     cargarDatos();

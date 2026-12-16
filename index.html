@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216e">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216f">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -3325,14 +3325,31 @@
     .wl-foot .wl-actions { margin-top: 0; }
     .bt-search-btn, .bt-run.bt-run-sec { background: var(--card2); color: var(--text); }
     .card .bt-chip:not(.active), .card .range-chip:not(.active) { background: var(--card2); color: var(--text); }
-    .sub-nav { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+    .sub-nav { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; }
+    .sub-chip { scroll-snap-align: start; }
     .cal-jugando { color: var(--pend); font-family: var(--font-head); font-weight: 800; }
     .delta, .btn-unidad, .bt-chip[data-ct-cap] { text-transform: none; }
     .momentum-controls { flex-wrap: nowrap; }
     .m-switch { background: var(--card); border: 2px solid var(--text-3); }
     .m-switch:checked { background: var(--hl); border-color: var(--hl); }
     .m-switch:checked::after { background: var(--on-hl); }
-    .m-input::placeholder, .bt-input::placeholder { color: var(--text-3); opacity: 1; }
+    .m-input::placeholder, .bt-input::placeholder, .ed-form input::placeholder { color: var(--text-3); opacity: 1; }
+    .m-input[aria-invalid="true"] { border-color: var(--loss); box-shadow: inset 0 -2px 0 var(--loss); }
+    .m-field-err { margin-top: 6px; font-size: 13px; color: var(--loss); font-weight: 600; }
+    .bet-item { align-items: flex-start; }
+    .bet-act { margin-top: 6px; min-height: 36px; padding: 0 12px; background: var(--card2); color: var(--text); border: 0; font: 700 14px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+    .bet-act::before { content: ""; position: absolute; inset: -4px 0; }
+    .bet-act { position: relative; }
+    .bet-act-ico { margin-top: 4px; }
+    .cal-num { font-size: 13px; }
+    .cal-net { font-size: 13px; }
+    .bet-sub, .wl-tag { font-size: 13px; }
+    .sec-intro { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+    .kelly-scale { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); margin: 4px 0 8px; }
+    .range-lbl { align-self: center; font-size: 13px; color: var(--text-2); margin-right: 4px; }
+    .ed-card.ed-compact { padding-top: 10px; padding-bottom: 10px; }
+    .ed-card.ed-compact .ed-note { margin: 4px 0 0; }
+    .mb-v:not(.red), .rolling-kpi-val:not(.red) { color: var(--text); }
     .bet-legs { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--text-2); }
     .bet-legs b { color: var(--text); font-weight: 700; }
     .leg-ctx { color: var(--text-3); }
@@ -3752,7 +3769,7 @@
       .bottom-nav { padding-top: 16px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261216e"></script>
+  <script src="assets/boot.js?v=20261216f"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3790,11 +3807,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216e"></script>
+  <script src="assets/app.js?v=20261216f"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216e"></script>
-  <script src="assets/pico.js?v=20261216e"></script>
+  <script src="assets/edge.js?v=20261216f"></script>
+  <script src="assets/pico.js?v=20261216f"></script>
 </body>
 
 </html>

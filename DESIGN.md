@@ -209,7 +209,7 @@ Una paleta de transmisión: verde de cancha profundo, tiza, un amarillo que señ
 ### Named Rules
 **The Yellow Is Not Data Rule.** El amarillo de transmisión marca lo elegido, la acción principal y lo que cambió; ninguna cifra, barra o serie de gráfica se pinta en amarillo (`.accent` en cifras cae a `--text`; la barra de Kelly es tiza en oscuro y verde de cancha en claro). En claro, lo que en oscuro sería amarillo como subrayado o foco pasa a verde de cancha.
 
-**The Result Colors Only Rule.** Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo grande se escribe en tiza, no en verde.
+**The Result Colors Only Rule.** Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo protagonista (héroe, neto del mes, neto total, KPI «Neto») se escribe en tiza y solo el negativo va en rojo (`netColor()`); verde y rojo quedan para variaciones pequeñas con signo, filas y resultados. Una cifra se muestra con la misma precisión en todas las pantallas (hasta 2 decimales; las celdas del calendario abrevian).
 
 **The Fixed Shell Rule.** Cabecera, barra de navegación y rótulos son verde de cancha en los dos temas; el tema solo cambia el contenido.
 
