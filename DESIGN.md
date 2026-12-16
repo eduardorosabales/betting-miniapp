@@ -168,7 +168,7 @@ llevan el signo menos tipográfico (−), no el guion.
 
 ## Layout
 
-- **Móvil (por defecto):** una columna, cabecera fija translúcida arriba y barra de 5 pestañas abajo
+- **Móvil (por defecto):** una columna, cabecera fija translúcida arriba y barra de 4 pestañas abajo
   (68px + zona segura). Tarjetas separadas 12px, relleno interno 18px.
 - **Escritorio (≥768px):** barra lateral de 236px con el logo y la navegación; contenido centrado con
   máximo de 980px y márgenes de 32px. A partir de 1100px algunas rejillas pasan a más columnas.
@@ -218,7 +218,7 @@ Fondo de tarjeta, borde de 1px, radio 14px, alto 46px, 16px. Foco: borde índigo
 
 ### Navegación
 
-Barra inferior de 5 grupos (icono en cápsula de 48×30 + etiqueta de 12px). Inactivo: tinta mínima; activo:
+Barra inferior de 4 grupos (Resumen, Gráficas, Historial y Análisis) (icono en cápsula de 48×30 + etiqueta de 12px). Inactivo: tinta mínima; activo:
 tinta con la cápsula rellena. En escritorio pasa a la barra lateral, con filas de 44px.
 
 ### Hoja modal

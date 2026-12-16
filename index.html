@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216a">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216b">
   <title>Betting Stats</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3016,6 +3016,12 @@
     @media (max-width: 479px) { .m-date-row { flex-wrap: wrap; } .m-date-row > .m-input.m-hora { flex: 1 1 100%; } }
     .m-row:has(> [hidden]) { grid-template-columns: 1fr; }
     .nowrap { white-space: nowrap; }
+    /* Historial con editar/borrar en cada fila (antes en la pestaña Gestión, INV-MINI-50). */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .wl-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+    .wl-tag.green { color: var(--win); background: var(--win-bg); }
+    .wl-tag.red { color: var(--loss); background: var(--loss-bg); }
+    .wl-acc { white-space: nowrap; }
     @media (max-width: 767px) { .g-count { flex-basis: 100%; margin-left: 0; order: 3; } }
     .m-date-row > .m-input { flex: 1; min-width: 0; }
     .m-legs-ro { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; }
@@ -3378,6 +3384,9 @@
       .wager-log th:nth-child(7) { width: 78px; }
       .wager-log th:nth-child(8) { width: 100px; }
       .wager-log th:nth-child(9) { width: 84px; }
+      .wager-log th.wl-acc { width: 86px; }
+      .wager-log .wl-acc .btn-edit, .wager-log .wl-acc .btn-del { width: 34px; height: 34px; }
+      .wager-log .wl-acc .btn-edit { margin-right: 4px; }
 
       .wager-log .wl-ret {
         font-size: 13.5px;
@@ -3388,7 +3397,7 @@
       }
     }
   </style>
-  <script src="assets/boot.js?v=20261216a"></script>
+  <script src="assets/boot.js?v=20261216b"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3426,11 +3435,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216a"></script>
+  <script src="assets/app.js?v=20261216b"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216a"></script>
-  <script src="assets/pico.js?v=20261216a"></script>
+  <script src="assets/edge.js?v=20261216b"></script>
+  <script src="assets/pico.js?v=20261216b"></script>
 </body>
 
 </html>

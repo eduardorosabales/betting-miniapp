@@ -180,7 +180,8 @@
       Chart.defaults.animations = {};
     } else if (typeof Chart !== "undefined") {
       // Al cambiar de pestaña las gráficas se recrean: 300 ms en vez del segundo por defecto.
-      Chart.defaults.animation = { duration: 300 };
+      // Solo la duración: reemplazar el objeto entero borra la curva («this._fn is not a function»).
+      Chart.defaults.animation.duration = 300;
     }
 
     // ── Sesión web (Telegram Login Widget) ───────────────────────────────────────
@@ -363,10 +364,8 @@
       if (!wrap) return;
       wrap.removeAttribute("id");
       wrap.innerHTML = `<canvas id="${canvasId}"></canvas>`;
-      if (makeKey === "neto") makeChartNeto();
-      else if (makeKey === "meses") makeChartMeses();
+      if (makeKey === "meses") makeChartMeses();
       else if (makeKey === "dep") makeChartDep();
-      else if (makeKey === "tipo") makeChartTipo();
       else if (makeKey === "rolling") makeChartRolling();
       else if (makeKey === "cumulative") makeChartCumulative();
       else if (makeKey === "tipomix") makeChartTipoMix();
@@ -375,7 +374,6 @@
     }
 
     let DATA = null, filtroDeporte = "Todos", filtroEquipo = "";
-    let filtroEquipoGestion = "", _gListLimit = 40;
     let mesActual = null, mesesDisponibles = [];
     let charts = {}, tabActual = "resumen", cargando = false;
     // Inter llega sin bloquear: las gráficas dibujadas antes se repintan con la fuente buena.
@@ -417,29 +415,34 @@
     // Resumen). Su lista de secciones es el MISMO array ADVANCED al que edge.js y
     // pico.js añaden las suyas, así que aparecen solas; ANALISIS_ORDER las ordena:
     // primero las que ayudan a decidir, luego rendimiento y al final herramientas.
+    // ADVANCED sigue siendo el registro al que edge.js y pico.js añaden sus secciones.
     const ADVANCED = ["kelly", "capital", "patrones", "backtest", "compounding"];
-    const ANALISIS_ORDER = ["clv", "capital", "kelly", "pico", "politica", "backtest", "compounding", "patrones"];
+    // INV-MINI-50: Análisis en 4 pestañas. Una pestaña compuesta muestra varias
+    // secciones apiladas (cada una conserva su <div>, su render y sus gráficas).
+    const COMPOSITE_TABS = { ventaja: ["clv", "politica"], fondos: ["capital", "kelly", "pico"], simulador: ["backtest", "compounding"] };
+    const _PARTE_DE = {};
+    Object.entries(COMPOSITE_TABS).forEach(([t, ps]) => ps.forEach(p => { _PARTE_DE[p] = t; }));
+    const partsOf = id => COMPOSITE_TABS[id] || [id];
+    // Secciones retiradas: Gestión vive en Historial y Mes dentro del Calendario.
+    const SECTION_ALIAS = { gestion: "apuestas", mes: "calendario" };
     const NAV_GROUPS = [
       { id: "resumen",   icon: "home",    label: "Resumen",   sections: ["resumen", "semana"] },
       { id: "graficas",  icon: "chart",   label: "Gráficas",  sections: ["evolucion", "deportes", "tipos", "rolling", "temporal"] },
-      { id: "historial", icon: "list",    label: "Historial", sections: ["apuestas", "mes", "calendario"] },
-      { id: "analisis",  icon: "target",  label: "Análisis",  sections: ADVANCED, ordered: true },
-      { id: "gestion",   icon: "sliders", label: "Gestión",   sections: ["gestion"] },
+      { id: "historial", icon: "list",    label: "Historial", sections: ["apuestas", "calendario"] },
+      { id: "analisis",  icon: "target",  label: "Análisis",  sections: ["ventaja", "fondos", "simulador", "patrones"] },
     ];
-    function sectionsOf(g) {
-      if (!g.ordered) return g.sections;
-      const pos = s => { const i = ANALISIS_ORDER.indexOf(s); return i < 0 ? 99 : i; };
-      return [...g.sections].sort((a, b) => pos(a) - pos(b));
-    }
+    function sectionsOf(g) { return g.sections; }
     const SECTION_LABELS = {
       resumen: "General", semana: "7 días",
       evolucion: "Evolución", deportes: "Deportes", tipos: "Tipos", rolling: "Tendencia", temporal: "Horarios",
-      apuestas: "Apuestas", mes: "Mes", calendario: "Calendario", gestion: "Gestión",
-      kelly: "Kelly", capital: "Capital", patrones: "Patrones IA", backtest: "Simulador",
-      compounding: "Interés compuesto",
+      apuestas: "Apuestas", calendario: "Calendario",
+      ventaja: "Ventaja", fondos: "Capital", simulador: "Simulador", patrones: "Patrones IA",
     };
     let currentGroup = "resumen", _backReady = false;
-    function groupOf(sectionId) { return NAV_GROUPS.find(g => g.sections.includes(sectionId)) || null; }
+    function groupOf(sectionId) {
+      const t = _PARTE_DE[sectionId] || SECTION_ALIAS[sectionId] || sectionId;
+      return NAV_GROUPS.find(g => g.sections.includes(t)) || null;
+    }
     function haptic(kind) {
       try {
         const h = tg?.HapticFeedback; if (!h) return;
@@ -937,7 +940,6 @@
     const _RENDER_FNS = {
       resumen: () => renderResumen(),
       semana: () => renderSemana(),
-      mes: () => renderMes(),
       deportes: () => renderDeportes(),
       tipos: () => renderTipos(),
       temporal: () => renderTemporal(),
@@ -950,7 +952,6 @@
       evolucion: () => renderEvolucion(),
       apuestas: () => renderApuestas(),
       calendario: () => renderCalendario(),
-      gestion: () => renderGestion(),
       // clv / politica: registrados por assets/edge.js (INV-XCUT-16/17), que se
       // carga después y añade sus propias entradas a este objeto y a ADVANCED.
     };
@@ -965,22 +966,20 @@
       <div id="resumen"  class="section"></div>
       <div id="semana"   class="section"></div>
       <div id="evolucion" class="section"></div>
-      <div id="mes"      class="section"></div>
       <div id="deportes" class="section"></div>
       <div id="tipos"    class="section"></div>
       <div id="temporal" class="section"></div>
       <div id="rolling"  class="section"></div>
-      <div id="kelly"    class="section"></div>
-      <div id="patrones" class="section"></div>
-      <div id="capital"  class="section"></div>
-      <div id="backtest" class="section"></div>
-      <div id="compounding" class="section"></div>
       <div id="clv"      class="section"></div>
       <div id="politica" class="section"></div>
+      <div id="capital"  class="section"></div>
+      <div id="kelly"    class="section"></div>
       <div id="pico"     class="section"></div>
+      <div id="backtest" class="section"></div>
+      <div id="compounding" class="section"></div>
+      <div id="patrones" class="section"></div>
       <div id="apuestas" class="section"></div>
       <div id="calendario" class="section"></div>
-      <div id="gestion"  class="section"></div>
     </div>`;
       const nav = document.getElementById("bottomNav");
       nav.style.display = "flex";
@@ -1015,24 +1014,13 @@
       <div class="hero-metrics">
         <div class="hero-metric"><div class="hero-metric-v ${signColor(r.roi)}">${(r.roi ?? 0) >= 0 ? "+" : ""}${fmtp(r.roi)}</div><div class="hero-metric-l">ROI</div></div>
         <div class="hero-metric"><div class="hero-metric-v">${wr}%</div><div class="hero-metric-l">% acierto</div></div>
-        <div class="hero-metric"><div class="hero-metric-v">${r.wins}–${r.losses}</div><div class="hero-metric-l">Récord</div></div>
+        <div class="hero-metric"><div class="hero-metric-v">${r.wins}–${r.losses}</div><div class="hero-metric-l">Récord${r.voids ? ` · ${_pl(r.voids, "nula", "nulas")}` : ""}</div></div>
       </div>
     </section>
     ${(r.wins + r.losses) > 0 && (r.wins + r.losses) < 30 ? `<p class="note-line">Todavía son pocas apuestas (${_pl(r.wins + r.losses, "resuelta", "resueltas")}): estos números pueden cambiar mucho en las próximas semanas.</p>` : ""}
     <div class="action-row">
       <button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
       <button class="pill-btn share-card-btn" data-action="share-card">${ico("share", "ico-sm")}Compartir</button>
-    </div>`;
-      const total = r.wins + r.losses + (r.pending || 0) + (r.voids || 0);
-      const seg = (n, color) => n > 0 ? `<i style="flex:${n};background:${color}"></i>` : "";
-      const leg = (label, n, color) => `<div class="seg-item"><span class="seg-dot" style="background:${color}"></span><span class="seg-item-l">${label}</span><span class="seg-item-v">${n}</span></div>`;
-      const historial = `<div class="card">
-      <div class="card-head"><div class="card-title">Historial</div><span class="card-meta">${total} ${total === 1 ? "apuesta" : "apuestas"}</span></div>
-      <div class="seg-bar">${seg(r.wins, "var(--win)")}${seg(r.losses, "var(--loss)")}${seg(r.pending, "var(--pend)")}${seg(r.voids, "var(--text-3)")}</div>
-      <div class="seg-legend">
-        ${leg("Ganadas", r.wins, "var(--win)")}${leg("Perdidas", r.losses, "var(--loss)")}
-        ${leg("Pendientes", r.pending ?? 0, "var(--pend)")}${leg("Nulas", r.voids ?? 0, "var(--text-3)")}
-      </div>
     </div>`;
       const dinero = `<div class="card"><div class="stat-list">
       <div class="stat-row"><span class="stat-row-l">Total apostado</span><span class="stat-row-v" title="${fmt(r.apostado)}">${fmtC(r.apostado)}${eqLine(r.apostado)}</span></div>
@@ -1050,8 +1038,7 @@
       return `${typeof picoBanner === "function" ? picoBanner() : ""}${hero}
     <div class="dash-grid">${renderUltimoDia()}${renderPendientes()}</div>
     ${rachaHtml}
-    <div class="dash-grid">${historial}${renderRecentForm()}</div>
-    ${dinero}`;
+    <div class="dash-grid">${renderRecentForm()}${dinero}</div>`;
     }
 
     // Fecha de hoy en México (YYYY-MM-DD) y desplazamientos de días sobre ese texto.
@@ -1116,10 +1103,7 @@
         <button class="range-chip ${monthlyPLVista === "semanal" ? "active" : ""}" data-monthlypl-vista="semanal" aria-pressed="${monthlyPLVista === "semanal"}">Semanal</button>
       </div>
       ${chartPlaceholder("chartMonthlyPL", "monthlypl")}</div>
-    <div class="dash-grid">
-      <div class="card"><div class="card-title">Neto acumulado por mes</div>${chartPlaceholder("chartNeto", "neto")}</div>
-      <div class="card"><div class="card-title">Apostado frente a cobrado</div>${chartPlaceholder("chartMeses", "meses")}</div>
-    </div>
+    <div class="card"><div class="card-title">Apostado frente a cobrado</div>${chartPlaceholder("chartMeses", "meses")}</div>
     ${renderMomentum()}`;
     }
 
@@ -1189,52 +1173,28 @@
     <div class="card"><div class="card-title">Apuestas (${ap7.length})</div>${ap7.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap7].reverse().map(renderBetItem).join("")}</div>`;
     }
 
-    /* ── Tab: Mes ── */
-    function renderMes() {
-      if (!DATA || !mesesDisponibles.length) return '<div class="empty">No hay datos de meses</div>';
-      const idx = mesesDisponibles.indexOf(mesActual);
-      return `<div class="mes-selector">
-    <button class="mes-nav" data-mes-dir="-1" aria-label="Mes anterior" ${idx <= 0 ? "disabled" : ""}>${ico("chevL")}</button>
-    <span class="mes-label" id="mesLabel">${mesLabel(mesActual)}</span>
-    <button class="mes-nav" data-mes-dir="1" aria-label="Mes siguiente" ${idx >= mesesDisponibles.length - 1 ? "disabled" : ""}>${ico("chevR")}</button>
-  </div>
-  <div id="mesContent">${renderMesContent()}</div>`;
-    }
-    function renderMesContent() {
-      if (!mesActual) return '<div class="empty">No hay datos este mes</div>';
-      const ap = DATA.apuestas.filter(a => (a.fecha_partido || a.fecha)?.startsWith(mesActual));
+    /* ── Resumen del mes (antes la pestaña «Mes», INV-MINI-50): conteos, ROI, apostado,
+       % acierto y pico del neto acumulado del mes que muestra el Calendario. El neto
+       del mes lo da el Calendario (grafica_dias del bot), aquí no se repite. ── */
+    function _resumenMes(mes) {
+      const ap = DATA.apuestas.filter(a => (a.fecha_partido || a.fecha)?.startsWith(mes));
       let w = 0, l = 0, v = 0, p = 0, apo = 0, gan = 0;
       ap.forEach(a => { if (a.status === "win") { w++; apo += a.monto; gan += a.ganancia || a.monto || 0; } else if (a.status === "loss") { l++; apo += a.monto; } else if (a.status === "void") { v++; } else p++; });
-      const neto = gan - apo, roi = apo > 0 ? neto / apo * 100 : 0, wr = (w + l) > 0 ? (w / (w + l) * 100).toFixed(1) : "N/A";
-      const _mesData = DATA.grafica_meses.find(m => m.mes === mesActual);
-      const _netoMax = _mesData != null ? _mesData.neto_max : null;
+      if (!ap.length) return "";
+      const roi = apo > 0 ? (gan - apo) / apo * 100 : 0, wr = (w + l) > 0 ? `${(w / (w + l) * 100).toFixed(1)}%` : "—";
+      const md = DATA.grafica_meses.find(m => m.mes === mes);
+      const netoMax = md != null ? md.neto_max : null;
       return `<div class="stats-grid">
       <div class="stat-card win-card"><div class="stat-value green">${w}</div><div class="stat-label">Ganadas</div></div>
       <div class="stat-card loss-card"><div class="stat-value red">${l}</div><div class="stat-label">Perdidas</div></div>
-      <div class="stat-card pend-card"><div class="stat-value yellow">${p}</div><div class="stat-label">Pendientes</div></div>
+      <div class="stat-card pend-card"><div class="stat-value yellow">${p}</div><div class="stat-label">Pendientes${v ? ` · ${_pl(v, "nula", "nulas")}` : ""}</div></div>
     </div>
-    ${v > 0 ? `<div class="kpi-row"><div class="kpi"><div class="kpi-label">Nulas (void)</div><div class="kpi-value accent">${v}</div></div></div>` : ""}
     <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Neto del mes</div><div class="kpi-value ${signColor(neto)}">${fmts(neto)}</div>${eqLine(neto, true)}</div>
-      <div class="kpi"><div class="kpi-label">ROI</div><div class="kpi-value ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</div></div>
-    </div>
-    ${_netoMax !== null ? `<div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Pico neto (acum.)</div><div class="kpi-value ${signColor(_netoMax)}">${fmts(_netoMax)}</div><div class="kpi-note">Máximo histórico alcanzado este mes</div></div>
-    </div>`: ""}
-    <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value accent">${fmt(apo)}</div></div>
-      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}%</div></div>
-    </div>
-    <div class="card"><div class="card-title">Apuestas (${ap.length})</div>${ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : ap.slice(-12).reverse().map(renderBetItem).join("")}${ap.length > 12 ? `<button class="link-btn" data-section="apuestas">Ver todas en Historial${ico("chevR", "ico-sm")}</button>` : ""}</div>`;
-    }
-    function cambiarMes(dir) {
-      const idx = mesesDisponibles.indexOf(mesActual), nuevo = idx + dir;
-      if (nuevo < 0 || nuevo >= mesesDisponibles.length) return;
-      mesActual = mesesDisponibles[nuevo];
-      document.getElementById("mesLabel").textContent = mesLabel(mesActual);
-      document.getElementById("mesContent").innerHTML = renderMesContent();
-      const ni = mesesDisponibles.indexOf(mesActual);
-      document.querySelectorAll("[data-mes-dir]").forEach(btn => { const d = parseInt(btn.dataset.mesDir, 10), dis = (d === -1 && ni <= 0) || (d === 1 && ni >= mesesDisponibles.length - 1); btn.disabled = dis; btn.style.opacity = dis ? "0.3" : ""; btn.style.cursor = dis ? "default" : ""; });
+      <div class="kpi"><div class="kpi-label">ROI del mes</div><div class="kpi-value ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}</div></div>
+      <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value">${fmt(apo)}</div></div>
+      ${netoMax !== null ? `<div class="kpi"><div class="kpi-label">Pico del neto acumulado</div><div class="kpi-value ${signColor(netoMax)}">${fmts(netoMax)}</div></div>` : ""}
+    </div>`;
     }
 
     /* ── Tab: Calendario ──
@@ -1295,6 +1255,7 @@
       <div class="kpi"><div class="kpi-label">Neto del mes</div><div class="kpi-value ${signColor(netoMes)}">${fmts(netoMes)}</div></div>
       <div class="kpi"><div class="kpi-label">Días +/−</div><div class="kpi-value"><span class="green">${diasGanados}</span> / <span class="red">${diasPerdidos}</span></div></div>
     </div>
+    ${_resumenMes(mesCalActual)}
     <div class="cal-grid">${celdas}</div>
     <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>Sin/0</span></div>
     <div id="calDetail" class="cal-detail"><div class="empty">Toca un día para ver el detalle</div></div>`;
@@ -1343,7 +1304,6 @@
     function renderTipos() {
       const tipos = calcRoiPorTipo();
       if (!tipos.length) return `<div class="section-header">ROI por <span>tipo de apuesta</span></div><div class="empty">Necesitas al menos una apuesta ganada o perdida para ver este análisis.</div>`;
-      const maxAbsRoi = Math.max(...tipos.map(t => Math.abs(t.roi)), 1);
       const kpisMejorPeor = tipos.length > 1 ? `
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Mejor tipo</div><div class="kpi-value green" style="font-size:14px;margin-top:4px">${esc(tipos[0].tipo)}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--win);margin-top:4px">${tipos[0].roi >= 0 ? "+" : ""}${fmtp(tipos[0].roi)}</div></div>
@@ -1352,27 +1312,7 @@
       return `<div class="section-header">ROI por <span>tipo</span></div>
     ${kpisMejorPeor}
     <div class="card"><div class="card-title">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(tipos)}${chartPlaceholder("chartTipoMix", "tipomix")}</div>
-    <div class="card"><div class="card-title">ROI por tipo</div>${chartPlaceholder("chartTipo", "tipo")}</div>
-    <div class="card"><div class="card-title">Desglose por tipo</div>${renderTipoTabla(tipos)}</div>
-    <div class="card"><div class="card-title">Detalle completo</div>
-      ${tipos.map(t => {
-        const barW = Math.min(100, Math.abs(t.roi) / maxAbsRoi * 100);
-        const barColor = t.roi >= 0 ? "var(--win)" : "var(--loss)";
-        const cuotaTxt = t.cuotaMedia > 0 ? `· cuota media ${t.cuotaMedia.toFixed(2)}` : "";
-        const muestraTxt = (t.wins + t.losses) < 3 ? `<span class="muestra-chica"> · muestra pequeña</span>` : "";
-        return `<div class="tipo-item">
-          <div style="flex:1">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-              <span style="font-size:13px;font-weight:700">${esc(t.tipo)}${muestraTxt}</span>
-              <span style="font-family:var(--font-num);font-size:13px;font-weight:700;color:${barColor}">${t.roi >= 0 ? "+" : ""}${t.roi.toFixed(1)}%</span>
-            </div>
-            <div style="font-size:12px;color:var(--text-2);margin-bottom:6px">${t.wins}W·${t.losses}L·WR ${t.wr.toFixed(0)}% ${cuotaTxt}</div>
-            <div style="font-size:12px;color:${barColor};margin-bottom:6px">Neto: ${t.neto >= 0 ? "+" : ""}${fmt(t.neto)}</div>
-            <div class="tipo-bar-wrap"><div class="tipo-bar-fill" style="width:${barW}%;background:${barColor}"></div></div>
-          </div>
-        </div>`;
-      }).join("")}
-    </div>
+    <div class="card"><div class="card-title">Rendimiento por tipo</div>${renderTipoTabla(tipos)}</div>
     <div class="explainer"><strong>Tip:</strong> Enfoca tu capital en los tipos de apuesta con ROI positivo consistente. Si un tipo tiene &lt;5 apuestas, el ROI puede ser engañoso.</div>`;
     }
 
@@ -1392,8 +1332,11 @@
 
     function renderTipoTabla(tipos) {
       return `<div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Tipo</th><th>Récord</th><th>Neto</th></tr></thead>
-      <tbody>${tipos.map(t => `<tr><td>${esc(t.tipo)}</td><td>${t.wins}-${t.losses}</td><td class="num ${signColor(t.neto)}">${fmts(t.neto)}</td></tr>`).join("")}</tbody>
+      <thead><tr><th>Tipo</th><th>Récord</th><th class="num">ROI · neto</th></tr></thead>
+      <tbody>${tipos.map(t => {
+        const sub = [t.cuotaMedia > 0 ? `cuota media ${t.cuotaMedia.toFixed(2)}` : "", (t.wins + t.losses) < 3 ? "muestra pequeña" : ""].filter(Boolean).join(" · ");
+        return `<tr><td>${esc(t.tipo)}${sub ? `<div class="wlog-sub">${sub}</div>` : ""}</td><td>${t.wins}–${t.losses}<div class="wlog-sub">${t.wr.toFixed(0)}% acierto</div></td><td class="num"><span class="${signColor(t.roi)}">${t.roi >= 0 ? "+" : ""}${fmtp(t.roi)}</span><div class="wlog-sub ${signColor(t.neto)}">${fmts(t.neto)}</div></td></tr>`;
+      }).join("")}</tbody>
       </table></div>`;
     }
 
@@ -1410,29 +1353,16 @@
     function renderTemporal() {
       const data = calcTemporal();
       if (!data.porDia.length && !data.porHora.length) return `<div class="section-header">Análisis <span>temporal</span></div><div class="empty">Necesitas apuestas con fecha y hora del partido para ver en qué días y horas te va mejor.</div>`;
-      const maxAbsDia = Math.max(...data.porDia.map(d => Math.abs(d.roi)), 1);
       const maxAbsHora = Math.max(...data.porHora.map(d => Math.abs(d.roi)), 1);
       return `<div class="section-header">¿Cuándo <span>rinde más</span>?</div>
     ${data.porDia.length ? `
-    <div class="card">
-      <div class="card-title">Por día de la semana</div>
-      ${data.porDia.map(d => {
-        const barW = Math.min(100, Math.abs(d.roi) / maxAbsDia * 100);
-        const col = d.roi >= 0 ? "var(--win)" : "var(--loss)";
-        const best = d.roi === Math.max(...data.porDia.map(x => x.roi));
-        return `<div class="dia-row">
-          <span class="dia-label" style="color:${best ? "var(--accent)" : "var(--text-2)"}">${d.label}${best ? " ★" : ""}</span>
-          <div class="dia-bar-wrap"><div class="dia-bar-fill" style="width:${barW}%;background:${col}"></div></div>
-          <span class="dia-roi" style="color:${col}">${d.roi >= 0 ? "+" : ""}${d.roi.toFixed(1)}%</span>
-          <span class="dia-wl">${d.wins}W-${d.losses}L</span>
-        </div>`;
-      }).join("")}
-    </div>`: ""}
-    ${data.porDia.length ? `
     <div class="card"><div class="card-title">Por día de la semana</div>
       <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>Día</th><th>Récord</th><th>% acierto</th><th>Neto</th></tr></thead>
-      <tbody>${data.porDia.map(d => `<tr><td>${d.label}</td><td>${d.wins}-${d.losses}</td><td>${d.wr.toFixed(0)}%</td><td class="num ${signColor(d.neto)}">${fmts(d.neto)}</td></tr>`).join("")}</tbody>
+      <thead><tr><th>Día</th><th>Récord</th><th class="num">ROI</th><th class="num">Neto</th></tr></thead>
+      <tbody>${data.porDia.map(d => {
+        const best = data.porDia.length > 1 && d.roi === Math.max(...data.porDia.map(x => x.roi)) && d.roi > 0;
+        return `<tr><td>${d.label}${best ? `<div class="wlog-sub">mejor día</div>` : ""}</td><td>${d.wins}–${d.losses}<div class="wlog-sub">${d.wr.toFixed(0)}% acierto</div></td><td class="num ${signColor(d.roi)}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</td><td class="num ${signColor(d.neto)}">${fmts(d.neto)}</td></tr>`;
+      }).join("")}</tbody>
       </table></div>
     </div>`: ""}
     ${data.porHora.length ? `
@@ -1916,7 +1846,7 @@
         <div style="font-weight:650;font-size:14px;color:${col}">${titulo}</div>
         <div style="font-family:var(--font-num);font-size:13px;color:${col}">edge ${edgeP}/stake</div>
       </div>
-      <div style="font-size:12px;color:var(--text-2);margin-top:6px;line-height:1.5">${detalle}</div>
+      <div style="font-size:12px;color:color-mix(in srgb, var(--text-2) 55%, var(--text));margin-top:6px;line-height:1.5">${detalle}</div>
     </div>`;
       }
 
@@ -2624,6 +2554,11 @@
     function renderApuestas() {
       const deportesUnicos = ["Todos", ...new Set(DATA.apuestas.map(a => a.deporte).filter(Boolean))];
       return `<div class="section-header">Historial de apuestas</div>
+    <div class="g-toolbar">
+      <button class="btn-add" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
+      <button class="btn-unidad" data-action="open-unidad" title="Cuánto dinero vale 1 unidad">${ico("coins", "ico-sm")}1u = ${esc(fmtEq(1).replace("≈ ", ""))}</button>
+      <span class="g-count">${_pl(DATA?.apuestas?.length ?? 0, "registrada", "registradas")}</span>
+    </div>
     <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
     <div class="filter-row">${deportesUnicos.map(d => `<button class="filter-chip ${d === filtroDeporte ? "active" : ""}" data-filtro-deporte="${esc(d)}">${esc(d)}</button>`).join("")}</div>
     <div id="apuestasLista">${renderApuestasList()}</div>`;
@@ -2707,7 +2642,7 @@
       <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
-      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">A ganar</th><th>Resultado</th>${th("ganancia", "Neto", "num")}</tr></thead>
+      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">A ganar</th><th>Resultado</th>${th("ganancia", "Neto", "num")}<th class="wl-acc"><span class="sr-only">Acciones</span></th></tr></thead>
       <tbody>${filas.map(f => f.tr).join("")}</tbody>
       </table></div>
       <div class="wl-pager">
@@ -2734,6 +2669,14 @@
       const aGanar = a.potencial ? fmt(a.potencial) : "—";
       const cuota = a.cuota ? esc(String(a.cuota)) : "—";
       const idxTxt = idx ? `#${idx}` : "";
+      // Lo que mostraba la tarjeta de Gestión: CLV y EV frente a la referencia, y editar/borrar.
+      const clvTag = typeof a.clv === "number" ? `<span class="wl-tag ${a.clv >= 0 ? "green" : "red"}">CLV ${a.clv >= 0 ? "+" : ""}${(a.clv * 100).toFixed(1)}%</span>` : "";
+      const evRef = _evRefTexto(a);
+      const evLine = evRef ? `<div class="wl-meta" style="color:${evRef.color}">${evRef.html}</div>` : "";
+      const label = esc(esParlay ? `Parlay · ${a.equipo2 || ""}` : partidoDe(a));
+      const rid = a.row_id;
+      const btnEdit = `<button class="btn-edit" data-action="edit-bet" data-rowid="${rid}" aria-label="Editar ${label}" title="Editar">${ico("edit")}</button>`;
+      const btnDel = `<button class="btn-del" data-action="delete-bet" data-rowid="${rid}" data-label="${label}" aria-label="Borrar ${label}" title="Borrar">${ico("trash")}</button>`;
       const dia = diaSemanaLabel(a);
       const fechaTag = wlSortCol !== "fecha" ? `<span class="wl-tag">${esc(_wlFechaCorta(fecha))} · ${dia}</span>` : "";
       const row = `<div class="wl-row">
@@ -2741,13 +2684,14 @@
         <div class="wl-main">
           <div class="wl-teams">${partido}</div>
           <div class="wl-meta">${esc(a.liga || a.deporte || "—")} · ${mercado}</div>
-          ${suspensionHtml(a)}
-          <div class="wl-tags">${idxTxt ? `<span class="wl-tag">${idxTxt}</span>` : ""}${posTag}${fechaTag}</div>
+          ${suspensionHtml(a)}${evLine}
+          <div class="wl-tags">${idxTxt ? `<span class="wl-tag">${idxTxt}</span>` : ""}${posTag}${fechaTag}${clvTag}</div>
         </div>
         <div class="wl-right">
           <div class="wl-ret">${ret}</div>
           <div class="wl-stake">${fmt(a.monto)} @ ${cuota}</div>
           ${pend && a.potencial ? `<div class="wl-stake">gana ${aGanar}</div>` : ""}
+          <div class="wl-actions">${btnEdit}${btnDel}</div>
         </div>
       </div>`;
       const tr = `<tr>
@@ -2757,7 +2701,8 @@
         <td class="wl-mercado"><div class="wl-ellipsis">${mercado}</div><div class="wlog-sub">${esc(pos)}</div></td>
         <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num muted">${aGanar}</td>
         <td><span class="wl-badge ${cls}">${estado}</span></td>
-        <td class="num wl-ret">${pend || a.status === "void" ? `<span class="muted">—</span>` : ret}</td>
+        <td class="num wl-ret">${pend || a.status === "void" ? `<span class="muted">—</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
+        <td class="wl-acc">${btnEdit}${btnDel}</td>
       </tr>`;
       return { fecha, row, tr };
     }
@@ -2907,14 +2852,6 @@
       charts.monthlypl = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Net", data: datos.map(d => +d.neto.toFixed(2)), backgroundColor: datos.map(d => d.neto >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
-    function makeChartNeto() {
-      const c = document.getElementById("chartNeto");
-      if (!c || !DATA.grafica_meses.length) return;
-      destroyChart("neto");
-      let acum = 0;
-      charts.neto = new Chart(c, { type: "bar", data: { labels: DATA.grafica_meses.map(m => mesLabel(m.mes)), datasets: [{ label: "Neto acumulado", data: DATA.grafica_meses.map(m => { acum += m.neto; return acum; }), backgroundColor: DATA.grafica_meses.map((_, i, arr) => { let s = 0; arr.slice(0, i + 1).forEach(x => s += x.neto); return s >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85) }), borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
-    }
-
     function makeChartMeses() {
       const c = document.getElementById("chartMeses");
       if (!c || !DATA.grafica_meses.length) return;
@@ -2928,15 +2865,6 @@
       destroyChart("dep");
       const deps = [...DATA.deportes].sort((a, b) => b.roi - a.roi);
       charts.dep = new Chart(c, { type: "bar", data: { labels: deps.map(d => d.nombre), datasets: [{ label: "ROI %", data: deps.map(d => parseFloat(d.roi.toFixed(1))), backgroundColor: deps.map(d => d.roi >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v}%`, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
-    }
-
-    function makeChartTipo() {
-      const c = document.getElementById("chartTipo");
-      if (!c) return;
-      destroyChart("tipo");
-      const tipos = calcRoiPorTipo();
-      if (!tipos.length) return;
-      charts.tipo = new Chart(c, { type: "bar", data: { labels: tipos.map(t => t.tipo), datasets: [{ label: "ROI %", data: tipos.map(t => parseFloat(t.roi.toFixed(1))), backgroundColor: tipos.map(t => t.roi >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v}%`, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartRolling() {
@@ -2978,12 +2906,13 @@
       Chart.defaults.plugins.legend.labels.usePointStyle = true;
       Chart.defaults.plugins.legend.labels.pointStyle = "circle";
       Chart.defaults.interaction = { mode: "index", intersect: false };
-      if (tabActual === "evolucion") { makeChartCumulative(); makeChartMonthlyPL(); makeChartNeto(); makeChartMeses(); }
-      if (tabActual === "deportes") { makeChartDep(); }
-      if (tabActual === "tipos") { makeChartTipoMix(); makeChartTipo(); }
-      if (tabActual === "rolling") { makeChartRolling(); }
-      if (tabActual === "backtest" && _bt.res) { makeChartBacktest(); }
-      if (tabActual === "compounding" && _ct.res) { makeChartCompounding(); }
+      const cur = partsOf(tabActual);
+      if (cur.includes("evolucion")) { makeChartCumulative(); makeChartMonthlyPL(); makeChartMeses(); }
+      if (cur.includes("deportes")) { makeChartDep(); }
+      if (cur.includes("tipos")) { makeChartTipoMix(); }
+      if (cur.includes("rolling")) { makeChartRolling(); }
+      if (cur.includes("backtest") && _bt.res) { makeChartBacktest(); }
+      if (cur.includes("compounding") && _ct.res) { makeChartCompounding(); }
     }
 
     /* ── Events ── */
@@ -3055,8 +2984,6 @@
       if (advOpen) { openAdvanced(advOpen.dataset.advanced || null); return; }
       const advClose = e.target.closest("[data-advanced-close]");
       if (advClose) { closeAdvanced(); return; }
-      const mes = e.target.closest("[data-mes-dir]");
-      if (mes) { cambiarMes(parseInt(mes.dataset.mesDir, 10)); return; }
       const mesCal = e.target.closest("[data-mescal-dir]");
       if (mesCal) { haptic("select"); cambiarMesCal(parseInt(mesCal.dataset.mescalDir, 10)); return; }
       const calDay = e.target.closest("[data-cal-day]");
@@ -3102,7 +3029,6 @@
         if (act === "bt-reset") { btReset(); return; }
         if (act === "bt-search") { runSearch(); return; }
         if (act === "bt-apply") { btApply(parseInt(actEl.dataset.btIdx, 10)); return; }
-        if (act === "load-more-bets") { _gListLimit += 40; const l = document.getElementById("gLista"); if (l) l.innerHTML = renderGLista(); return; }
       }
     });
     // Teclado (INV-MINI-13, delegación global): Esc cierra la hoja; Enter/Espacio
@@ -3121,14 +3047,6 @@
         filtroEquipo = el.value; wlPage = 1;
         clearTimeout(_buscarT);
         _buscarT = setTimeout(() => { const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); }, 150);
-        return;
-      }
-
-      const gEl = e.target.closest("[data-search-equipo-gestion]");
-      if (gEl) {
-        filtroEquipoGestion = gEl.value; _gListLimit = 40;
-        clearTimeout(_buscarT);
-        _buscarT = setTimeout(() => { const l = document.getElementById("gLista"); if (l) l.innerHTML = renderGLista(); }, 150);
         return;
       }
 
@@ -3189,7 +3107,7 @@
       if (z) { handleDrop(e); }
     });
 
-    const _ALWAYS_RERENDER = new Set(["apuestas", "mes", "calendario", "gestion", "patrones", "backtest", "compounding"]);
+    const _ALWAYS_RERENDER = new Set(["apuestas", "calendario", "patrones", "backtest", "compounding"]);
 
     /* ── Sub-navegación (segmented control) del grupo activo o de la vista "Más" ── */
     function renderSubNav() {
@@ -3230,26 +3148,36 @@
     function closeAdvanced() { showGroup("resumen"); }
 
     function showTab(id) {
+      // Secciones retiradas o que viven dentro de una pestaña compuesta (INV-MINI-50):
+      // se abre la pestaña que las contiene y, si no es la primera, se baja hasta ella.
+      id = SECTION_ALIAS[id] || id;
+      const parteDestino = _PARTE_DE[id] ? id : null;
+      if (parteDestino) id = _PARTE_DE[id];
       // Liberar canvases del tab anterior antes de cambiar
-      if (tabActual === "evolucion") { destroyChart("neto"); destroyChart("meses"); destroyChart("cumulative"); destroyChart("monthlypl"); }
-      if (tabActual === "deportes") { destroyChart("dep"); }
-      if (tabActual === "tipos") { destroyChart("tipo"); }
-      if (tabActual === "rolling") { destroyChart("rolling"); }
-      if (tabActual === "backtest") { destroyChart("bt"); }
-      if (tabActual === "compounding") { destroyChart("ct"); }
+      const prev = partsOf(tabActual);
+      if (prev.includes("evolucion")) { destroyChart("meses"); destroyChart("cumulative"); destroyChart("monthlypl"); }
+      if (prev.includes("deportes")) { destroyChart("dep"); }
+      if (prev.includes("tipos")) { destroyChart("tipomix"); }
+      if (prev.includes("rolling")) { destroyChart("rolling"); }
+      if (prev.includes("backtest")) { destroyChart("bt"); }
+      if (prev.includes("compounding")) { destroyChart("ct"); }
       // Sincronizar el grupo activo con la sección destino
       const g = groupOf(id);
       if (g) currentGroup = g.id;
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      const sec = document.getElementById(id);
-      if (sec) {
-        if (_RENDER_FNS[id] && (!_renderedSections.has(id) || _ALWAYS_RERENDER.has(id))) {
-          sec.innerHTML = _RENDER_FNS[id]();
-          _renderedSections.add(id);
+      partsOf(id).forEach(pid => {
+        const sec = document.getElementById(pid);
+        if (!sec || !_RENDER_FNS[pid]) return;
+        if (!_renderedSections.has(pid) || _ALWAYS_RERENDER.has(pid)) {
+          sec.innerHTML = _RENDER_FNS[pid]();
+          _renderedSections.add(pid);
         }
         sec.classList.add("active");
-      }
+      });
       tabActual = id;
+      if (parteDestino && parteDestino !== partsOf(id)[0]) {
+        setTimeout(() => document.getElementById(parteDestino)?.scrollIntoView({ behavior: _suave(), block: "start" }), 60);
+      }
       // Estado activo de la nav inferior
       document.querySelectorAll(".nav-item").forEach(t => {
         const on = t.dataset.group === currentGroup;
@@ -3388,7 +3316,7 @@
     let _editRowId = null;
     // Recuerda desde qué pestaña (y, si es el calendario, qué día) se abrió la
     // edición/borrado, para volver ahí en vez de saltar siempre a Gestión.
-    let _editReturnTab = "gestion", _editReturnDay = null;
+    let _editReturnTab = "apuestas", _editReturnDay = null;
     function _rememberEditOrigin() {
       _editReturnTab = tabActual;
       _editReturnDay = tabActual === "calendario" ? calDiaSel : null;
@@ -3396,21 +3324,6 @@
     function _returnToEditOrigin() {
       showTab(_editReturnTab);
       if (_editReturnTab === "calendario" && _editReturnDay) calSelectDay(_editReturnDay);
-    }
-
-    function renderGestion() {
-      return `
-  <div class="section-header">Gestión de apuestas</div>
-
-  <div class="g-toolbar">
-    <button class="btn-add" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
-    <button class="btn-unidad" data-action="open-unidad" title="Cuánto dinero vale 1 unidad">${ico("coins", "ico-sm")}1u = ${esc(fmtEq(1).replace("≈ ", ""))}</button>
-    <span class="g-count">${DATA?.apuestas?.length ?? 0} registradas</span>
-  </div>
-
-  <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo-gestion value="${esc(filtroEquipoGestion)}"></div>
-
-  <div id="gLista">${renderGLista()}</div>`;
     }
 
     // Todo bet trae `row_id` (id de Postgres); el fallback posicional (i+1) solo
@@ -3421,14 +3334,7 @@
       return DATA.apuestas.find((a, i) => _rowIdOf(a, i) === rowId) || null;
     }
 
-    function _gListaFiltrada() {
-      const term = filtroEquipoGestion.toLowerCase().trim();
-      const filt = !term ? DATA.apuestas : DATA.apuestas.filter(a => (a.equipo1 || "").toLowerCase().includes(term) || (a.equipo2 || "").toLowerCase().includes(term));
-      return [...filt].reverse();
-    }
-
-    // Tarjeta de gestión (editar/eliminar) reutilizada por la pestaña Gestión y
-    // por el detalle de día del Calendario (INV-MINI-31).
+    // Tarjeta con editar/eliminar para el detalle de día del Calendario (INV-MINI-31).
     function renderGCard(a) {
       const rowId = _rowIdOf(a, DATA.apuestas.indexOf(a));
       const stCls = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
@@ -3455,18 +3361,6 @@
         </div>
       </div>
     </div>`;
-    }
-
-    function renderGLista() {
-      if (!DATA?.apuestas?.length) return '<div class="empty">Sin apuestas registradas</div>';
-      const lista = _gListaFiltrada();
-      if (!lista.length) return `<div class="empty">${filtroEquipoGestion.trim() ? `Ninguna apuesta coincide con «${esc(filtroEquipoGestion.trim())}».` : "No hay apuestas registradas."}</div>`;
-      const visibles = lista.slice(0, _gListLimit);
-      const cards = visibles.map(renderGCard).join("");
-      const more = lista.length > visibles.length
-        ? `<button class="retry-btn ghost" data-action="load-more-bets" style="width:100%;margin-top:8px">Cargar más · ${lista.length - visibles.length} restantes</button>`
-        : "";
-      return cards + more;
     }
 
     /* ── Viewport helper ── */
