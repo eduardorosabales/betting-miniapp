@@ -130,7 +130,7 @@
 
   function _renderPrecio() {
     const p = DATA?.precio;
-    if (!p || !p.n_con_mejor) return `<div class="ed-card"><h4>Precio (line shopping)</h4><p class="ed-note">Ninguna apuesta tiene todavía la «Cuota mejor vista». Apúntala al registrar o editar una apuesta y aquí verás cuánto dejas en la mesa por no comparar casas.</p></div>`;
+    if (!p || !p.n_con_mejor) return `<div class="ed-card"><h4>Comparar casas</h4><p class="ed-note">Ninguna apuesta tiene todavía la «Cuota mejor vista». Apúntala al registrar o editar una apuesta y aquí verás cuánto dejas en la mesa por no comparar casas.</p></div>`;
     const casas = (p.por_casa || []).slice(0, 8).map(c => `<tr>
       <td>${esc(c.casa)}</td><td class="n">${c.n}</td>
       <td class="n" style="color:${(c.roi ?? 0) >= 0 ? "var(--win)" : "var(--loss)"}">${c.roi == null ? "—" : fmtp(c.roi)}</td>
@@ -370,7 +370,7 @@
     if (_reglasError) return `<p class="ed-note">${esc(_reglasError)} <button class="ed-btn ghost small" data-ed-action="reglas-reload">Reintentar</button></p>`;
     if (!_reglas) return `<p class="ed-note">Cargando…</p>`;
     const filas = (_reglas.reglas || []);
-    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Encuéntralas en <b>Simulador → Buscar el mejor filtro</b> y congela las que aguanten el holdout, o crea una abajo.</p>`;
+    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Encuéntralas en <b>Simulador → Buscar el mejor filtro</b> y congela las que aguanten el holdout (la parte del historial que el buscador no usó), o crea una abajo.</p>`;
     return filas.map(_renderReglaRow).join("");
   }
 
