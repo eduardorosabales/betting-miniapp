@@ -12,10 +12,12 @@ colors:
   chalk-2: "#B4D6C2"
   chalk-3: "#9CC4AD"
   broadcast-yellow: "#E8C400"
+  broadcast-yellow-hover: "#F5D21A"
   on-yellow: "#111111"
   win-dark: "#4ADE80"
   loss-dark: "#FF8E82"
   pend-dark: "#F59A45"
+  on-pend: "#1A1204"
   light-ground: "#E2E8DE"
   light-card: "#F2F4EF"
   light-card-2: "#E6ECE2"
@@ -24,6 +26,8 @@ colors:
   win-light: "#11703A"
   loss-light: "#B42026"
   pend-light: "#8A5A00"
+  light-win-cell: "#DCEADF"
+  light-loss-cell: "#F2E0DE"
 typography:
   display:
     fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
@@ -192,10 +196,10 @@ Una paleta de transmisión: verde de cancha profundo, tiza, un amarillo que señ
 - **Verde de navegación** (#071C14): barra inferior y barra lateral de escritorio.
 
 ### Secondary
-- **Amarillo de transmisión** (#E8C400, texto #111111 encima): récord del marcador, botón principal («Nueva apuesta», «Guardar», CTA del récord), chip o selector elegido, pestaña activa de la barra inferior y su filete, subrayado de la pestaña activa en oscuro, foco en oscuro, filete superior del aviso, barra de carga, celda elegida del calendario, botón «Ahora», selección de texto. Hover del botón principal: #F5D21A.
+- **Amarillo de transmisión** (#E8C400, texto #111111 encima): récord del marcador, botón principal («Nueva apuesta», «Guardar», CTA del récord), contorno de 2px del chip o selector elegido y del aviso de filtro, pestaña activa de la barra inferior y su filete, subrayado de la pestaña activa en oscuro, foco en oscuro, filete superior del aviso, barra de carga, celda elegida del calendario, botón «Deshacer» del aviso, selección de texto. Hover del botón principal: #F5D21A (`--hl-hover`). Relleno amarillo macizo solo en la acción principal: uno por pantalla.
 
 ### Tertiary (resultado)
-- **Ganada** (#4ADE80 oscuro / #11703A claro), **Perdida** (#FF8E82 oscuro / #B42026 claro), **Pendiente** (#F59A45 oscuro, un naranja que no se confunde con el amarillo de selección / #8A5A00 claro). Se usan como texto de cifra con signo, como relleno de la pestaña de estado, de la pastilla de cambio a 7 días, de la racha, de los rótulos de Patrones IA y del aviso de datos viejos. Sobre su relleno el texto es #111111 en oscuro y #FFFFFF en claro (`--on-sem`). Fondos tenues al 9–14 % para celdas de calendario (en claro, #DCEADF ganado y #F2E0DE perdido).
+- **Ganada** (#4ADE80 oscuro / #11703A claro), **Perdida** (#FF8E82 oscuro / #B42026 claro), **Pendiente** (#F59A45 oscuro, un naranja que no se confunde con el amarillo de selección / #8A5A00 claro). Se usan como texto de cifra con signo, como relleno de la pestaña de estado, de la pastilla de cambio a 7 días, de los rótulos de Patrones IA y del aviso de datos viejos, y como contorno de 2px de la racha y de la etiqueta «Vencida». Sobre su relleno el texto es #111111 en oscuro y #FFFFFF en claro (`--on-sem`); sobre el naranja de pendiente de los botones del aviso de datos viejos, #1A1204 (`--on-pend`). El cobro posible de una pendiente va en texto neutro. Fondos tenues al 9–14 % para celdas de calendario (en claro, #DCEADF ganado y #F2E0DE perdido).
 
 ### Neutral
 - **Tiza** (#F2F4EF): texto en oscuro; texto de la carcasa en ambos temas; superficie de tarjeta en claro; fondo del rótulo de sección en oscuro y del tramo «nombre» del marcador.
@@ -255,7 +259,7 @@ El rótulo del partido, arriba de cada pantalla y del récord público. Tres tra
 Barras llenas en mayúsculas condensadas, 48px de alto, sin borde. **Principal:** amarillo con texto negro (hover #F5D21A); uno por pantalla o por hoja. **Secundario:** superficie de tarjeta con texto normal, hover a `--card2`. **Fantasma:** `--card2`. **Peligro** (Ventaja real): relleno de pérdida. Los botones de acción se colocan lado a lado con costura de 2px. Los enlaces de acción van en mayúsculas condensadas; en claro, subrayados con 3px de amarillo.
 
 ### Chips y pestañas
-Selectores de rango y filtros: celdas cuadradas en mayúsculas sobre la tarjeta, con 2px entre ellas; el elegido en amarillo con texto negro. Subpestañas (General / 7 días): texto en mayúsculas 16px con subrayado de 3px, amarillo en oscuro y verde de cancha en claro.
+Selectores de rango y filtros: celdas cuadradas en mayúsculas sobre la tarjeta, con 2px entre ellas; el elegido sobre `--card2` con contorno amarillo de 2px y texto normal (el amarillo macizo queda para la acción principal). Subpestañas (General / 7 días): texto en mayúsculas 16px con subrayado de 3px, amarillo en oscuro y verde de cancha en claro.
 
 ### Cards
 Cuerpo plano (`--card`, sin borde, relleno 14px 16px 16px) cuyo primer hijo es un **rótulo de transmisión**: banda a sangre de 42–44px, rótulo profundo en oscuro y verde de cancha en claro, título en tiza en mayúsculas condensadas y, si hay, una cifra resumen a la derecha en tiza verde. Las tarjetas plegables de Ventaja real usan el mismo rótulo en su `summary`.

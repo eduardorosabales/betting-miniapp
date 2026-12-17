@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216g">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216h">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -44,7 +44,9 @@
       --chalk: #F2F4EF;
       --chalk-2: #B4D6C2;
       --hl: #E8C400;
+      --hl-hover: #F5D21A;
       --on-hl: #111111;
+      --on-pend: #1A1204;
       /* Superficies del contenido (tema oscuro). */
       --bg: #0B2A1F;
       --surface: #123A2B;
@@ -1349,7 +1351,7 @@
       margin-left: auto;
       flex-shrink: 0;
       background: var(--pend);
-      color: #1A1204;
+      color: var(--on-pend);
       border: none;
       border-radius: 999px;
       padding: 0 16px;
@@ -2223,7 +2225,7 @@
     .secret-save {
       margin-top: 8px;
       background: var(--pend);
-      color: #1A1204;
+      color: var(--on-pend);
       border: none;
       border-radius: 999px;
       padding: 9px 18px;
@@ -2561,7 +2563,8 @@
       padding: 1px 6px;
       border-radius: 6px;
       font-size: 12px;
-      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
     }
 
     .pat-wrap strong {
@@ -3176,7 +3179,7 @@
     .pill-btn { min-height: 48px; background: var(--card); color: var(--text); }
     .pill-btn:hover { background: var(--card2); }
     .pill-btn.primary, .btn-add, .m-submit, .bt-run, .retry-btn:not(.ghost) { background: var(--hl); color: var(--on-hl); }
-    .pill-btn.primary:hover, .btn-add:hover { background: #F5D21A; }
+    .pill-btn.primary:hover, .btn-add:hover { background: var(--hl-hover); }
     .retry-btn.ghost, .bt-reset, .btn-unidad { background: var(--card2); color: var(--text); border: 0; }
     .link-btn { color: var(--accent); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
     :root[data-theme="light"] .link-btn { color: var(--text); text-decoration: underline; text-decoration-color: var(--hl); text-decoration-thickness: 3px; text-underline-offset: 4px; }
@@ -3214,7 +3217,8 @@
       font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em;
     }
     .range-chip:hover:not(.active), .filter-chip:hover:not(.active), .bt-chip:hover:not(.active) { color: var(--text); }
-    .range-chip.active, .filter-chip.active, .bt-chip.active, .bt-modo-row .bt-chip.active { background: var(--hl); color: var(--on-hl); }
+    /* INV-MINI-56: un solo amarillo macizo por pantalla (la acción principal). Lo seleccionado va en contorno amarillo. */
+    .range-chip.active, .filter-chip.active, .bt-chip.active, .bt-modo-row .bt-chip.active { background: var(--card2); color: var(--text); outline: 2px solid var(--hl); outline-offset: -2px; }
 
     /* ── Campos: fondo hundido con línea de base; el foco la pinta ── */
     .search-input, .m-input, .bt-input, .secret-input, .momentum-controls select {
@@ -3254,8 +3258,9 @@
     .loader-bar { background: var(--card2); }
     .loader-bar-fill { background: var(--hl); }
     .racha-badge { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border: 0; }
-    .racha-win { background: var(--win); color: var(--on-sem); }
-    .racha-loss { background: var(--loss); color: var(--on-sem); }
+    /* INV-MINI-56: la racha es un dato, no una acción: contorno del color del resultado, texto en tiza. */
+    .racha-win { background: none; color: var(--text); outline: 2px solid var(--win); outline-offset: -2px; }
+    .racha-loss { background: none; color: var(--text); outline: 2px solid var(--loss); outline-offset: -2px; }
     .stale-banner { background: var(--pend); color: var(--on-sem); border: 0; }
     .stale-banner button { color: inherit; border-color: currentColor; }
 
@@ -3283,12 +3288,12 @@
     .ed-btn.danger { background: var(--loss); color: var(--on-sem); }
     .ed-badge { font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px; }
     .ed-card { padding: 14px 16px 16px; }
-    .ed-card > h4:first-child, .ed-card-fold > summary {
+    .ed-card > h3:first-child, .ed-card-fold > summary {
       margin: -14px -16px 14px; padding: 10px 16px; min-height: 44px; background: var(--pitch); color: var(--chalk);
       font-family: var(--font-head); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: 0.04em;
     }
-    :root:not([data-theme="light"]) .ed-card > h4:first-child, :root:not([data-theme="light"]) .ed-card-fold > summary { background: #0E3325; }
-    .ed-card-fold > summary h4 { color: var(--chalk); font: inherit; letter-spacing: inherit; }
+    :root:not([data-theme="light"]) .ed-card > h3:first-child, :root:not([data-theme="light"]) .ed-card-fold > summary { background: #0E3325; }
+    .ed-card-fold > summary h3 { color: var(--chalk); font: inherit; letter-spacing: inherit; }
     .ed-card-fold > summary::after { color: var(--chalk); }
     .ed-card-fold:not([open]) > summary { margin-bottom: -16px; }
     .ed-form input, .ed-form select { border: 0; border-bottom: 2px solid var(--text-3); }
@@ -3365,6 +3370,31 @@
     .bt-reset { text-transform: uppercase; font-family: var(--font-head); font-weight: 700; letter-spacing: .04em; }
     .cal-detail { scroll-margin-top: 72px; scroll-margin-bottom: 96px; }
     .sec-intro { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+    /* ── INV-MINI-56 (cuarta crítica) ── */
+    .filtro-banner { display: flex; width: 100%; min-height: 48px; margin: 0 0 8px; padding: 8px 12px; align-items: center; justify-content: space-between; gap: 12px; background: var(--card2); color: var(--text); border: 0; outline: 2px solid var(--hl); outline-offset: -2px; font: 600 14px/1.25 var(--font-body, inherit); text-align: left; cursor: pointer; }
+    .filtro-banner .fb-x { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font: 700 13px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+    .tag-vencida { display: inline-block; margin-right: 6px; padding: 1px 5px; font: 700 11.5px/1.4 var(--font-head); text-transform: uppercase; letter-spacing: .05em; color: var(--pend); outline: 1px solid var(--pend); outline-offset: -1px; vertical-align: 1px; }
+    .wl-actions .wl-liq { margin-top: 0; min-height: 40px; }
+    .bet-legs-fold { margin-top: 6px; }
+    .bet-legs-fold > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font: 700 13px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+    .bet-legs-fold > summary::-webkit-details-marker { display: none; }
+    .bet-legs-fold > summary::after { content: "+"; font-size: 16px; }
+    .bet-legs-fold[open] > summary::after { content: "−"; }
+    .bet-legs-fold > .bet-legs { margin-top: 2px; }
+    .ed-fold > summary { justify-content: space-between; gap: 8px; list-style: none; }
+    .ed-fold > summary::-webkit-details-marker { display: none; }
+    .ed-fold > summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--text-2); }
+    .ed-fold[open] > summary::after { content: "−"; }
+    .toast.toast-con-accion { display: flex; align-items: center; gap: 16px; width: max-content; white-space: nowrap; pointer-events: auto; padding: 6px 6px 6px 16px; }
+    .toast-act { min-height: 40px; padding: 0 14px; background: none; color: var(--hl); border: 0; outline: 2px solid var(--hl); outline-offset: -2px; font: 700 14px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+    .kpi-n { margin-top: 4px; font-size: 12.5px; color: var(--text-2); }
+    .mix-legend-item { flex-wrap: wrap; }
+    .mix-bar { flex-basis: 100%; height: 6px; margin-top: 4px; background: var(--card2); }
+    .mix-bar > i { display: block; height: 100%; background: var(--text); }
+    .cal-cell.cal-futuro { background: none; outline: 1px solid var(--card2); outline-offset: -1px; }
+    .cal-dot.cal-futuro { background: none; outline: 1px solid var(--text-3); outline-offset: -1px; }
+    .bt-input-wrap .bt-input + .bt-prefix { padding: 0 12px 0 4px; }
+    .nav-atajos { display: none; }
     .kelly-scale { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); margin: 4px 0 8px; }
     .range-lbl { align-self: center; font-size: 13px; color: var(--text-2); margin-right: 4px; }
     .ed-card.ed-compact { padding-top: 10px; padding-bottom: 10px; }
@@ -3388,7 +3418,7 @@
     .bet-dot { font: 800 18px/1 var(--font-head); text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
     /* «Ahora»: relleno amarillo con texto negro. */
-    .m-now-btn { background: var(--hl); color: var(--on-hl); font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+    .m-now-btn { background: var(--card2); color: var(--text); font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 
     /* Patrones IA: rótulos llenos en el color del resultado, sin emojis. */
     .pat-hero { background: var(--chalk); color: var(--pitch); border: 0; font: 800 20px/1.15 var(--font-head); text-transform: uppercase; letter-spacing: 0.03em; padding: 12px 16px; }
@@ -3743,7 +3773,8 @@
       .wager-log th:nth-child(7) { width: 78px; }
       .wager-log th:nth-child(8) { width: 100px; }
       .wager-log th:nth-child(9) { width: 84px; }
-      .wager-log th.wl-acc { width: 86px; }
+      .wager-log th.wl-acc { width: 164px; }
+      .wager-log .wl-acc .wl-liq { min-height: 34px; margin: 0 6px 0 0; vertical-align: middle; }
       .wager-log .wl-acc .btn-edit, .wager-log .wl-acc .btn-del { width: 34px; height: 34px; }
       .wager-log .wl-acc .btn-edit { margin-right: 4px; }
 
@@ -3787,9 +3818,11 @@
       /* El marcador de la cabecera ya nombra la app: la barra lateral empieza en la navegación. */
       .sidebar-logo { display: none; }
       .bottom-nav { padding-top: 16px; }
+      .nav-atajos { display: block; margin: auto 0 0; padding: 16px 20px; font-size: 12.5px; line-height: 1.9; color: var(--chalk-2); }
+      .nav-atajos kbd { display: inline-block; min-width: 20px; margin-right: 6px; padding: 0 5px; text-align: center; font: 700 12px/18px var(--font-head); color: var(--chalk); outline: 1px solid var(--chalk-3); outline-offset: -1px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261216g"></script>
+  <script src="assets/boot.js?v=20261216h"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3827,11 +3860,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216g"></script>
+  <script src="assets/app.js?v=20261216h"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216g"></script>
-  <script src="assets/pico.js?v=20261216g"></script>
+  <script src="assets/edge.js?v=20261216h"></script>
+  <script src="assets/pico.js?v=20261216h"></script>
 </body>
 
 </html>

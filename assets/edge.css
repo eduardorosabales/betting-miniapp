@@ -5,7 +5,7 @@
    mismo lenguaje visual que el rediseño de index.html (INV-MINI-44): sin colores fijos. */
 
 .ed-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; margin: 0 0 12px; }
-.ed-card h4 { margin: 0 0 12px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ed-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ed-note { font-size: 13px; color: var(--text-2); line-height: 1.6; margin: 8px 0 0; text-wrap: pretty; max-width: 68ch; }
 .ed-note + .ed-btn { margin-top: 12px; }
 .ed-note b { color: var(--text); }
@@ -58,7 +58,7 @@
 .ed-verdict.sin_ventaja { color: var(--loss); }
 .ed-card-fold > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ed-card-fold > summary::-webkit-details-marker { display: none; }
-.ed-card-fold > summary h4 { margin: 0; }
+.ed-card-fold > summary h3 { margin: 0; }
 .ed-card-fold > summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--text-2); }
 .ed-card-fold[open] > summary { margin-bottom: 12px; }
 .ed-card-fold[open] > summary::after { content: "−"; }

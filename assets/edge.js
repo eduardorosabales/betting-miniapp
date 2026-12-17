@@ -70,7 +70,7 @@
          #${esc(r.row_id)} ${esc(r.partido)} — ${esc(r.fecha_partido)} <span style="color:var(--loss)">(${r.dias} d)</span>
        </div>`).join("");
     return `<div class="ed-card">
-      <h4>Salud de los datos</h4>
+      <h3>Salud de los datos</h3>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Resueltas</div><div class="v">${fmtPct1(s.pct_resueltas)}</div><div class="s">${s.resueltas}/${s.total}</div></div>
         <div class="ed-kpi"><div class="l">Stake asumido</div><div class="v">${fmtPct1(s.pct_stake_asumido)}</div><div class="s">${_pl(s.n_stake_asumido, "apuesta", "apuestas")}</div></div>
@@ -89,7 +89,7 @@
     const t = r.todas, s = r.solo_stake_real;
     const delta = r.delta_roi_pp;
     return `<div class="ed-card">
-      <h4>ROI con stake real</h4>
+      <h3>ROI con stake real</h3>
       <p class="ed-note">${r.n_excluidas} apuesta(s) usan un monto asumido (no el real apostado). Comparación con y sin ellas:</p>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">ROI (todas)</div><div class="v" style="color:${t.roi >= 0 ? "var(--win)" : "var(--loss)"}">${fmtp(t.roi)}</div><div class="s">n=${t.n}</div></div>
@@ -113,13 +113,13 @@
     const c = DATA?.clv;
     if (!c) return "";
     return `<div class="ed-card">
-      <h4>CLV — Closing Line Value ${_badgeVeredicto(c.veredicto)}</h4>
+      <h3>CLV — Closing Line Value ${_badgeVeredicto(c.veredicto)}</h3>
       <p class="ed-note">Compara la cuota que tomaste contra la cuota de <b>cierre</b> (justo antes del inicio). Es la métrica que dice si tienes ventaja real <b>mucho antes</b> de que el resultado (ganar/perder) tenga suficiente muestra — con 150 apuestas ya converge, el ROI necesita miles.</p>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Apuestas con cierre</div><div class="v">${c.n}</div><div class="s">${fmtPct1(c.cobertura)} del historial prepartido</div></div>
         <div class="ed-kpi"><div class="l">CLV medio</div><div class="v" style="color:${(c.clv_medio || 0) >= 0 ? "var(--win)" : "var(--loss)"}">${fmtPctS(c.clv_medio)}</div></div>
         <div class="ed-kpi"><div class="l">Bate al cierre</div><div class="v">${fmtPct1(c.beat_rate)}</div><div class="s">${c.beats}/${c.n} por encima del cierre</div></div>
-        <div class="ed-kpi"><div class="l">IC 95%</div><div class="v" style="font-size:13px">${fmtPct1(c.wilson_low)} – ${fmtPct1(c.wilson_high)}</div></div>
+        <div class="ed-kpi"><div class="l">Rango probable</div><div class="v" style="font-size:13px">${fmtPct1(c.wilson_low)} – ${fmtPct1(c.wilson_high)}</div><div class="s">dónde está tu «bate al cierre» real, con un 95 % de confianza (IC 95 %)</div></div>
       </div>
       ${DATA?.valor_ref?.nombre_ref ? `<p class="ed-note">Cierre de referencia: <b>${esc(DATA.valor_ref.nombre_ref)}</b> sin su margen (si no cotiza el partido, el consenso de las demás casas).</p>` : ""}
       ${c.n_en_vivo ? `<p class="ed-note">${c.n_en_vivo === 1 ? "1 apuesta <b>en vivo</b> (publicada" : `${c.n_en_vivo} apuestas <b>en vivo</b> (publicadas`} después del inicio) no ${c.n_en_vivo === 1 ? "entra" : "entran"} al CLV: la cuota en juego se mueve con el marcador y no es comparable con el cierre prepartido.</p>` : ""}
@@ -130,7 +130,7 @@
 
   function _renderPrecio() {
     const p = DATA?.precio;
-    if (!p || !p.n_con_mejor) return `<div class="ed-card ed-compact"><h4>Comparar casas</h4><p class="ed-note">Aún sin datos: apunta la «Cuota mejor vista» al registrar una apuesta.</p></div>`;
+    if (!p || !p.n_con_mejor) return `<div class="ed-card ed-compact"><h3>Comparar casas</h3><p class="ed-note">Aún sin datos: apunta la «Cuota mejor vista» al registrar una apuesta.</p></div>`;
     const casas = (p.por_casa || []).slice(0, 8).map(c => `<tr>
       <td>${esc(c.casa)}</td><td class="n">${c.n}</td>
       <td class="n" style="color:${(c.roi ?? 0) >= 0 ? "var(--win)" : "var(--loss)"}">${c.roi == null ? "—" : fmtp(c.roi)}</td>
@@ -138,7 +138,7 @@
     const mejorEn = (p.mejor_precio_en || []).slice(0, 5)
       .map(x => `${esc(x.casa)} (${x.veces})`).join(" · ");
     return `<div class="ed-card">
-      <h4>Precio — dinero dejado en la mesa</h4>
+      <h3>Precio — dinero dejado en la mesa</h3>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Valor esperado cedido</div><div class="v" style="color:var(--loss)">${fmtC(p.perdido_esperado)}</div></div>
         <div class="ed-kpi"><div class="l">Realizado (en ganadas)</div><div class="v" style="color:var(--loss)">${fmtC(p.perdido_realizado)}</div></div>
@@ -157,7 +157,7 @@
     if (!v) return "";
     const nom = esc(v.nombre_ref || "1xBet");
     if (!v.n) {
-      return `<div class="ed-card"><h4>Valor al apostar vs ${nom}</h4>
+      return `<div class="ed-card"><h3>Valor al apostar vs ${nom}</h3>
         <p class="ed-note">Todavía no hay picks con el precio de ${nom} consultado al registrarlos. Se llena solo con la consulta de precio al ingerir (deportes activados en el bot); cada pick nuevo compara la cuota del ticket con la línea justa (sin margen) de ${nom}, con lo que pagan las demás casas y con el cierre.</p>
         ${v.n_otra_fuente ? `<p class="ed-note">${v.n_otra_fuente} pick(s) se consultaron cuando ${nom} no cotizaba (se usó el consenso de otras casas) y no entran aquí.</p>` : ""}
       </div>`;
@@ -174,7 +174,7 @@
       <td>${esc(c.casa)}</td><td class="n">${c.veces}</td><td class="n" style="color:var(--win)">${fmtPctS(c.ventaja_media)}</td>
     </tr>`).join("");
     return `<div class="ed-card">
-      <h4>Valor al apostar vs ${nom}</h4>
+      <h3>Valor al apostar vs ${nom}</h3>
       <p class="ed-note">Al registrar cada pick se consulta ${nom}: <b>EV</b> = cuota del ticket ÷ cuota justa de ${nom} (sin su margen) − 1. Positivo = el ticket paga más de lo que ${nom} cree que vale el pick.</p>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Picks medidos</div><div class="v">${v.n}</div>${v.n_manual ? `<div class="s">${v.n_manual} cargados a mano ✍️</div>` : ""}${v.n_otra_fuente ? `<div class="s">+${v.n_otra_fuente} sin ${nom} (consenso)</div>` : ""}</div>
@@ -203,7 +203,7 @@
       <td class="n" style="color:${g.unidades >= 0 ? "var(--win)" : "var(--loss)"}">${g.unidades >= 0 ? "+" : ""}${g.unidades.toFixed(2)}u</td>
     </tr>`).join("");
     return `<div class="ed-card">
-      <h4>Valor de obedecer al sistema</h4>
+      <h3>Valor de obedecer al sistema</h3>
       <p class="ed-note">Sobre las apuestas resueltas donde el sistema ya opinó (modo <b>${esc(DATA?.config?.modo || "advise")}</b>). Unidades = stake unitario desde la cuota (comparable, sin importar el monto real de cada día).</p>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Si obedecías siempre</div><div class="v" style="color:${s.unidades_si_obedece >= 0 ? "var(--win)" : "var(--loss)"}">${s.unidades_si_obedece >= 0 ? "+" : ""}${s.unidades_si_obedece.toFixed(2)}u</div></div>
@@ -257,7 +257,7 @@
       + _tablaSegmentos("Por tipo de mercado", seg.tipo)
       + _tablaSegmentos("Por rango de cuota", seg.rango_cuota)
       + _tablaSegmentos("Por liga", seg.liga)
-      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre.</p>`;
+      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. Se apunta en cada apuesta: <b>Editar › Ventaja real (opcional) › Cuota de cierre</b>.</p>`;
   }
 
   // ── Comparador de canales (best-effort: cada canal tiene SU PROPIA auth) ──────
@@ -317,13 +317,13 @@
       ${_renderSalud()}
       ${_renderRoiReal()}
       ${_renderClvGlobal()}
-      <div class="ed-card"><h4>CLV por segmento</h4>
+      <div class="ed-card"><h3>CLV por segmento</h3>
         <div id="edClvDetalle">${_renderClvDetalleBox()}</div>
       </div>
       ${_renderValorRef()}
       ${_renderPrecio()}
       ${_renderSistema()}
-      <div class="ed-card"><h4>Comparar canales</h4>
+      <div class="ed-card"><h3>Comparar canales</h3>
         <p class="ed-note">Compara tus canales por CLV: con pocas apuestas, el ROI depende demasiado de la suerte.</p>
         <button class="ed-btn ghost small" data-ed-action="cmp-reload">Consultar canales</button>
         <div id="edComparador" style="margin-top:8px">${_cmpCanales ? _renderComparadorBox() : ""}</div>
@@ -407,9 +407,9 @@
     // Plegada por defecto (se usa poco); se mantiene abierta si hay borrador o el usuario la abrió.
     const abierta = _nuevaReglaAbierta || n.nombre || n.cuota_min || n.cuota_max || n.deportes.size || n.tipos.size;
     return `<details class="ed-card ed-card-fold" id="edNuevaRegla" ${abierta ? "open" : ""}>
-      <summary><h4>Nueva regla</h4></summary>
+      <summary><h3>Nueva regla</h3></summary>
       <div class="ed-form">
-        <div class="full"><label for="edRNombre">Nombre</label><input id="edRNombre" value="${esc(n.nombre)}" placeholder="Ej: Basket hándicap, cuota alta"></div>
+        <div class="full"><label for="edRNombre">Nombre</label><input id="edRNombre" value="${esc(n.nombre)}" placeholder="ej. Basket hándicap, cuota alta"></div>
         <div class="full"><label for="edRAccion">Acción</label>
           <select id="edRAccion">
             <option value="saltar" ${n.accion === "saltar" ? "selected" : ""}>Saltar</option>
@@ -488,13 +488,13 @@
       </div>`;
     }
     return `<div class="ed-card">
-      <h4>Consultar un pick</h4>
+      <h3>Consultar un pick</h3>
       <p class="ed-note">¿Qué diría el sistema de este pick, sin registrarlo?</p>
       <div class="ed-form">
-        <div><label for="edEDeporte">Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="Fútbol"></div>
+        <div><label for="edEDeporte">Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="ej. Fútbol"></div>
         <div><label for="edELiga">Liga</label><input id="edELiga" value="${esc(p.liga)}" placeholder="Opcional"></div>
-        <div><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="Más de 2.5 goles"></div>
-        <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="1.90"></div>
+        <div><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="ej. Más de 2.5 goles"></div>
+        <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="ej. 1.90"></div>
         <div><label for="edEFecha">Fecha</label><input id="edEFecha" type="date" value="${esc(p.fecha_partido)}"></div>
         <div><label for="edEHora">Hora</label><input id="edEHora" type="time" value="${esc(p.hora_partido)}"></div>
       </div>
@@ -540,10 +540,11 @@
   function renderPolitica() {
     setTimeout(() => { _cargarReglas(false); }, 0);
     return `<div class="section-header" role="heading" aria-level="2">Política <span>pre-apuesta</span></div>
-      <div class="ed-card" id="edPolCfgCard"${_reglas?.config ? "" : " hidden"}><h4>Configuración activa</h4><div id="edPoliticaConfig">${_renderConfigPolitica()}</div>
+      <p class="sec-intro">Filtros que fijas <b>antes</b> de apostar. «Consultar un pick» te dice si una apuesta cumple alguno. Una regla congelada ya no se cambia, para medirla solo con apuestas nuevas.</p>
+      <div class="ed-card" id="edPolCfgCard"${_reglas?.config ? "" : " hidden"}><h3>Configuración activa</h3><div id="edPoliticaConfig">${_renderConfigPolitica()}</div>
         <p class="ed-note">Esta configuración la cambia el administrador del bot; no se puede editar desde la app.</p></div>
       ${_renderEvaluador()}
-      <div class="ed-card"><h4>Reglas congeladas</h4><div id="edReglas">${_renderReglas()}</div></div>
+      <div class="ed-card"><h3>Reglas congeladas</h3><div id="edReglas">${_renderReglas()}</div></div>
       ${_renderNuevaReglaForm()}`;
   }
 
@@ -620,10 +621,10 @@
     wrap.innerHTML = `<details class="ed-fold" style="margin-top:10px">
       <summary>Ventaja real (opcional)</summary>
       <div class="ed-form" style="margin-top:8px">
-        <div><label for="edMCasa">Casa de apuestas</label><input id="edMCasa" class="m-input" value="${esc(a.casa || "")}" placeholder="Bet365"></div>
-        <div><label for="edMCuotaMejor">Cuota mejor vista</label><input id="edMCuotaMejor" class="m-input" type="text" inputmode="decimal" value="${esc(a.cuota_mejor || "")}" placeholder="2.05"></div>
-        <div><label for="edMCasaMejor">Casa de la mejor cuota</label><input id="edMCasaMejor" class="m-input" value="${esc(a.casa_mejor || "")}" placeholder="Pinnacle"></div>
-        <div><label for="edMCuotaCierre">Cuota de cierre</label><input id="edMCuotaCierre" class="m-input" type="text" inputmode="decimal" value="${esc(a.cuota_cierre || "")}" placeholder="1.95"></div>
+        <div><label for="edMCasa">Casa de apuestas</label><input id="edMCasa" class="m-input" value="${esc(a.casa || "")}" placeholder="ej. Bet365"></div>
+        <div><label for="edMCuotaMejor">Cuota mejor vista</label><input id="edMCuotaMejor" class="m-input" type="text" inputmode="decimal" value="${esc(a.cuota_mejor || "")}" placeholder="ej. 2.05"></div>
+        <div><label for="edMCasaMejor">Casa de la mejor cuota</label><input id="edMCasaMejor" class="m-input" value="${esc(a.casa_mejor || "")}" placeholder="ej. Pinnacle"></div>
+        <div><label for="edMCuotaCierre">Cuota de cierre</label><input id="edMCuotaCierre" class="m-input" type="text" inputmode="decimal" value="${esc(a.cuota_cierre || "")}" placeholder="ej. 1.95"></div>
       </div>
       <p class="ed-note">La cuota de cierre es el precio del mercado justo antes de que empiece el partido — cárgala a mano si no tienes captura automática, para medir tu CLV.</p>
     </details>
@@ -631,8 +632,8 @@
       <summary>Cuotas de ${nomRef} (desde tu app)</summary>
       ${_refEstado(a)}
       <div class="ed-form" style="margin-top:8px">
-        <div><label for="edMRefLado">Tu lado (p. ej. Más de 7)</label><input id="edMRefLado" class="m-input" type="text" inputmode="decimal" placeholder="1.86"></div>
-        <div><label for="edMRefOtro">Lado contrario (Menos de 7)</label><input id="edMRefOtro" class="m-input" type="text" inputmode="decimal" placeholder="1.90"></div>
+        <div><label for="edMRefLado">Tu lado (p. ej. Más de 7)</label><input id="edMRefLado" class="m-input" type="text" inputmode="decimal" placeholder="ej. 1.86"></div>
+        <div><label for="edMRefOtro">Lado contrario (Menos de 7)</label><input id="edMRefOtro" class="m-input" type="text" inputmode="decimal" placeholder="ej. 1.90"></div>
         <div><label for="edMRefEmpate">Empate (solo 1X2 de fútbol)</label><input id="edMRefEmpate" class="m-input" type="text" inputmode="decimal" placeholder="—"></div>
       </div>
       <p class="ed-note">Copia de la app de ${nomRef} los dos lados de la <b>misma línea</b> que tu ticket. El bot les quita el margen y calcula el EV contra ${nomRef}; ese pick entra en «Valor al apostar».</p>

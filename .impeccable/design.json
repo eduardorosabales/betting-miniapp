@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T23:44:31+00:00",
+  "generatedAt": "2026-12-17T00:12:24+00:00",
   "title": "Design System: Betting Stats",
   "seededFrom": "seed:9bf8b7a52c727f3d",
   "extensions": {
@@ -400,7 +400,7 @@
       "refersTo": "button-primary",
       "description": "Acción principal de la pantalla: barra amarilla llena en mayúsculas.",
       "html": "<button class=\"ds-btn-primary\">Nueva apuesta</button>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-primary{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--hl);color:var(--on-hl);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-primary:hover{background:#F5D21A;}.ds-btn-primary:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-primary:active{background:#D9B700;}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-btn-primary{min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--hl);color:var(--on-hl);font:800 17px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-btn-primary:hover{background:var(--hl-hover,#F5D21A);}.ds-btn-primary:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-btn-primary:active{background:#D9B700;}"
     },
     {
       "name": "Botón secundario",
@@ -438,9 +438,9 @@
       "name": "Chips de rango",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Selector cuadrado; el elegido en amarillo.",
+      "description": "Selector cuadrado; el elegido con contorno amarillo de 2px (el amarillo macizo es solo la acción principal).",
       "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">7D</button><button class=\"ds-chip ds-on\">30D</button><button class=\"ds-chip\">Todo</button></div>",
-      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-chips{display:flex;gap:2px;}.ds-chip{min-height:44px;padding:0 14px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk-2);font:700 15px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-chip:hover{color:var(--chalk);}.ds-chip:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-chip.ds-on,.ds-chip:active{background:var(--hl);color:var(--on-hl);}"
+      "css": ":host{--pitch:#0B2A1F;--pitch-2:#123A2B;--pitch-3:#194A37;--band:#0E3325;--chalk:#F2F4EF;--chalk-2:#B4D6C2;--hl:#E8C400;--on-hl:#111111;--win:#4ADE80;--loss:#FF8E82;--pend:#F59A45;--font-head:'Saira Condensed','Arial Narrow',sans-serif;--font-body:'Saira',system-ui,sans-serif;font-family:var(--font-body);color:var(--chalk);}.ds-chips{display:flex;gap:2px;}.ds-chip{min-height:44px;padding:0 14px;border:0;border-radius:0;background:var(--pitch-2);color:var(--chalk-2);font:700 15px/1 var(--font-head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}.ds-chip:hover{color:var(--chalk);}.ds-chip:focus-visible{outline:3px solid var(--hl);outline-offset:2px;}.ds-chip.ds-on{background:var(--card2,#194A37);color:var(--chalk);outline:2px solid var(--hl);outline-offset:-2px;}"
     },
     {
       "name": "Marca de estado",

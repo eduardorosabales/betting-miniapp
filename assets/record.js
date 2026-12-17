@@ -40,7 +40,7 @@
 
   function veredictoBadge(v) {
     const map = {
-      ventaja: ["win", "Ventaja demostrada"],
+      ventaja: ["win", "Ventaja con buena muestra"],
       sin_ventaja: ["loss", "Sin ventaja"],
       indeterminado: ["warn", "Indeterminado"],
       insuficiente: ["", "Muestra insuficiente"],
@@ -81,6 +81,7 @@
             <div class="clv-kpi"><div class="l">CLV medio</div><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div></div>
             <div class="clv-kpi"><div class="l">Bate al cierre</div><div class="v">${fmtpAbs(clv.beat_rate_pct)}</div></div>
           </div>
+          <p class="note">«Bate al cierre»: parte de las apuestas en las que se tomó una cuota mejor que la de cierre.</p>
         </div>`
       : `<div class="card"><h2>CLV — Closing Line Value</h2><p class="note">Todavía no hay suficientes apuestas con cuota de cierre registrada para mostrar esta métrica.</p></div>`;
 
