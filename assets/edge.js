@@ -130,7 +130,7 @@
 
   function _renderPrecio() {
     const p = DATA?.precio;
-    if (!p || !p.n_con_mejor) return `<div class="ed-card ed-compact"><h3>Comparar casas</h3><p class="ed-note">Aún sin datos: apunta la «Cuota mejor vista» al registrar una apuesta.</p></div>`;
+    if (!p || !p.n_con_mejor) return `<div class="ed-card ed-compact"><h3>Comparar casas</h3><p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan la mejor cuota que viste en otra casa. Se apunta al registrar o editar cada apuesta, en «Ventaja real (opcional)» → «Cuota mejor vista».</p><button class="link-btn ed-ir" data-section="apuestas">Ir al Historial para añadirla</button></div>`;
     const casas = (p.por_casa || []).slice(0, 8).map(c => `<tr>
       <td>${esc(c.casa)}</td><td class="n">${c.n}</td>
       <td class="n" style="color:${(c.roi ?? 0) >= 0 ? "var(--win)" : "var(--loss)"}">${c.roi == null ? "—" : fmtp(c.roi)}</td>
@@ -492,7 +492,7 @@
       <p class="ed-note">¿Qué diría el sistema de este pick, sin registrarlo?</p>
       <div class="ed-form">
         <div><label for="edEDeporte">Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="ej. Fútbol"></div>
-        <div><label for="edELiga">Liga</label><input id="edELiga" value="${esc(p.liga)}" placeholder="Opcional"></div>
+        <div><label for="edELiga">Liga <span class="m-hint">(opcional)</span></label><input id="edELiga" value="${esc(p.liga)}"></div>
         <div><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="ej. Más de 2.5 goles"></div>
         <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="ej. 1.90"></div>
         <div><label for="edEFecha">Fecha</label><input id="edEFecha" type="date" value="${esc(p.fecha_partido)}"></div>

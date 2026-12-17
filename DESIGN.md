@@ -72,6 +72,70 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "\"tnum\""
+  caption:
+    fontFamily: "Saira, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+  meta:
+    fontFamily: "Saira, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+  field:
+    fontFamily: "Saira, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "16px"
+    fontWeight: 500
+  row-figure:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "20px"
+    fontWeight: 800
+  score:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "22px"
+    fontWeight: 800
+  figure:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "24px"
+    fontWeight: 800
+  panel-figure:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "26px"
+    fontWeight: 800
+  logo:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "28px"
+    fontWeight: 800
+  glyph:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "32px"
+    fontWeight: 800
+  metric-desktop:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "34px"
+    fontWeight: 800
+  metric-large:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "36px"
+    fontWeight: 800
+  capital:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "40px"
+    fontWeight: 800
+  display-compact:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "44px"
+    fontWeight: 800
+  display-narrow:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "56px"
+    fontWeight: 800
+  display-desktop:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "112px"
+    fontWeight: 800
+  display-record:
+    fontFamily: "Saira Condensed, Arial Narrow, sans-serif"
+    fontSize: "120px"
+    fontWeight: 800
 rounded:
   none: "0px"
 spacing:
@@ -232,7 +296,8 @@ Los nombres de variables `--font-head`, `--font-num`, `--font-body` y `--card2` 
 - **Title** (800, 17px, 0.04em, mayúsculas): rótulo de tarjeta; título del modal a 20px; nombre del marcador a 19px y récord a 22px.
 - **Button** (800, 17px, 0.04em, mayúsculas).
 - **Label** (700, 13px, 0.05em, mayúsculas): etiquetas de campo, barra de navegación, cabecera de tabla. Las etiquetas de cifra bajo una celda van en Saira 13px, sin mayúsculas, en texto secundario.
-- **Body** (400–600, 15px, 1.5): texto corrido; ayudas largas limitadas a 68ch en escritorio.
+- **Body** (400–600, 15px, 1.5): texto corrido; ayudas largas limitadas a 68ch en escritorio (54ch en las notas del récord público, que con Saira son ~75 caracteres).
+- **Escala de datos** (INV-MINI-59, sin medios píxeles): caption 12px (etiquetas de estado, subtítulos de tabla), label 13px, meta 14px (línea de liga y mercado), body 15px, field 16px (campos y chips), headline/title 17–18px, row-figure 20px (cifra de fila), score 22px (récord del marcador), figure 24px, panel-figure 26px, logo 28px, metric 30px, glyph 32px, metric-desktop 34px, metric-large 36px, capital 40px, display-compact 44px y display-narrow 56px (neto en anchos estrechos), board 60px, display 96px, display-desktop 112px, display-record 120px. Un tamaño nuevo entra aquí antes que en el CSS.
 
 ## Layout
 
@@ -268,10 +333,12 @@ Cuerpo plano (`--card`, sin borde, relleno 14px 16px 16px) cuyo primer hijo es u
 Los títulos fuera de tarjeta son una pizarra inclinada −10°: fondo tiza con texto cancha en oscuro, fondo cancha con texto tiza en claro; el complemento entre paréntesis va en tono apagado.
 
 ### Franjas de cifras
+Una apuesta pendiente, en cualquier lista, lleva «1u @ cuota» como cifra principal y «cobro X» pequeño debajo: el sitio grande de una fila resuelta es su neto, y el cobro posible ahí se leía como ganancia. Deportes y Tipos usan la misma tabla (récord con % de acierto, ROI y neto) y marcan el mejor y el menor ROI en su fila con una etiqueta de contorno, sin tarjetas que repitan la cifra.
+
 Celdas sobre el fondo con costuras de 2px: tres cifras del héroe, tablero del mes, rejillas de capital y Kelly dentro de tarjeta (a sangre), KPI y CLV del récord público. Cifra arriba en condensada 800, etiqueta debajo a 13px. Nunca cajas anidadas con borde.
 
 ### Marca de estado
-Pestaña cuadrada de 34px con una letra en condensada 800: **G** ganada (verde), **P** perdida (rojo), **J** pendiente por jugarse y **V** pendiente vencida, sin liquidar (ámbar las dos), **N** nula (`--card2`, texto secundario). Lleva `aria-label` con el estado. La leyenda va donde aparecen las marcas (Pendientes, Historial, Calendario). Una liquidación que no se guardó añade la etiqueta roja «No se guardó» junto al nombre, igual que «Vencida» en ámbar.
+Pestaña cuadrada de 34px con una letra en condensada 800: **G** ganada (verde), **P** perdida (rojo), **J** pendiente por jugarse y **V** pendiente vencida, sin liquidar (ámbar las dos), **N** nula (`--card2`, texto secundario). Lleva `aria-label` con el estado. La leyenda va donde aparecen las marcas (Pendientes, Historial, Calendario). Una liquidación que no se guardó añade la etiqueta roja «No se guardó» junto al nombre. La V ya dice «vencida» (y su `aria-label`), así que no lleva etiqueta aparte. Cada leyenda nombra solo las letras que hay en pantalla. En el calendario, donde las letras chocarían con los días de la semana (J jueves, V viernes), la pendiente es un cuadro ámbar hueco y la vencida, lleno.
 
 ### Inputs
 Fondo hundido (`--card2`), sin borde salvo la línea base de 2px en tono terciario; con foco, la línea se pinta de amarillo (verde de cancha en claro). Etiquetas en mayúsculas condensadas 13px. Texto a 16px.
@@ -280,7 +347,7 @@ Fondo hundido (`--card2`), sin borde salvo la línea base de 2px en tono terciar
 Barra inferior verde de navegación, etiqueta en mayúsculas 13px e icono de 24px (los únicos iconos son los que nombran una acción o un destino). La activa: texto amarillo, filete superior amarillo y fondo verde de cancha. En escritorio es una barra lateral de 236px con la entrada activa en amarillo lleno y texto negro.
 
 ### Hoja modal, aviso y carga
-Hoja con cuerpo de tarjeta y cabecera verde de cancha con título en tiza a 20px; cierre en cancha media. El aviso (toast) es una banda verde de cancha con filete superior amarillo; si lleva acción («Deshacer», «Reintentar»), una barra de tiza sobre el filete marca el plazo y se detiene con el ratón encima o con el foco de teclado dentro. Un error no caduca: sin barra, con botón de cerrar. En móvil el aviso con acción ocupa el ancho del contenido. Borrar vive en la hoja de edición, no en las filas. La cabecera se compacta al bajar (sin saludo ni hora) y vuelve al llegar arriba. La carga es una barra amarilla sobre `--card2`.
+Hoja con cuerpo de tarjeta y cabecera verde de cancha con título en tiza a 20px; cierre en cancha media. El aviso (toast) es una banda verde de cancha con filete superior amarillo; si lleva acción («Deshacer», «Reintentar»), una barra de tiza sobre el filete marca el plazo y se detiene con el ratón encima o con el foco de teclado dentro. Un error no caduca: sin barra, con botón de cerrar, y se lee entero (sin recorte). Si hay una hoja abierta, el error va dentro de la hoja, arriba del cuerpo, con su botón; al cerrarla pasa al aviso de abajo si sigue en pie. En móvil el aviso con acción ocupa el ancho del contenido. Borrar vive al final del cuerpo de la hoja de edición, lejos del botón de guardar (en Telegram, el botón nativo de abajo), no en las filas ni en el pie. La cabecera se compacta al bajar (sin saludo ni hora) y vuelve al llegar arriba. La carga es una barra amarilla sobre `--card2`.
 
 ### Patrones IA
 Bloque principal en pizarra (tiza en oscuro, cancha en claro). Secciones como bandas llenas del color de su resultado (bien, mal, plan) o en cancha alta si son neutras. Cada observación lleva una etiqueta de palabra en mayúsculas: **Ojo**, **Bien** o **Idea**; nada de emojis.

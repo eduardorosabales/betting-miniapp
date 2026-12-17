@@ -72,7 +72,7 @@
     html, body { overflow-x: clip; }
     .bug { display: inline-flex; height: 42px; transform: skewX(-10deg); margin-left: 6px; max-width: calc(100% - 12px); }
     .bug > * { display: flex; align-items: center; padding: 0 14px; white-space: nowrap; }
-    .bug-name { background: var(--chalk); color: var(--pitch); font: 800 21px/1 var(--font-head); text-transform: uppercase; letter-spacing: .02em; }
+    .bug-name { background: var(--chalk); color: var(--pitch); font: 800 22px/1 var(--font-head); text-transform: uppercase; letter-spacing: .02em; }
     .bug-score { background: var(--hl); color: var(--on-hl); font: 800 24px/1 var(--font-head); }
     .tagline { color: var(--chalk-2); font-size: 15px; max-width: 54ch; margin: 12px 0 0; line-height: 1.55; text-wrap: pretty; }
     .canal-switch { display: flex; gap: 4px; margin: 14px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
@@ -108,7 +108,10 @@
       margin: 0 -16px 12px; padding: 10px 16px; min-height: 44px; background: var(--band); color: var(--chalk);
       font: 800 20px/1.1 var(--font-head); text-transform: uppercase; letter-spacing: .04em;
     }
-    p.note { color: var(--text-2); font-size: 14px; line-height: 1.6; margin-top: 4px; max-width: 68ch; text-wrap: pretty; }
+    /* INV-MINI-59: 54ch de Saira ≈ 75 caracteres por línea (68ch daban ~97 en escritorio). */
+    p.note { color: var(--text-2); font-size: 14px; line-height: 1.6; margin-top: 4px; max-width: 54ch; text-wrap: pretty; }
+    .h2-sub { font: 600 14px/1 var(--font); color: var(--chalk-2); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+    .cta-none { margin: 22px 16px 0; }
 
     .sample-note { background: var(--pend-bg); color: var(--text); padding: 12px 14px; font-size: 14px; line-height: 1.55; margin-top: 14px; }
     .sample-note > span { display: block; max-width: 68ch; }
@@ -128,7 +131,8 @@
     .clv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 14px -16px -16px; background: var(--bg); border-top: 2px solid var(--bg); }
     .clv-kpi { background: var(--card); padding: 12px 16px 14px; min-width: 0; }
     .clv-kpi .l { font-size: 13px; color: var(--text-2); }
-    .clv-kpi .v { font: 800 26px/1.05 var(--font-head); margin-top: 4px; }
+    .clv-kpi .v { font: 800 26px/1.05 var(--font-head); }
+    .clv-kpi .l { margin-top: 4px; }
     .clv-row + p.note { margin-top: 30px; }
     .chart-note { margin-top: 10px; }
 
@@ -178,7 +182,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/record.js?v=20261217a"></script>
+  <script src="assets/record.js?v=20261217b"></script>
 </body>
 
 </html>

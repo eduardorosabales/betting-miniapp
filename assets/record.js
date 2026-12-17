@@ -85,9 +85,9 @@
           <h2>Valor frente al cierre (CLV) ${veredictoBadge(clv.veredicto)}</h2>
           <p class="note">Compara la cuota que se tomó con la de cierre, justo antes del partido. Se estabiliza con muchas menos apuestas que el ROI, porque mide el precio y no si la apuesta salió. «Bate al cierre» es la parte de las apuestas en las que se tomó una cuota mejor que la de cierre.</p>
           <div class="clv-row">
-            <div class="clv-kpi"><div class="l">Con cuota de cierre · de ${resueltas}</div><div class="v">${clv.n}</div></div>
-            <div class="clv-kpi"><div class="l">Valor medio</div><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div></div>
-            <div class="clv-kpi"><div class="l">Bate al cierre</div><div class="v">${fmtpAbs(clv.beat_rate_pct)}</div></div>
+            <div class="clv-kpi"><div class="v">${clv.n}</div><div class="l">de ${resueltas} con cuota de cierre</div></div>
+            <div class="clv-kpi"><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div><div class="l">Valor medio</div></div>
+            <div class="clv-kpi"><div class="v">${fmtpAbs(clv.beat_rate_pct)}</div><div class="l">Bate al cierre</div></div>
           </div>
         </div>`
       : `<div class="card"><h2>Valor frente al cierre (CLV)</h2><p class="note">Todavía no hay suficientes apuestas con cuota de cierre registrada para mostrar esta métrica.</p></div>`;
@@ -96,25 +96,30 @@
     // INV-MINI-57: cada mes con su muestra; los meses con pocas apuestas no pesan igual a la vista.
     const ariaMeses = `ROI por mes: ${mensual.map(m => `${mesLabel(m.mes)}: ${fmtp(m.roi_pct)} con ${m.n || 0} ${m.n === 1 ? "apuesta" : "apuestas"}`).join("; ")}`;
     const mensualBlock = mensual.length
-      ? `<div class="card"><h2>ROI por mes</h2><div class="chart-box"><canvas id="chMes" role="img" aria-label="${esc(ariaMeses)}"></canvas></div>
+      ? `<div class="card"><h2>ROI por mes${d.meses_total > mensual.length ? ` <span class="h2-sub">últimos ${mensual.length} de ${d.meses_total}</span>` : ""}</h2><div class="chart-box"><canvas id="chMes" role="img" aria-label="${esc(ariaMeses)}"></canvas></div>
           ${mensual.some(m => (m.n || 0) < MES_MIN) ? `<p class="note chart-note">Las barras claras son meses con menos de ${MES_MIN} apuestas: su ROI cambia mucho con un solo resultado.</p>` : ""}</div>`
       : "";
 
     const tgUrl = CANALES[canalActual].telegram;
+    // INV-MINI-59: sin enlace público, la página lo dice en vez de acabar en nada.
     const ctaBlock = tgUrl
       ? `<a class="cta" href="${esc(tgUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Unirme al canal de Telegram</a>`
-      : "";
+      : `<p class="note cta-none">Este canal todavía no tiene un enlace público para unirse.</p>`;
 
     // INV-MINI-57 (decisión del dueño, «más honesta»): en público no va la racha actual, que
     // cambia con un partido; va cuántos meses terminaron en positivo. Y el ROI dice su periodo.
+    // INV-MINI-59 (INV-BIZ-62 del bot): los meses en positivo se cuentan sobre todo el historial;
+    // con un bot anterior, sobre la ventana de la gráfica y diciéndolo.
     const conMes = mensual.filter(m => m.roi_pct != null);
-    const mesesPos = conMes.filter(m => m.roi_pct > 0).length;
+    const mesesTodos = d.meses_total != null;
+    const mesesN = mesesTodos ? d.meses_total : conMes.length;
+    const mesesPos = mesesTodos ? (d.meses_positivos || 0) : conMes.filter(m => m.roi_pct > 0).length;
     // INV-MINI-58: el periodo se dice siempre (el bot manda el primer mes con resueltas).
     const primerMes = d.desde_mes || (mensual.length && mensual.length < 12 ? mensual[0].mes : null);
     const desde = primerMes ? ` desde ${mesLabel(primerMes)}` : "";
     // El intervalo de confianza en palabras: qué acierto «de verdad» es compatible con la muestra.
     const wilson = d.wilson_low_pct != null
-      ? `<p class="note hero-ic">Con ${resueltas} apuestas, el acierto de fondo está casi seguro (95 %) entre el ${fmtpAbs(d.wilson_low_pct)} y el ${fmtpAbs(d.wilson_high_pct)}: el ${fmtpAbs(d.winrate_pct)} de hoy aún puede moverse.</p>`
+      ? `<p class="note hero-ic">Con ${resueltas} apuestas, el acierto de fondo está casi seguro (95%) entre el ${fmtpAbs(d.wilson_low_pct)} y el ${fmtpAbs(d.wilson_high_pct)}: el ${fmtpAbs(d.winrate_pct)} de hoy aún puede moverse.</p>`
       : "";
     // Riesgo (INV-BIZ-60 del bot): en unidades y conteos, nunca dinero. Sustituye a la casilla
     // «Récord», que repetía el marcador de la cabecera.
@@ -134,7 +139,7 @@
         <div class="hero-sub">Sobre ${resueltas} apuestas resueltas${desde}${d.voids ? ` (sin contar ${d.voids} ${d.voids === 1 ? "nula" : "nulas"})` : ""}</div>
         <div class="hero-metrics${hayRiesgo ? " hero-metrics-4" : ""}">
           <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
-          <div class="hero-metric"><div class="hero-metric-v">${conMes.length ? `${mesesPos} de ${conMes.length}` : "—"}</div><div class="hero-metric-l">Meses en positivo${conMes.length ? ` (últimos ${conMes.length})` : ""}</div></div>
+          <div class="hero-metric"><div class="hero-metric-v">${mesesN ? `${mesesPos} de ${mesesN}` : "—"}</div><div class="hero-metric-l">Meses en positivo${mesesN && !mesesTodos ? ` (últimos ${mesesN})` : ""}</div></div>
           ${hayRiesgo ? celdaRiesgo : `<div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Ganadas–perdidas</div></div>`}
         </div>
         ${wilson}
