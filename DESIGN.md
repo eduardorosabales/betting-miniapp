@@ -280,7 +280,7 @@ Fondo hundido (`--card2`), sin borde salvo la línea base de 2px en tono terciar
 Barra inferior verde de navegación, etiqueta en mayúsculas 13px e icono de 24px (los únicos iconos son los que nombran una acción o un destino). La activa: texto amarillo, filete superior amarillo y fondo verde de cancha. En escritorio es una barra lateral de 236px con la entrada activa en amarillo lleno y texto negro.
 
 ### Hoja modal, aviso y carga
-Hoja con cuerpo de tarjeta y cabecera verde de cancha con título en tiza a 20px; cierre en cancha media. El aviso (toast) es una banda verde de cancha con filete superior amarillo. La carga es una barra amarilla sobre `--card2`.
+Hoja con cuerpo de tarjeta y cabecera verde de cancha con título en tiza a 20px; cierre en cancha media. El aviso (toast) es una banda verde de cancha con filete superior amarillo; si lleva acción («Deshacer», «Reintentar»), una barra de tiza sobre el filete marca el plazo y se detiene con el ratón encima o con el foco de teclado dentro. La cabecera se compacta al bajar (sin saludo ni hora) y vuelve al llegar arriba. La carga es una barra amarilla sobre `--card2`.
 
 ### Patrones IA
 Bloque principal en pizarra (tiza en oscuro, cancha en claro). Secciones como bandas llenas del color de su resultado (bien, mal, plan) o en cancha alta si son neutras. Cada observación lleva una etiqueta de palabra en mayúsculas: **Ojo**, **Bien** o **Idea**; nada de emojis.

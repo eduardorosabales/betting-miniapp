@@ -73,12 +73,12 @@
       <h3>Salud de los datos</h3>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Resueltas</div><div class="v">${fmtPct1(s.pct_resueltas)}</div><div class="s">${s.resueltas}/${s.total}</div></div>
-        <div class="ed-kpi"><div class="l">Stake asumido</div><div class="v">${fmtPct1(s.pct_stake_asumido)}</div><div class="s">${_pl(s.n_stake_asumido, "apuesta", "apuestas")}</div></div>
+        <div class="ed-kpi"><div class="l">Monto asumido</div><div class="v">${fmtPct1(s.pct_stake_asumido)}</div><div class="s">${_pl(s.n_stake_asumido, "apuesta", "apuestas")}</div></div>
         <div class="ed-kpi"><div class="l">Sin clasificar</div><div class="v">${fmtPct1(s.pct_sin_clasificar)}</div><div class="s">${s.n_sin_clasificar} en «Otro»</div></div>
         <div class="ed-kpi"><div class="l">Con cierre (CLV)</div><div class="v">${fmtPct1(s.pct_con_cierre)}</div><div class="s">${s.n_con_cierre}/${s.n_elegibles_cierre || 0} prepartido${s.n_en_vivo ? ` · ${s.n_en_vivo} en vivo (no aplica)` : ""}</div></div>
       </div>
       ${alertas || `<div class="ed-ok">Sin alertas de calidad de datos.</div>`}
-      ${rancias ? `<details class="ed-fold"><summary>Pendientes rancias (${s.pendientes_rancias})</summary>${rancias}</details>` : ""}
+      ${rancias ? `<details class="ed-fold"><summary>Pendientes muy atrasadas (${s.pendientes_rancias})</summary>${rancias}</details>` : ""}
     </div>`;
   }
 
@@ -89,11 +89,11 @@
     const t = r.todas, s = r.solo_stake_real;
     const delta = r.delta_roi_pp;
     return `<div class="ed-card">
-      <h3>ROI con stake real</h3>
+      <h3>ROI con el monto real</h3>
       <p class="ed-note">${r.n_excluidas} apuesta(s) usan un monto asumido (no el real apostado). Comparación con y sin ellas:</p>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">ROI (todas)</div><div class="v" style="color:${t.roi >= 0 ? "var(--win)" : "var(--loss)"}">${fmtp(t.roi)}</div><div class="s">n=${t.n}</div></div>
-        <div class="ed-kpi"><div class="l">ROI (stake real)</div><div class="v" style="color:${s.roi >= 0 ? "var(--win)" : "var(--loss)"}">${fmtp(s.roi)}</div><div class="s">n=${s.n}</div></div>
+        <div class="ed-kpi"><div class="l">ROI (monto real)</div><div class="v" style="color:${s.roi >= 0 ? "var(--win)" : "var(--loss)"}">${fmtp(s.roi)}</div><div class="s">n=${s.n}</div></div>
         <div class="ed-kpi"><div class="l">Diferencia</div><div class="v" style="color:${Math.abs(delta || 0) > 3 ? "var(--pend)" : "inherit"}">${delta == null ? "—" : `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}pp`}</div></div>
       </div>
       ${Math.abs(delta || 0) > 3 ? `<p class="ed-note">La diferencia es grande: los montos asumidos están distorsionando tu ROI oficial.</p>` : ""}
@@ -188,7 +188,7 @@
         <div class="ed-kpi"><div class="l">Movimiento hasta el cierre</div><div class="v" style="color:${_colorS(mov.medio)}">${mov.n ? fmtPctS(mov.medio) : "—"}</div><div class="s">${mov.n ? `${fmtPct1(mov.pct_a_favor)} a favor del pick · n=${mov.n}` : `sin cierres de ${nom} aún`}</div></div>
       </div>
       <p class="ed-note"><b>Movimiento</b>: cuánto se acortó la línea justa de ${nom} entre el registro y el cierre. Positivo = el mercado se movió hacia tu pick después de publicarlo (señal de dinero informado a favor).</p>
-      <table class="ed-table"><thead><tr><th>¿Sirve el EV?</th><th class="n">n</th><th class="n">Res.</th><th class="n">Unid.</th><th class="n">Yield</th><th class="n">CLV</th></tr></thead><tbody>${grupos}</tbody></table>
+      <table class="ed-table"><thead><tr><th>¿Sirve el EV?</th><th class="n">n</th><th class="n">Res.</th><th class="n">Unid.</th><th class="n">ROI</th><th class="n">CLV</th></tr></thead><tbody>${grupos}</tbody></table>
       ${supera ? `<details class="ed-fold"><summary>Casas que pagaron más que ${nom}</summary>
         <table class="ed-table"><thead><tr><th>Casa</th><th class="n">Veces</th><th class="n">Ventaja media</th></tr></thead><tbody>${supera}</tbody></table></details>` : ""}
       ${!v.muestra_suficiente ? `<p class="ed-note">Muestra chica (n=${v.n}): úsalo como orientación, no como veredicto.</p>` : ""}
@@ -204,7 +204,7 @@
     </tr>`).join("");
     return `<div class="ed-card">
       <h3>Valor de obedecer al sistema</h3>
-      <p class="ed-note">Sobre las apuestas resueltas donde el sistema ya opinó (modo <b>${esc(DATA?.config?.modo || "advise")}</b>). Unidades = stake unitario desde la cuota (comparable, sin importar el monto real de cada día).</p>
+      <p class="ed-note">Sobre las apuestas resueltas donde el sistema ya opinó (modo <b>${esc(DATA?.config?.modo || "advise")}</b>). Unidades: cada apuesta cuenta como 1u a su cuota, para comparar sin importar cuánto se apostó cada día.</p>
       <div class="ed-row">
         <div class="ed-kpi"><div class="l">Si obedecías siempre</div><div class="v" style="color:${s.unidades_si_obedece >= 0 ? "var(--win)" : "var(--loss)"}">${s.unidades_si_obedece >= 0 ? "+" : ""}${s.unidades_si_obedece.toFixed(2)}u</div></div>
         <div class="ed-kpi"><div class="l">Sin filtrar nada</div><div class="v">${s.unidades_todas >= 0 ? "+" : ""}${s.unidades_todas.toFixed(2)}u</div></div>

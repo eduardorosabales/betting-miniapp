@@ -74,20 +74,22 @@
     const clv = d.clv || {};
     const clvBlock = clv.n
       ? `<div class="card">
-          <h2>CLV — Closing Line Value ${veredictoBadge(clv.veredicto)}</h2>
-          <p class="note">Compara la cuota que se tomó con la de cierre, justo antes del partido. Se estabiliza con muchas menos apuestas que el ROI, porque mide el precio y no si la apuesta salió.</p>
+          <h2>Valor frente al cierre (CLV) ${veredictoBadge(clv.veredicto)}</h2>
+          <p class="note">Compara la cuota que se tomó con la de cierre, justo antes del partido. Se estabiliza con muchas menos apuestas que el ROI, porque mide el precio y no si la apuesta salió. «Bate al cierre» es la parte de las apuestas en las que se tomó una cuota mejor que la de cierre.</p>
           <div class="clv-row">
-            <div class="clv-kpi"><div class="l">Con cierre</div><div class="v">${clv.n}</div></div>
-            <div class="clv-kpi"><div class="l">CLV medio</div><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div></div>
+            <div class="clv-kpi"><div class="l">Con cuota de cierre · de ${resueltas}</div><div class="v">${clv.n}</div></div>
+            <div class="clv-kpi"><div class="l">Valor medio</div><div class="v ${signCls(clv.clv_medio_pct)}">${fmtp(clv.clv_medio_pct)}</div></div>
             <div class="clv-kpi"><div class="l">Bate al cierre</div><div class="v">${fmtpAbs(clv.beat_rate_pct)}</div></div>
           </div>
-          <p class="note">«Bate al cierre»: parte de las apuestas en las que se tomó una cuota mejor que la de cierre.</p>
         </div>`
-      : `<div class="card"><h2>CLV — Closing Line Value</h2><p class="note">Todavía no hay suficientes apuestas con cuota de cierre registrada para mostrar esta métrica.</p></div>`;
+      : `<div class="card"><h2>Valor frente al cierre (CLV)</h2><p class="note">Todavía no hay suficientes apuestas con cuota de cierre registrada para mostrar esta métrica.</p></div>`;
 
     const mensual = d.mensual || [];
+    // INV-MINI-57: cada mes con su muestra; los meses con pocas apuestas no pesan igual a la vista.
+    const ariaMeses = `ROI por mes: ${mensual.map(m => `${mesLabel(m.mes)} ${fmtp(m.roi_pct)} con ${m.n || 0} apuestas`).join("; ")}`;
     const mensualBlock = mensual.length
-      ? `<div class="card"><h2>ROI por mes</h2><div class="chart-box"><canvas id="chMes" role="img" aria-label="ROI por mes"></canvas></div></div>`
+      ? `<div class="card"><h2>ROI por mes</h2><div class="chart-box"><canvas id="chMes" role="img" aria-label="${esc(ariaMeses)}"></canvas></div>
+          ${mensual.some(m => (m.n || 0) < MES_MIN) ? `<p class="note chart-note">Las barras claras son meses con menos de ${MES_MIN} apuestas: su ROI cambia mucho con un solo resultado.</p>` : ""}</div>`
       : "";
 
     const tgUrl = CANALES[canalActual].telegram;
@@ -95,9 +97,11 @@
       ? `<a class="cta" href="${esc(tgUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Unirme al canal de Telegram</a>`
       : "";
 
-    // La cifra sola en la casilla; la palabra va en la etiqueta para que no se parta en 390px.
-    const racha = d.racha ? String(d.racha) : "—";
-    const rachaLbl = d.racha ? (d.tipo_racha === "win" ? (d.racha === 1 ? "Ganada" : "Ganadas seguidas") : (d.racha === 1 ? "Perdida" : "Perdidas seguidas")) : "Racha actual";
+    // INV-MINI-57 (decisión del dueño, «más honesta»): en público no va la racha actual, que
+    // cambia con un partido; va cuántos meses terminaron en positivo. Y el ROI dice su periodo.
+    const conMes = mensual.filter(m => m.roi_pct != null);
+    const mesesPos = conMes.filter(m => m.roi_pct > 0).length;
+    const desde = mensual.length && mensual.length < 12 ? ` desde ${mesLabel(mensual[0].mes)}` : "";
     const wilson = d.wilson_low_pct != null ? ` · IC 95 % del acierto: ${fmtpAbs(d.wilson_low_pct)} – ${fmtpAbs(d.wilson_high_pct)}` : "";
 
     if (resueltas === 0) {
@@ -105,13 +109,13 @@
     }
     return `
       <section class="hero">
-        <div class="hero-eyebrow">Rendimiento (ROI)</div>
+        <div class="hero-eyebrow">Rendimiento (ROI) · todo el historial</div>
         <div class="hero-amount ${signCls(d.roi_pct)}">${fmtp(d.roi_pct)}</div>
-        <div class="hero-sub">${resueltas} apuestas resueltas${d.voids ? ` · ${d.voids} nulas` : ""}${wilson}</div>
+        <div class="hero-sub">Sobre ${resueltas} apuestas resueltas${desde}${d.voids ? ` · ${d.voids} nulas` : ""}${wilson}</div>
         <div class="hero-metrics">
           <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
           <div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Récord</div></div>
-          <div class="hero-metric"><div class="hero-metric-v ${d.racha ? (d.tipo_racha === "win" ? "green" : "red") : ""}">${esc(racha)}</div><div class="hero-metric-l">${esc(rachaLbl)}</div></div>
+          <div class="hero-metric"><div class="hero-metric-v">${conMes.length ? `${mesesPos}/${conMes.length}` : "—"}</div><div class="hero-metric-l">Meses en positivo${conMes.length ? ` (últimos ${conMes.length})` : ""}</div></div>
         </div>
       </section>
       ${avisoMuestra}
@@ -124,21 +128,37 @@
       </footer>`;
   }
 
+  const MES_MIN = 20;
+  let chartMes = null, mensualActual = null;
+  // INV-MINI-57: el tema sigue al sistema; si cambia con la página abierta, la gráfica se rehace
+  // con los colores nuevos (Chart.js guarda los colores al crearla).
+  const _mqClaro = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+  _mqClaro?.addEventListener?.("change", () => { if (mensualActual) makeChartMensual(mensualActual); });
+  const _hexA = (hex, a) => {
+    const h = String(hex).replace("#", "");
+    if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
+    return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${a})`;
+  };
   function makeChartMensual(mensual) {
     const canvas = document.getElementById("chMes");
     if (!canvas || typeof Chart === "undefined") return;
+    mensualActual = mensual;
+    if (chartMes) { chartMes.destroy(); chartMes = null; }
     const labels = mensual.map(m => mesLabel(m.mes));
     const data = mensual.map(m => m.roi_pct);
     // Colores desde las variables del tema (claro u oscuro según el sistema), nunca fijos.
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     const font = { family: "'Saira Condensed', 'Arial Narrow', sans-serif", size: 13, weight: "700" };
-    new Chart(canvas.getContext("2d"), {
+    const color = m => m.roi_pct == null ? css("--text-3") : m.roi_pct >= 0 ? css("--win") : css("--loss");
+    chartMes = new Chart(canvas.getContext("2d"), {
       type: "bar",
       data: {
         labels,
         datasets: [{
           data,
-          backgroundColor: data.map(v => (v == null ? css("--text-3") : v >= 0 ? css("--win") : css("--loss"))),
+          backgroundColor: mensual.map(m => (m.n || 0) < MES_MIN ? _hexA(color(m), 0.35) : color(m)),
+          borderColor: mensual.map(color),
+          borderWidth: mensual.map(m => (m.n || 0) < MES_MIN ? 2 : 0),
           borderRadius: 0,
           borderSkipped: false,
           maxBarThickness: 36,
@@ -152,7 +172,7 @@
           tooltip: {
             backgroundColor: css("--card2"), titleColor: css("--text-2"), bodyColor: css("--text"),
             borderColor: css("--border"), borderWidth: 1, padding: 12, cornerRadius: 0, displayColors: false,
-            callbacks: { label: c => `ROI: ${fmtp(c.raw)}` },
+            callbacks: { label: c => `ROI: ${fmtp(c.raw)} · ${mensual[c.dataIndex].n || 0} apuestas` },
           },
         },
         scales: {

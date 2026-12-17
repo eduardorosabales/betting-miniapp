@@ -35,8 +35,8 @@
       --hl: #E8C400; --on-hl: #111111; --on-sem: #111111;
       --bg: #0B2A1F; --card: #123A2B; --card2: #194A37; --band: #0E3325;
       --border: rgba(242, 244, 239, .10);
-      --win: #4ADE80; --loss: #FF8E82; --pend: #F5B54A;
-      --pend-bg: rgba(245, 181, 74, .14);
+      --win: #4ADE80; --loss: #FF8E82; --pend: #F59A45;
+      --pend-bg: rgba(245, 154, 69, .14);
       --text: #F2F4EF; --text-2: #B4D6C2; --text-3: #9CC4AD;
       --chart-grid: rgba(242, 244, 239, .07); --chart-tick: #9CC4AD;
       --font-head: 'Saira Condensed', 'Arial Narrow', sans-serif;
@@ -68,7 +68,8 @@
     .wrap { max-width: 720px; margin: 0 auto; }
 
     /* Cabecera: el marcador del canal sobre la banda verde. */
-    header.top { background: var(--pitch); color: var(--chalk); padding: 18px 16px 0; }
+    header.top { background: var(--pitch); color: var(--chalk); padding: 18px 16px 0; box-shadow: 0 0 0 100vmax var(--pitch); clip-path: inset(0 -100vmax); }
+    html, body { overflow-x: clip; }
     .bug { display: inline-flex; height: 42px; transform: skewX(-10deg); margin-left: 6px; max-width: calc(100% - 12px); }
     .bug > * { display: flex; align-items: center; padding: 0 14px; white-space: nowrap; }
     .bug-name { background: var(--chalk); color: var(--pitch); font: 800 21px/1 var(--font-head); text-transform: uppercase; letter-spacing: .02em; }
@@ -124,6 +125,8 @@
     .clv-kpi { background: var(--card); padding: 12px 16px 14px; min-width: 0; }
     .clv-kpi .l { font-size: 13px; color: var(--text-2); }
     .clv-kpi .v { font: 800 26px/1.05 var(--font-head); margin-top: 4px; }
+    .clv-row + p.note { margin-top: 30px; }
+    .chart-note { margin-top: 10px; }
 
     .chart-box { position: relative; height: 220px; margin-top: 6px; }
     canvas { max-width: 100%; }
@@ -169,7 +172,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/record.js?v=20261216h"></script>
+  <script src="assets/record.js?v=20261216i"></script>
 </body>
 
 </html>

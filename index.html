@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216h">
+  <link rel="stylesheet" href="assets/edge.css?v=20261216i">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -2905,7 +2905,6 @@
     .cal-cell.cal-win .cal-net { color: var(--win); }
     .cal-cell.cal-loss { background: color-mix(in srgb, var(--loss) 13%, var(--card)); }
     .cal-cell.cal-loss .cal-net { color: var(--loss); }
-    .cal-cell.cal-neutral { opacity: 0.6; }
     .cal-cell.cal-sel { border-color: var(--text); }
     .cal-legend { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; font-size: 12px; color: var(--text-2); margin-bottom: 14px; }
     .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -3403,11 +3402,55 @@
     .bet-legs { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--text-2); }
     .bet-legs b { color: var(--text); font-weight: 700; }
     .leg-ctx { color: var(--text-3); }
-    .note-link { margin: 0 0 6px; color: var(--pend); text-align: left; }
+    .note-link { margin: 0 0 6px; text-align: left; }
     .cap-row { display: flex; justify-content: space-between; }
     .cap-row > span:first-child { color: var(--text-2); }
     .cap-fold { margin: 0 0 10px; }
     .cap-fold > .mini-head { margin: 16px 0 0; }
+    /* ── INV-MINI-57 (quinta crítica) ── */
+    .liq-bet span { display: block; }
+    .liq-bet .liq-mercado { color: var(--text); font-weight: 600; margin-top: 2px; }
+    .liq-patas { margin: 8px 0 0; padding: 0 0 0 22px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+    .liq-patas b { color: var(--text); font-weight: 600; }
+    .liq-op .bet-dot.void { outline: 2px solid var(--text-2); outline-offset: -2px; }
+    .liq-edit, .bet-legs-fold > summary { min-height: 44px; }
+    .bet-act { min-height: 44px; margin-top: 4px; }
+    .bet-act::before { inset: 0; }
+    .bet-act:disabled { cursor: default; background: none; color: var(--text-2); outline: 1px solid var(--border); outline-offset: -1px; }
+    .bet-item-pend { align-items: center; padding: 10px 0; }
+    .bet-item-pend .bet-right { display: flex; flex-direction: column; align-items: flex-end; }
+    .bet-item-pend .bet-monto { white-space: nowrap; }
+    .cal-detail .g-card { background: none; border: 0; border-bottom: 1px solid var(--border); margin: 0; padding: 12px 0; }
+    .cal-detail .g-card:last-child { border-bottom: 0; }
+    .g-actions { align-items: center; }
+    .g-actions .bet-act { margin-top: 0; }
+    .toast.toast-con-accion { white-space: normal; max-width: min(calc(100vw - 32px), 480px); padding: 6px 6px 6px 16px; }
+    .toast-msg { min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+    .toast-act { flex-shrink: 0; min-height: 44px; }
+    .toast-bar { position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: var(--chalk); transform-origin: left center; animation: toastBar linear forwards; }
+    .toast-pausa .toast-bar { animation-play-state: paused; }
+    @keyframes toastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    .g-toolbar .btn-unidad { background: none; min-height: 44px; padding: 0 4px; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+    :root[data-theme="light"] .g-toolbar .btn-unidad { color: var(--text); text-decoration-color: var(--hl); text-decoration-thickness: 3px; }
+    .filtro-banner { scroll-margin-top: 72px; }
+    .bt-fold > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+    .bt-fold > summary::-webkit-details-marker { display: none; }
+    .bt-fold > summary::after { content: "+"; font-size: 22px; line-height: 1; }
+    .bt-fold[open] > summary::after { content: "−"; }
+    .bt-fold:not([open]) { padding-bottom: 0; }
+    .card.bt-fold:not([open]) > summary { margin-bottom: 0; }
+    .bt-actions { position: sticky; bottom: calc(var(--nav-h, 0px) + var(--safe-b, 0px)); z-index: 5; background: var(--bg); padding: 8px 0; margin-bottom: 6px; }
+    .ed-fold > summary { font: 700 15px/1.2 var(--font-head); text-transform: uppercase; letter-spacing: .04em; }
+    .u-zone { border: 0; background: var(--card2); padding: 18px 16px; }
+    .u-zone:hover, .u-zone.drag { border: 0; background: var(--card2); outline: 2px solid var(--hl); outline-offset: -2px; }
+    .u-icon { color: var(--text); }
+    .u-text { font: 700 16px/1.2 var(--font-head); text-transform: uppercase; letter-spacing: .04em; }
+    .u-sub { font-size: 13px; color: var(--text-2); }
+    .header { transition: padding .2s var(--ease); }
+    .hdr-compacta .header { padding-top: 6px; padding-bottom: 6px; }
+    .hdr-compacta .header-sub { display: none; }
+    .hdr-compacta .bug { height: 32px; }
+    @media (prefers-reduced-motion: reduce) { .header { transition: none; } }
     .cap-fold-txt { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
     .cap-fold .cap-grid { margin-bottom: 4px; }
     .cap-rows > div { margin: 0 !important; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px !important; align-items: baseline; gap: 12px; }
@@ -3763,8 +3806,9 @@
 
       .wager-log .wl-idx {
         width: 46px;
-        color: var(--text-3);
       }
+
+      .wager-log td.wl-idx { color: var(--text-3); }
 
       .wager-log th:nth-child(2) { width: 104px; }
       .wager-log .wl-fecha { white-space: nowrap; }
@@ -3822,7 +3866,7 @@
       .nav-atajos kbd { display: inline-block; min-width: 20px; margin-right: 6px; padding: 0 5px; text-align: center; font: 700 12px/18px var(--font-head); color: var(--chalk); outline: 1px solid var(--chalk-3); outline-offset: -1px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261216h"></script>
+  <script src="assets/boot.js?v=20261216i"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3860,11 +3904,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216h"></script>
+  <script src="assets/app.js?v=20261216i"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216h"></script>
-  <script src="assets/pico.js?v=20261216h"></script>
+  <script src="assets/edge.js?v=20261216i"></script>
+  <script src="assets/pico.js?v=20261216i"></script>
 </body>
 
 </html>
