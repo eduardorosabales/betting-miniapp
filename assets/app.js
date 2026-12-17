@@ -317,7 +317,7 @@
     function chartPlaceholder(canvasId, makeKey, tall = false) {
       const cls = tall ? "chart-wrap-tall" : "chart-wrap";
       if (_noBlur && window.innerWidth < 768) {
-        return `<div class="${cls}" id="cwrap-${canvasId}" style="display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:var(--radius-md)"><button class="lazy-chart-btn" data-action="load-lazy-chart" data-canvas-id="${canvasId}" data-make-key="${makeKey}">${ico("chartBar", "ico-sm")}Cargar gráfica</button></div>`;
+        return `<div class="${cls}" id="cwrap-${canvasId}" style="display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:var(--radius-md)"><button class="lazy-chart-btn" data-action="load-lazy-chart" data-canvas-id="${canvasId}" data-make-key="${makeKey}">${ico("chartBar", "ico-sm")}Cargar las gráficas</button></div>`;
       }
       return `<div class="${cls}"><canvas id="${canvasId}" aria-label="${_CHART_NOMBRE[canvasId] || "Gráfica"}" role="img"></canvas></div>`;
     }
@@ -345,6 +345,11 @@
     // Momentum (B4): N y tipo de racha seleccionados + set de row_id para filtrar
     // el Wager Log ("Filtrar historial a estos picks"). null = sin filtro activo.
     let momentumN = 1, momentumTipo = "win", filtroMomentumIds = null, filtroIdsTitulo = "picks de esta racha";
+    // INV-MINI-58: liquidaciones que no se guardaron; la fila lo dice hasta que se reintente.
+    const _liqFallidas = new Map();
+    const _filtroVencidas = () => !!filtroMomentumIds && filtroIdsTitulo === "pendientes vencidas";
+    // Letra de la pestaña de estado: G/P/N resueltas; J pendiente por jugarse; V pendiente vencida.
+    const _letraEstado = a => _STATUS_LETRA[a.status] || (_diaDe(a) && _diaDe(a) < _hoyMx() ? "V" : "J");
     // Wager Log (B8): orden y paginación 100% cliente sobre DATA.apuestas.
     let wlSortCol = "fecha", wlSortDir = "desc", wlPage = 1;
     const WL_PAGE_SIZE = 50;
@@ -397,7 +402,7 @@
     function sectionsOf(g) { return g.sections; }
     const SECTION_LABELS = {
       resumen: "General", semana: "7 días",
-      evolucion: "Evolución", deportes: "Deportes", tipos: "Tipos", rolling: "Tendencia", temporal: "Horas",
+      evolucion: "Evolución", deportes: "Deportes", tipos: "Tipos", rolling: "Tendencia", temporal: "Cuándo",
       apuestas: "Apuestas", calendario: "Calendario",
       ventaja: "Ventaja", fondos: "Capital", simulador: "Simulador", patrones: "Patrones",
     };
@@ -728,16 +733,17 @@
       const m = calcMomentum(momentumN, momentumTipo);
       const wr = m.n > 0 ? (m.wins / m.n * 100) : 0;
       const opcionesN = [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === momentumN ? "selected" : ""}>${n}</option>`).join("");
+      const uno = momentumN === 1;
       return `<div class="card">
       <div class="card-head"><div class="card-title" role="heading" aria-level="3">Rachas</div>${r.racha >= 2 ? `<span class="card-meta">ahora: ${r.racha} ${r.tipo_racha === "win" ? "ganadas" : "perdidas"} seguidas</span>` : ""}</div>
       <div class="momentum-controls">
         <span>Tras</span>
         <select data-momentum-n aria-label="Número de resultados seguidos">${opcionesN}</select>
         <select data-momentum-tipo aria-label="Tipo de resultado">
-          <option value="win" ${momentumTipo === "win" ? "selected" : ""}>victorias</option>
-          <option value="loss" ${momentumTipo === "loss" ? "selected" : ""}>derrotas</option>
+          <option value="win" ${momentumTipo === "win" ? "selected" : ""}>${uno ? "victoria" : "victorias"}</option>
+          <option value="loss" ${momentumTipo === "loss" ? "selected" : ""}>${uno ? "derrota" : "derrotas"}</option>
         </select>
-        <span>seguidas</span>
+        <span id="momSeg">${uno ? "" : "seguidas"}</span>
       </div>
       <div id="momentumResult">${renderMomentumResult(m, wr)}</div>
     </div>`;
@@ -746,7 +752,7 @@
       if (!m.n) return `<div class="empty">No hay suficientes datos para esta racha.</div>`;
       return `<div class="kpi-row three">
       <div class="kpi"><div class="kpi-label">Récord</div><div class="kpi-value">${m.wins}–${m.losses}</div></div>
-      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr.toFixed(0)}%</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr.toFixed(1)}%</div></div>
       <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${netColor(m.neto)}">${fmts(m.neto)}</div></div>
     </div>
     <div class="card-meta" style="margin:10px 0 12px">${m.n} ${m.n === 1 ? "vez" : "veces"} en el historial</div>
@@ -758,6 +764,9 @@
       const m = calcMomentum(momentumN, momentumTipo);
       const wr = m.n > 0 ? (m.wins / m.n * 100) : 0;
       box.innerHTML = renderMomentumResult(m, wr);
+      const uno = momentumN === 1, sel = document.querySelector("[data-momentum-tipo]");
+      if (sel) { sel.options[0].text = uno ? "victoria" : "victorias"; sel.options[1].text = uno ? "derrota" : "derrotas"; }
+      const seg = document.getElementById("momSeg"); if (seg) seg.textContent = uno ? "" : "seguidas";
     }
 
     // INV-MINI-56: por debajo de 10 apuestas resueltas, un «mejor» o un ROI se avisa como muestra pequeña.
@@ -986,7 +995,7 @@
       ${heroSparkline()}
       <div class="hero-metrics">
         <div class="hero-metric"><div class="hero-metric-v ${signColor(r.roi)}">${(r.roi ?? 0) >= 0 ? "+" : ""}${fmtp(r.roi)}</div><div class="hero-metric-l">ROI</div></div>
-        <div class="hero-metric"><div class="hero-metric-v">${wr}%</div><div class="hero-metric-l">% acierto${r.voids ? ` · sin ${_pl(r.voids, "nula", "nulas")}` : ""}</div></div>
+        <div class="hero-metric"><div class="hero-metric-v">${wr}%</div><div class="hero-metric-l">% acierto${r.voids ? ` (sin contar ${_pl(r.voids, "nula", "nulas")})` : ""}</div></div>
         <div class="hero-metric"><div class="hero-metric-v">${cuotaMedia ? cuotaMedia.toFixed(2) : "—"}</div><div class="hero-metric-l">Cuota media</div></div>
       </div>
     </section>
@@ -1057,11 +1066,13 @@
         const ka = (fa < hoy ? "1" : "0") + fa, kb = (fb < hoy ? "1" : "0") + fb;
         return ka < kb ? -1 : ka > kb ? 1 : 0;
       });
-      const apostado = pend.reduce((s, a) => s + (Number(a.monto) || 0), 0);
       const atrasadas = pend.filter(a => _diaDe(a) && _diaDe(a) < hoy).length;
+      // INV-MINI-58: «sin liquidar», no «en juego» (las vencidas ya se jugaron), y la cuenta baja
+      // al marcar una mientras corre el deshacer.
       return `<div class="card">
-      <div class="card-head"><div class="card-title" role="heading" aria-level="3">Pendientes</div><span class="card-meta">${pend.length} ${pend.length === 1 ? "apuesta" : "apuestas"} · ${fmt(apostado)} en juego</span></div>
-      ${atrasadas ? `<button class="link-btn note-link" data-action="ver-vencidas">${atrasadas === 1 ? "1 con fecha pasada sin liquidar: liquídala" : `${atrasadas} con fecha pasada sin liquidar: liquídalas`}${ico("chevR", "ico-sm")}</button>` : ""}
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">Pendientes</div><span class="card-meta" data-pend-meta>${_pendMetaTxt()}</span></div>
+      ${atrasadas ? `<button class="link-btn note-link" data-action="ver-vencidas">${atrasadas === 1 ? "1 con fecha pasada sin liquidar: liquídala" : `${atrasadas} con fecha pasada sin liquidar: liquídalas en lote`}${ico("chevR", "ico-sm")}</button>` : ""}
+      <p class="status-legend status-legend-sm"><span class="bet-dot pend" aria-hidden="true">J</span>por jugarse${atrasadas ? ` <span class="bet-dot pend" aria-hidden="true">V</span>vencida, sin liquidar` : ""}</p>
       ${prox.slice(0, 3).map(renderBetItem).join("")}
       ${pend.length > 3 ? `<button class="link-btn" data-section="apuestas">Ver todas en Historial${ico("chevR", "ico-sm")}</button>` : ""}
     </div>`;
@@ -1116,18 +1127,32 @@
     }
 
     /* ── Tab: Semana ── */
+    // INV-MINI-58: los 7 días con el criterio del bot (_resumen_semana_card): fecha y hora del
+    // partido en hora de México (o la de registro si no hay), desde hace 7 días, futuras incluidas.
+    function _enUltimos7(a) {
+      let t = NaN;
+      if (a.fecha_partido && /^\d{4}-\d{2}-\d{2}$/.test(String(a.fecha_partido).slice(0, 10))) {
+        const h = /^\d{1,2}:\d{2}/.test(a.hora_partido || "") ? String(a.hora_partido).slice(0, 5).padStart(5, "0") : "00:00";
+        t = Date.parse(`${String(a.fecha_partido).slice(0, 10)}T${h}:00-06:00`);
+      } else if (a.fecha) {
+        t = Date.parse(String(a.fecha).replace(" ", "T") + (String(a.fecha).length > 10 ? "Z" : "T00:00:00-06:00"));
+      }
+      return !isNaN(t) && t >= Date.now() - 7 * 24 * 3600 * 1000;
+    }
     function renderSemana() {
-      const s = DATA.stats_semana;
-      if (!s) return '<div class="empty">Sin datos esta semana</div>';
-      const wr = ((s.winrate ?? 0)).toFixed(1);
-      const ap7 = DATA.apuestas.filter(a => {
-        const f = a.fecha_partido || a.fecha;
-        if (!f) return false;
-        // fecha_partido es YYYY-MM-DD, fecha_reg es YYYY-MM-DD HH:MM (UTC)
-        const iso = f.length === 10 ? f + "T12:00:00" : f.replace(" ", "T") + "Z";
-        return new Date(iso).getTime() >= Date.now() - 7 * 24 * 3600 * 1000;
+      const ap7 = DATA.apuestas.filter(_enUltimos7);
+      if (!ap7.length) return `<h2 class="section-header">Últimos <span>7 días</span></h2><div class="empty">No hay apuestas de los últimos 7 días.</div>`;
+      let apo = 0, gan = 0;
+      const s = { wins: 0, losses: 0, voids: 0, pending: 0 };
+      ap7.forEach(a => {
+        if (a.status === "win") { s.wins++; apo += a.monto || 0; gan += a.ganancia || a.monto || 0; }
+        else if (a.status === "loss") { s.losses++; apo += a.monto || 0; }
+        else if (a.status === "void") s.voids++;
+        else s.pending++;
       });
-      return `<div class="section-header" role="heading" aria-level="2">Últimos <span>7 días</span></div>
+      s.neto = gan - apo; s.apostado = apo; s.roi = apo > 0 ? s.neto / apo * 100 : 0;
+      const wr = (s.wins + s.losses) > 0 ? (s.wins / (s.wins + s.losses) * 100).toFixed(1) : "—";
+      return `<h2 class="section-header">Últimos <span>7 días</span></h2>
     <div class="stats-grid">
       <div class="stat-card win-card"><div class="stat-value green">${s.wins}</div><div class="stat-label">Ganadas</div></div>
       <div class="stat-card loss-card"><div class="stat-value red">${s.losses}</div><div class="stat-label">Perdidas</div></div>
@@ -1140,9 +1165,9 @@
     </div>
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-label">Apostado</div><div class="kpi-value accent">${fmt(s.apostado)}</div></div>
-      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}%</div></div>
+      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}${wr === "—" ? "" : "%"}</div></div>
     </div>
-    <div class="card"><div class="card-title" role="heading" aria-level="3">Apuestas (${ap7.length})</div>${ap7.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap7].reverse().map(renderBetItem).join("")}</div>`;
+    <div class="card"><div class="card-head"><div class="card-title" role="heading" aria-level="3">${ap7.length === 1 ? "La apuesta" : `Las ${ap7.length} apuestas`}</div><span class="card-meta">partidos desde hace 7 días</span></div>${[...ap7].sort((a, b) => (_diaDe(b) + (b.hora_partido || "")).localeCompare(_diaDe(a) + (a.hora_partido || ""))).map(renderBetItem).join("")}</div>`;
     }
 
     /* ── Tablero del mes (INV-MINI-50/51): neto del mes al frente, como el marcador, y debajo
@@ -1155,7 +1180,7 @@
       const netoMax = md != null ? md.neto_max : null;
       const pico = netoMax !== null && ap.length ? `<span class="mb-sub">Pico del neto acumulado <b class="${signColor(netoMax)}">${fmts(netoMax)}</b></span>` : "";
       const lead = `<div class="mb-lead"><span class="mb-l">Neto del mes</span><span class="mb-v ${netColor(netoMes)}">${fmts(netoMes)}</span>${pico}</div>`;
-      const dias = (extra) => `<div class="mb-c"${extra}><span class="mb-cv"><span class="green">${dG}</span>/<span class="red">${dP}</span></span><span class="mb-cl">Días arriba / abajo</span></div>`;
+      const dias = (extra) => `<div class="mb-c"${extra}><span class="mb-cv"><span class="green">${dG}</span>–<span class="red">${dP}</span></span><span class="mb-cl">Días arriba–abajo</span></div>`;
       if (!ap.length) return `<div class="mes-board">${lead}${dias(' style="grid-column:1/-1"')}</div>`;
       const roi = apo > 0 ? (gan - apo) / apo * 100 : 0, wr = (w + l) > 0 ? `${(w / (w + l) * 100).toFixed(1)}%` : "—";
       return `<div class="mes-board">${lead}
@@ -1218,7 +1243,7 @@
         const fecha = `${mesCalActual}-${String(d).padStart(2, "0")}`;
         const info = mapa[fecha];
         if (info && !diasResueltos.has(fecha)) {
-          celdas += `<button class="cal-cell cal-neutral" data-cal-day="${fecha}" aria-pressed="false" aria-label="${_diaLargo(fecha)}: apuestas pendientes${fecha < _hoyMx() ? ", vencidas" : ""}"><span class="cal-num" aria-hidden="true">${d}</span><span class="cal-net cal-jugando" aria-hidden="true">J</span></button>`;
+          celdas += `<button class="cal-cell cal-neutral" data-cal-day="${fecha}" aria-pressed="false" aria-label="${_diaLargo(fecha)}: apuestas pendientes${fecha < _hoyMx() ? ", vencidas" : ""}"><span class="cal-num" aria-hidden="true">${d}</span><span class="cal-net cal-jugando" aria-hidden="true">${fecha < _hoyMx() ? "V" : "J"}</span></button>`;
           continue;
         }
         const nt = info ? info.neto : null;
@@ -1227,11 +1252,11 @@
         const cls = (nt == null || nt === 0 ? "cal-neutral" : nt > 0 ? "cal-win" : "cal-loss") + (futuro ? " cal-futuro" : "");
         const monto = nt == null ? "" : `<span class="cal-net">${fmtsCompact(nt)}</span>`;
         const aria = info ? `${_diaLargo(fecha)}: ${fmts(nt)}, ${_pl(info.wins, "ganada", "ganadas")} y ${_pl(info.losses, "perdida", "perdidas")}` : `${_diaLargo(fecha)}: ${futuro ? "todavía no llega" : "sin apuestas"}`;
-        celdas += `<button class="cal-cell ${cls}" data-cal-day="${fecha}" aria-pressed="false" aria-label="${esc(aria)}"><span class="cal-num" aria-hidden="true">${d}</span>${monto.replace('class="cal-net"', 'class="cal-net" aria-hidden="true"')}</button>`;
+        celdas += `<button class="cal-cell ${cls}${fecha === _hoyMx() ? " cal-hoy" : ""}" data-cal-day="${fecha}" aria-pressed="false" aria-label="${esc(aria)}${fecha === _hoyMx() ? ", hoy" : ""}"><span class="cal-num" aria-hidden="true">${d}</span>${monto.replace('class="cal-net"', 'class="cal-net" aria-hidden="true"')}</button>`;
       }
       return `${_tableroMes(mesCalActual, netoMes, diasGanados, diasPerdidos)}
     <div class="cal-grid">${celdas}</div>
-    <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i><i class="cal-dot cal-futuro"></i>En 0, sin apuestas o por llegar</span><span><b class="cal-jugando">J</b> pendiente</span></div>
+    <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>En 0 o sin apuestas</span><span><i class="cal-dot cal-futuro"></i>Por llegar</span><span><i class="cal-dot cal-hoy-dot"></i>Hoy</span><span><b class="cal-jugando">J</b> por jugarse · <b class="cal-jugando">V</b> vencida</span></div>
     <div id="calDetail" class="cal-detail" aria-live="polite"><div class="empty">Toca un día para ver el detalle</div></div>`;
     }
     function cambiarMesCal(dir) {
@@ -1269,29 +1294,32 @@
     function renderDeportes() {
       const deps = [...DATA.deportes].sort((a, b) => b.roi - a.roi);
       if (!deps.length) return '<div class="empty">Aún no hay apuestas resueltas por deporte.</div>';
-      // Color por el SIGNO del ROI (un «mejor» negativo no va en verde) y sin «Peor»
-      // cuando solo hay un deporte (sería el mismo).
-      const kpiDep = (lbl, d) => `<div class="kpi"><div class="kpi-label">${lbl}</div><div class="kpi-value kpi-name">${esc(d.nombre)}</div><div class="kpi-sub ${signColor(d.roi)}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div>${d.wins != null ? `<div class="kpi-n">${_pl(d.wins + d.losses, "apuesta", "apuestas")}${(d.wins + d.losses) < MUESTRA_MIN ? " · muestra pequeña" : ""}</div>` : ""}</div>`;
-      return `<div class="section-header" role="heading" aria-level="2">ROI por <span>deporte</span></div>
+      return `<h2 class="section-header">ROI por <span>deporte</span></h2>
     <div class="kpi-row">
-      ${kpiDep("Mejor", deps[0])}${deps.length > 1 ? kpiDep("Peor", deps[deps.length - 1]) : ""}
+      ${_kpiExtremo("Mejor ROI", deps[0].nombre, deps[0].roi, deps[0].wins, deps[0].losses)}${deps.length > 1 ? _kpiExtremo("Menor ROI", deps[deps.length - 1].nombre, deps[deps.length - 1].roi, deps[deps.length - 1].wins, deps[deps.length - 1].losses) : ""}
     </div>
     <div class="card"><div class="card-title" role="heading" aria-level="3">ROI comparativo</div>${chartPlaceholder("chartDep", "dep")}</div>
-    <div class="card"><div class="card-title" role="heading" aria-level="3">Desglose</div>${deps.map(d => { const total = d.wins + d.losses, wr = total > 0 ? (d.wins / total * 100).toFixed(0) : 0; return `<div class="sport-item"><div><div class="sport-name">${esc(d.nombre)}</div><div class="sport-sub">${d.wins}–${d.losses} · ${wr}% acierto · ${fmt(d.apostado)} apostado</div></div><div class="sport-roi ${d.roi >= 0 ? "green" : "red"}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`; }).join("")}</div>`;
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Desglose</div>${deps.map(d => { const total = d.wins + d.losses, wr = total > 0 ? (d.wins / total * 100).toFixed(1) : "0.0"; return `<div class="sport-item"><div><div class="sport-name">${esc(d.nombre)}</div><div class="sport-sub">${d.wins}–${d.losses} · ${wr}% de acierto · ${fmt(d.apostado)} apostado</div></div><div class="sport-roi ${d.roi >= 0 ? "green" : "red"}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</div></div>`; }).join("")}</div>`;
     }
 
+    // INV-MINI-58: un solo componente para el mejor y el menor ROI (Deportes y Tipos). El nombre
+    // va en tiza; el color, solo en la cifra y por su signo (un «mejor» negativo no va en verde).
+    function _kpiExtremo(lbl, nombre, roi, wins, losses) {
+      const n = wins != null ? wins + losses : null;
+      return `<div class="kpi"><div class="kpi-label">${lbl}</div><div class="kpi-value kpi-name">${esc(nombre)}</div><div class="kpi-sub ${signColor(roi)}">${roi >= 0 ? "+" : ""}${fmtp(roi)}</div>${n != null ? `<div class="kpi-n">${_pl(n, "apuesta", "apuestas")}${n < MUESTRA_MIN ? " · muestra pequeña" : ""}</div>` : ""}</div>`;
+    }
     /* ── Tab: Tipos ── */
     function renderTipos() {
       const tipos = calcRoiPorTipo();
-      if (!tipos.length) return `<div class="section-header" role="heading" aria-level="2">ROI por <span>tipo de apuesta</span></div><div class="empty">Necesitas al menos una apuesta ganada o perdida para ver este análisis.</div>`;
+      if (!tipos.length) return `<h2 class="section-header">ROI por <span>tipo de apuesta</span></h2><div class="empty">Necesitas al menos una apuesta ganada o perdida para ver este análisis.</div>`;
+      const ult = tipos[tipos.length - 1];
       const kpisMejorPeor = tipos.length > 1 ? `
     <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Mejor tipo</div><div class="kpi-value green" style="font-size:14px;margin-top:4px">${esc(tipoNombre(tipos[0].tipo))}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--win);margin-top:4px">${tipos[0].roi >= 0 ? "+" : ""}${fmtp(tipos[0].roi)}</div><div class="kpi-n">${_pl(tipos[0].wins + tipos[0].losses, "apuesta", "apuestas")}${(tipos[0].wins + tipos[0].losses) < MUESTRA_MIN ? " · muestra pequeña" : ""}</div></div>
-      <div class="kpi"><div class="kpi-label">Peor tipo</div><div class="kpi-value red" style="font-size:14px;margin-top:4px">${esc(tipoNombre(tipos[tipos.length - 1].tipo))}</div><div style="font-family:var(--font-num);font-size:12px;color:var(--loss);margin-top:4px">${fmtp(tipos[tipos.length - 1].roi)}</div><div class="kpi-n">${_pl(tipos[tipos.length - 1].wins + tipos[tipos.length - 1].losses, "apuesta", "apuestas")}${(tipos[tipos.length - 1].wins + tipos[tipos.length - 1].losses) < MUESTRA_MIN ? " · muestra pequeña" : ""}</div></div>
+      ${_kpiExtremo("Mejor ROI", tipoNombre(tipos[0].tipo), tipos[0].roi, tipos[0].wins, tipos[0].losses)}${_kpiExtremo("Menor ROI", tipoNombre(ult.tipo), ult.roi, ult.wins, ult.losses)}
     </div>`: "";
-      return `<div class="section-header" role="heading" aria-level="2">ROI por <span>tipo</span></div>
+      return `<h2 class="section-header">ROI por <span>tipo</span></h2>
     ${kpisMejorPeor}
-    <div class="card"><div class="card-title" role="heading" aria-level="3">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(tipos)}${window.innerWidth >= 768 ? chartPlaceholder("chartTipoMix", "tipomix") : ""}</div>
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Mezcla por tipo · % de lo apostado</div>${renderTipoMixLegend(_porApostado(tipos))}${window.innerWidth >= 768 ? chartPlaceholder("chartTipoMix", "tipomix") : ""}</div>
     <div class="card"><div class="card-title" role="heading" aria-level="3">Rendimiento por tipo</div>${tipos.some(t => (t.wins + t.losses) < MUESTRA_MIN) ? `<p class="sec-intro">«Muestra pequeña»: menos de 10 apuestas resueltas, su ROI cambia mucho con un solo resultado.</p>` : ""}${renderTipoTabla(tipos)}</div>`;
     }
 
@@ -1305,6 +1333,26 @@
     // INV-MINI-53: nombre en español de los tipos que el bot guarda en inglés (solo para mostrar; el valor no cambia).
     const _TIPO_ES = { "BTTS": "Ambos anotan", "Props": "Props de jugador", "Moneyline": "Ganador", "Total O/U": "Más/Menos", "Handicap": "Hándicap" };
     function tipoNombre(t) { return _TIPO_ES[t] || t; }
+    const _porApostado = tipos => [...tipos].sort((a, b) => (b.apo || 0) - (a.apo || 0));
+    // INV-MINI-58: el mercado del bot (a menudo en inglés) se enseña en español en las filas;
+    // el texto original queda en el title. Solo para mostrar: el valor guardado no cambia.
+    const _MERCADO_ES = [
+      [/\bBoth Teams To Score\b|\bBTTS\b/gi, "Ambos anotan"], [/\bDouble Chance\b/gi, "Doble oportunidad"],
+      [/\bDraw No Bet\b/gi, "Empate no apuesta"], [/\bAsian Handicap\b/gi, "Hándicap asiático"], [/\bHandicap\b/gi, "Hándicap"],
+      [/\bMoneyline\b|\bMatch Winner\b|\bTo Win\b/gi, "Ganador"],
+      [/\bTotal Over\b/gi, "Más de"], [/\bTotal Under\b/gi, "Menos de"], [/\bOver\b/gi, "Más de"], [/\bUnder\b/gi, "Menos de"], [/\bTotals?\b/gi, "Total"],
+      [/\bPlayer Points\b/gi, "Puntos del jugador"], [/\bPlayer Rebounds\b/gi, "Rebotes del jugador"], [/\bPlayer Assists\b/gi, "Asistencias del jugador"],
+      [/\b1st Half\b|\bFirst Half\b/gi, "1.ª parte"], [/\b2nd Half\b|\bSecond Half\b/gi, "2.ª parte"],
+      [/\bDraw\b/gi, "Empate"], [/\bYes\b/gi, "Sí"], [/\bHome\b/gi, "Local"], [/\bAway\b/gi, "Visitante"],
+      [/\bCorners\b/gi, "córners"], [/\bCards\b/gi, "tarjetas"], [/\bGoals\b/gi, "goles"], [/\bPoints\b/gi, "puntos"],
+      [/\bGames\b/gi, "juegos"], [/\bRuns\b/gi, "carreras"], [/\bPlayer Props\b/gi, "Props de jugador"],
+    ];
+    function mercadoEs(t) { let s = String(t || ""); for (const [re, es] of _MERCADO_ES) s = s.replace(re, es); return s; }
+    // Mercado listo para pintar: texto en español y, si cambió, el original en el title.
+    function mercadoHtml(raw) {
+      const es = mercadoEs(raw);
+      return es === raw ? esc(raw) : `<span title="${esc(raw)}">${esc(es)}</span>`;
+    }
     function tipoMixColor(i) { const r = document.documentElement.dataset.theme === "light" ? TIPO_MIX_CLARO : TIPO_MIX_OSCURO; return r[i % r.length]; }
 
     function renderTipoMixLegend(tipos) {
@@ -1316,7 +1364,7 @@
         const pct = (t.apo || 0) / totalApo * 100;
         const wr = t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) * 100 : 0;
         const marca = conDona ? `<i class="mix-dot" style="background:${tipoMixColor(i)}"></i>` : "";
-        return `<div class="mix-legend-item">${marca}<span class="mix-name">${esc(tipoNombre(t.tipo))}</span><span class="mix-pct">${pct.toFixed(0)}%</span><span class="mix-wr">${wr.toFixed(0)}% acierto</span>${conDona ? "" : `<span class="mix-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></span>`}</div>`;
+        return `<div class="mix-legend-item">${marca}<span class="mix-name">${esc(tipoNombre(t.tipo))}</span><span class="mix-pct">${pct.toFixed(0)}%</span><span class="mix-wr">${wr.toFixed(1)}% de acierto</span>${conDona ? "" : `<span class="mix-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></span>`}</div>`;
       }).join("")}</div>`;
     }
 
@@ -1325,7 +1373,7 @@
       <thead><tr><th>Tipo</th><th>Récord</th><th class="num">ROI · neto</th></tr></thead>
       <tbody>${tipos.map(t => {
         const sub = [t.cuotaMedia > 0 ? `cuota media ${t.cuotaMedia.toFixed(2)}` : "", (t.wins + t.losses) < MUESTRA_MIN ? "muestra pequeña" : ""].filter(Boolean).join(" · ");
-        return `<tr><td>${esc(tipoNombre(t.tipo))}${sub ? `<div class="wlog-sub">${sub}</div>` : ""}</td><td>${t.wins}–${t.losses}<div class="wlog-sub">${t.wr.toFixed(0)}% acierto</div></td><td class="num"><span class="${signColor(t.roi)}">${t.roi >= 0 ? "+" : ""}${fmtp(t.roi)}</span><div class="wlog-sub ${signColor(t.neto)}">${fmts(t.neto)}</div></td></tr>`;
+        return `<tr><td>${esc(tipoNombre(t.tipo))}${sub ? `<div class="wlog-sub">${sub}</div>` : ""}</td><td>${t.wins}–${t.losses}<div class="wlog-sub">${t.wr.toFixed(1)}% de acierto</div></td><td class="num"><span class="${signColor(t.roi)}">${t.roi >= 0 ? "+" : ""}${fmtp(t.roi)}</span><div class="wlog-sub ${signColor(t.neto)}">${fmts(t.neto)}</div></td></tr>`;
       }).join("")}</tbody>
       </table></div>`;
     }
@@ -1334,7 +1382,7 @@
       const c = document.getElementById("chartTipoMix");
       if (!c) return;
       destroyChart("tipomix");
-      const tipos = calcRoiPorTipo();
+      const tipos = _porApostado(calcRoiPorTipo());
       if (!tipos.length) return;
       charts.tipomix = new Chart(c, { type: "doughnut", data: { labels: tipos.map(t => tipoNombre(t.tipo)), datasets: [{ data: tipos.map(t => +(t.apo || 0).toFixed(2)), backgroundColor: tipos.map((_, i) => tipoMixColor(i)), borderColor: cssVar("--card"), borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: "65%", plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.parsed)} apostadas` } } } } });
     }
@@ -1342,16 +1390,16 @@
     /* ── Tab: Temporal ── */
     function renderTemporal() {
       const data = calcTemporal();
-      if (!data.porDia.length && !data.porHora.length) return `<div class="section-header" role="heading" aria-level="2">Análisis <span>temporal</span></div><div class="empty">Necesitas apuestas con fecha y hora del partido para ver en qué días y horas te va mejor.</div>`;
+      if (!data.porDia.length && !data.porHora.length) return `<h2 class="section-header">Análisis <span>temporal</span></h2><div class="empty">Necesitas apuestas con fecha y hora del partido para ver en qué días y horas te va mejor.</div>`;
       const maxAbsHora = Math.max(...data.porHora.map(d => Math.abs(d.roi)), 1);
-      return `<div class="section-header" role="heading" aria-level="2">¿Cuándo <span>rinde más</span>?</div>
+      return `<h2 class="section-header">¿Cuándo <span>rinde más</span>?</h2>
     ${data.porDia.length ? `
     <div class="card"><div class="card-title" role="heading" aria-level="3">Por día de la semana</div>
       <div class="table-wrap"><table class="data-table">
       <thead><tr><th>Día</th><th>Récord</th><th class="num">ROI</th><th class="num">Neto</th></tr></thead>
       <tbody>${data.porDia.map(d => {
         const best = data.porDia.length > 1 && d.roi === Math.max(...data.porDia.map(x => x.roi)) && d.roi > 0;
-        return `<tr><td>${d.label}${best ? `<div class="wlog-sub">mejor día${(d.wins + d.losses) < MUESTRA_MIN ? " · muestra pequeña" : ""}</div>` : ""}</td><td>${d.wins}–${d.losses}<div class="wlog-sub">${d.wr.toFixed(0)}% acierto</div></td><td class="num ${signColor(d.roi)}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</td><td class="num ${signColor(d.neto)}">${fmts(d.neto)}</td></tr>`;
+        return `<tr><td>${d.label}${best ? `<div class="wlog-sub">mejor día${(d.wins + d.losses) < MUESTRA_MIN ? " · muestra pequeña" : ""}</div>` : ""}</td><td>${d.wins}–${d.losses}<div class="wlog-sub">${d.wr.toFixed(1)}% de acierto</div></td><td class="num ${signColor(d.roi)}">${d.roi >= 0 ? "+" : ""}${fmtp(d.roi)}</td><td class="num ${signColor(d.neto)}">${fmts(d.neto)}</td></tr>`;
       }).join("")}</tbody>
       </table></div>
     </div>`: ""}
@@ -1370,7 +1418,9 @@
           <span class="dia-wl">${d.wins}–${d.losses}</span>
         </div>`;
       }).join("")}
-    </div>`: ""}
+    </div>`: `
+    <div class="card"><div class="card-title" role="heading" aria-level="3">Por franja horaria</div>
+      <div class="empty compact">Todavía no hay picks con hora de publicación fiable, así que no se puede ver a qué hora rinden más. Aparece en cuanto el bot registre picks del canal con su hora.</div></div>`}
     <div class="explainer">El día es el del partido. La hora es la de publicación del pick en el canal (hora de CDMX); los picks sin hora fiable no entran.</div>`;
     }
 
@@ -1380,17 +1430,17 @@
       const VENTANA = 20;
       const points = calcRolling(VENTANA);
       const res = DATA.apuestas.filter(a => a.status === "win" || a.status === "loss").length;
-      if (!points.length) return `<div class="section-header" role="heading" aria-level="2">ROI <span>rodante</span></div><div class="empty">Necesitas al menos ${VENTANA} apuestas resueltas. Tienes ${res}.</div>`;
+      if (!points.length) return `<h2 class="section-header">ROI <span>rodante</span></h2><div class="empty">Necesitas al menos ${VENTANA} apuestas resueltas. Tienes ${res}.</div>`;
       const ultimo = points[points.length - 1];
       const tendencia = points.length >= 3 ? (() => { const t = points.slice(-3).map(p => p.roi); return t[2] > t[0] + 3 ? "Mejorando" : t[2] < t[0] - 3 ? "Empeorando" : "Estable"; })() : "—";
-      return `<div class="section-header" role="heading" aria-level="2">ROI <span>rodante</span></div>
+      return `<h2 class="section-header">ROI <span>rodante</span></h2>
     <div class="rolling-kpi">
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val ${signColor(ultimo.roi)}">${ultimo.roi >= 0 ? "+" : ""}${ultimo.roi.toFixed(1)}%</div>
         <div class="rolling-kpi-lbl">ROI últimas ${VENTANA}</div>
       </div>
       <div class="rolling-kpi-item">
-        <div class="rolling-kpi-val">${ultimo.wr.toFixed(0)}%</div>
+        <div class="rolling-kpi-val">${ultimo.wr.toFixed(1)}%</div>
         <div class="rolling-kpi-lbl">% acierto</div>
       </div>
       <div class="rolling-kpi-item">
@@ -1403,21 +1453,21 @@
       <div class="trend-v ${tendencia === "Mejorando" ? "green" : tendencia === "Empeorando" ? "red" : ""}">${ico(tendencia === "Mejorando" ? "up" : tendencia === "Empeorando" ? "down" : "minus", "ico-sm")}${tendencia}</div>
     </div>
     <div class="card"><div class="card-title" role="heading" aria-level="3">ROI de cada ${VENTANA} apuestas seguidas</div>
-      <div class="range-sel" role="group" aria-label="Mostrar"><span class="range-lbl">Mostrar</span>
-        <button class="range-chip ${rollingShow === 30 ? "active" : ""}" data-rolling-show="30">Últimas 30</button>
-        <button class="range-chip ${rollingShow === 60 ? "active" : ""}" data-rolling-show="60">60</button>
+      <div class="range-sel" role="group" aria-label="Puntos que se muestran"><span class="range-lbl">Últimos</span>
+        <button class="range-chip ${rollingShow === 30 ? "active" : ""}" data-rolling-show="30" aria-label="Últimos 30">30</button>
+        <button class="range-chip ${rollingShow === 60 ? "active" : ""}" data-rolling-show="60" aria-label="Últimos 60">60</button>
         <button class="range-chip ${rollingShow >= 9999 ? "active" : ""}" data-rolling-show="9999">Todas</button>
       </div>
       ${chartPlaceholder("chartRolling", "rolling", true)}</div>
-    <div class="explainer"><strong>Cómo se lee:</strong> cada punto es el ROI de las ${VENTANA} apuestas cerradas que terminan ahí. Si la línea sube, el tipster está mejorando. Si baja, hay una racha negativa real — no solo mala suerte en 1-2 apuestas.</div>`;
+    <div class="explainer"><strong>Cómo se lee:</strong> cada punto es el ROI de las ${VENTANA} apuestas cerradas que terminan ahí. Si la línea sube, el tipster está mejorando. Si baja, hay una racha negativa real — no solo mala suerte en 1 o 2 apuestas.</div>`;
     }
 
     /* ── Tab: Kelly ── */
     function renderKelly() {
       const k = calcKelly();
-      if (!k) return `<div class="section-header" role="heading" aria-level="2">Criterio de <span>Kelly</span></div><div class="empty">Necesitas al menos 10 apuestas resueltas con cuota. Llevas ${_resueltasN()}.</div>`;
+      if (!k) return `<h2 class="section-header">Criterio de <span>Kelly</span></h2><div class="empty">Necesitas al menos 10 apuestas resueltas con cuota. Llevas ${_resueltasN()}.</div>`;
       // Sin ventaja (EV ≤ 0) Kelly recomienda no apostar: no se enseñan fracciones a 0 % con estrella.
-      if (!(k.f > 0)) return `<div class="section-header" role="heading" aria-level="2">Criterio de <span>Kelly</span></div>
+      if (!(k.f > 0)) return `<h2 class="section-header">Criterio de <span>Kelly</span></h2>
     <div class="card">
       <div class="card-title" role="heading" aria-level="3">Sin ventaja con este historial</div>
       <p class="card-text">Con un ${k.p.toFixed(1)} % de acierto y cuota media ${k.cuotaMedia.toFixed(2)}, el valor esperado es ${k.ev.toFixed(3)} por unidad. Kelly recomienda <b>no apostar</b> hasta que el historial muestre ventaja.</p>
@@ -1425,7 +1475,7 @@
       // INV-MINI-54: la cifra a usar es la del veredicto de Capital (cuarto de Kelly con la cuota
       // de cada apuesta, del bot). Este cálculo con medias queda plegado como explicación.
       const kellyPct = Math.min(k.f * 100, 25);
-      return `<div class="section-header" role="heading" aria-level="2">Criterio de <span>Kelly</span></div>
+      return `<h2 class="section-header">Criterio de <span>Kelly</span></h2>
     <div class="card">
       <p class="card-text">Kelly dice qué parte del capital apostar para que crezca lo más rápido posible. La cifra que usar es la del veredicto de arriba: un cuarto de Kelly calculado con la cuota de cada apuesta.</p>
       <details class="ed-fold cap-fold"><summary>Cálculo con tus medias</summary>
@@ -1671,7 +1721,7 @@
       _patronesCargando = true;
       const el = document.getElementById("patrones");
       if (el) {
-        el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
+        el.innerHTML = `<h2 class="section-header">Patrones <span>IA</span></h2>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
             <div class="loader-bar ai-wait" aria-hidden="true"><div class="loader-bar-fill"></div></div>
             <p>Claude está revisando tu historial para ver en qué te va mejor y peor…</p>
@@ -1717,7 +1767,7 @@
         } else {
           // Primera vez (nada guardado todavía) → mostrar pantalla de bienvenida
           // con botón explícito. NO lanzar análisis automático.
-          el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
+          el.innerHTML = `<h2 class="section-header">Patrones <span>IA</span></h2>
             <div class="explainer" style="margin-bottom:16px">
               Claude revisa tus apuestas resueltas y te dice en qué deportes, mercados, días y cuotas te va mejor o peor. Tarda unos 20 segundos.
             </div>
@@ -1732,7 +1782,7 @@
       }
 
       if (_patronesCargando) {
-        el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
+        el.innerHTML = `<h2 class="section-header">Patrones <span>IA</span></h2>
           <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px">
             <div class="loader-bar ai-wait" aria-hidden="true"><div class="loader-bar-fill"></div></div>
             <p>Claude está revisando tu historial para ver en qué te va mejor y peor…</p>
@@ -1742,7 +1792,7 @@
       }
 
       if (_patronesData.error) {
-        el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
+        el.innerHTML = `<h2 class="section-header">Patrones <span>IA</span></h2>
           <div class="empty">
             <p>Error al cargar los patrones</p>
             <small style="color:var(--loss)">${esc(_patronesData.error)}</small>
@@ -1767,7 +1817,7 @@
         fechaTxt = fecha.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       }
 
-      el.innerHTML = `<div class="section-header" role="heading" aria-level="2">Patrones <span>IA</span></div>
+      el.innerHTML = `<h2 class="section-header">Patrones <span>IA</span></h2>
         <div class="explainer" style="margin-bottom:16px">
           Claude revisa tus apuestas resueltas y te dice en qué deportes, mercados, días y cuotas te va mejor o peor.
         </div>
@@ -1804,6 +1854,12 @@
         const ic = (c.edge_low != null && c.edge_high != null)
           ? `${fmtp(c.edge_low * 100)} a ${fmtp(c.edge_high * 100)}` : null;
         const base = `En las apuestas con cuota registrada aciertas el ${fmtp((c.winrate_p ?? 0) * 100)}; a esas cuotas (media ${cuotaM}) necesitas el ${fmtp((c.break_even_wr ?? 0) * 100)} para no perder.`;
+        // INV-MINI-58: una línea que se lee de un vistazo; el razonamiento completo, plegado.
+        const resumenV = {
+          ventaja: `Cada unidad apostada rinde <strong>${edgeP}</strong>. Con un cuarto de Kelly, apuesta <strong>${fmtp((c.kelly_cuarto ?? 0) * 100)}</strong> del capital en cada pick.`,
+          pierde: `Cada unidad apostada rinde <strong>${edgeP}</strong>. Ningún capital arregla una ventaja negativa.`,
+          insuficiente: `Con ${c.n_resueltas ?? "pocas"} apuestas resueltas todavía no se puede estimar.`,
+        }[v] || `Rinde <strong>${edgeP}</strong> por unidad, pero aún no se distingue de cero: no subas la unidad por esta cifra.`;
         let detalle;
         if (v === "ventaja") {
           detalle = `Apostando 1u a cada pick, cada unidad rinde <strong>${edgeP}</strong>${ic ? ` (de ${ic} con un 95 % de confianza, todo por encima de cero)` : ""}. ${base} Con un cuarto de Kelly (la cuarta parte de lo que da la fórmula de Kelly: crece algo menos y sufre mucho menos) tocaría apostar <strong>${fmtp((c.kelly_cuarto ?? 0) * 100)}</strong> del capital en cada pick.`;
@@ -1816,8 +1872,9 @@
         }
         ventajaHtml = `
     <div class="card verdict-card" style="margin-bottom:10px">
-      <div class="card-head" style="background:${col}"><div class="card-title" style="color:var(--on-sem)">${titulo}</div><span class="card-meta" style="color:var(--on-sem)">${edgeP} por unidad</span></div>
-      <div class="card-text">${detalle}</div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3"><i class="verdict-mark" style="background:${col}" aria-hidden="true"></i>${titulo}</div><span class="card-meta">${edgeP} por unidad</span></div>
+      <div class="card-text">${resumenV}</div>
+      <details class="ed-fold cap-fold"><summary>Por qué</summary><p class="cap-fold-txt">${detalle}</p></details>
     </div>`;
       }
 
@@ -1837,7 +1894,7 @@
         <div class="capital-sub">Con esto aguantas la peor racha que sale en 99 de cada 100 simulaciones de tu historial.</div>
       </div>
       <div class="cap-rows">
-        ${fila("Peor racha esperada", `${c.peor_racha_esperada ?? "—"} apuestas perdidas seguidas`)}
+        ${fila("Peor racha esperada", c.peor_racha_esperada != null ? `${c.peor_racha_esperada} perdidas seguidas` : "—")}
         ${fila("Apuestas a la vez que soporta", c.simultaneas_max_capital ?? "—")}
       </div>
     </div>` : `
@@ -1882,10 +1939,10 @@
         ${fila("Peor racha", cm.peor_racha)}
       </div>` : "";
 
-      return `<div class="section-header" role="heading" aria-level="2">Riesgo del <span>capital</span></div>
-    ${ventajaHtml}
-    ${avisoMuestra}
+      return `<h2 class="section-header">Riesgo del <span>capital</span></h2>
     ${heroHtml}
+    ${avisoMuestra}
+    ${ventajaHtml}
     <details class="ed-fold cap-fold">
       <summary>Cómo se calcula</summary>
       <p class="cap-fold-txt">${hayRobusto ? "La cifra de arriba sale de simular tus resultados reales miles de veces: toma la caída del peor 1 % de los casos y le suma lo que tienes en juego ahora. " : ""}El modelo simple toma lo mayor entre tu máximo en juego a la vez, la caída de tu peor racha y tu peor caída real${hayRobusto ? ", y le suma un 50 %" : ""}.${c.tiene_ventaja != null ? " Sin ventaja, ningún capital evita la ruina a largo plazo." : ""}</p>
@@ -1967,7 +2024,7 @@
     }
 
     function renderBacktest() {
-      if (!DATA?.apuestas?.length) return `<div class="section-header" role="heading" aria-level="2">Simulador</div><div class="card empty-start"><p>Aquí podrás probar qué habría pasado si solo hubieras apostado a ciertos deportes, tipos o cuotas. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
+      if (!DATA?.apuestas?.length) return `<h2 class="section-header">Simulador</h2><div class="card empty-start"><p>Aquí podrás probar qué habría pasado si solo hubieras apostado a ciertos deportes, tipos o cuotas. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
       const deportes = [...new Set(DATA.apuestas.map(a => (a.deporte || "").trim()).filter(Boolean))].sort();
       // Tipos = CATEGORÍAS canónicas (Moneyline, Handicap, Total O/U…), no la variante
       // cruda con equipo/línea: reusa normalizaTipo (gemelo JS de _normalizar_tipo,
@@ -1984,7 +2041,7 @@
       const btFiltrosActivos = _bt.sel.deportes.size + _bt.sel.tipos.size + _bt.sel.dias.size
         + [_bt.cuota_min, _bt.cuota_max, _bt.date_from, _bt.date_to].filter(v => String(v ?? "").trim()).length;
 
-      return `<div class="section-header" role="heading" aria-level="2">Simulador <span>¿y si…?</span></div>
+      return `<h2 class="section-header">Simulador <span>¿y si…?</span></h2>
     <div class="explainer" style="margin-bottom:14px">
       Repite tu historial apostando <strong>solo</strong> a lo que filtres, con tu capital y tu tamaño de apuesta. Las pendientes no entran.
     </div>
@@ -2413,9 +2470,9 @@
 
     /* ── Tab: Compounding Tracker (B9) ── */
     function renderCompounding() {
-      if (!DATA?.apuestas?.length) return `<div class="section-header" role="heading" aria-level="2">Interés compuesto</div><div class="card empty-start"><p>Aquí verás cómo habría crecido tu capital reinvirtiendo las ganancias. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
+      if (!DATA?.apuestas?.length) return `<h2 class="section-header">Interés compuesto</h2><div class="card empty-start"><p>Aquí verás cómo habría crecido tu capital reinvirtiendo las ganancias. Necesitas apuestas resueltas para empezar.</p><button class="pill-btn primary" data-action="new-bet">${ico("plus", "ico-sm")}Registrar una apuesta</button></div>`;
       const capChip = (val, label) => `<button class="bt-chip${_ct.cap === val ? " active" : ""}" data-ct-cap="${val == null ? "" : val}">${label}</button>`;
-      return `<div class="section-header" role="heading" aria-level="2">Interés <span>compuesto</span></div>
+      return `<h2 class="section-header">Interés <span>compuesto</span></h2>
     <div class="explainer" style="margin-bottom:14px">Recorre todo tu historial, sin filtros, apostando un % fijo de un capital que se recalcula cada mes. Puedes poner un tope a la unidad.</div>
     <div class="card" style="margin-bottom:12px">
       <div class="card-title" role="heading" aria-level="3">Parámetros</div>
@@ -2430,7 +2487,7 @@
       <div class="bt-flbl">Tope de unidad máxima</div>
       <div class="bt-chips">${capChip(500, "500u")}${capChip(1000, "1,000u")}${capChip(2000, "2,000u")}${capChip(null, "Sin tope")}</div>
     </div>
-    <div class="bt-actions"><button class="bt-run" data-action="ct-run">${_ct.loading ? "Calculando…" : "Calcular"}</button></div>
+    <div class="bt-actions"><button class="bt-run bt-run-sec" data-action="ct-run">${_ct.loading ? "Calculando…" : "Calcular"}</button></div>
     <div id="ctResults">${_ct.res ? ctRenderResults() : ""}</div>`;
     }
 
@@ -2504,7 +2561,6 @@
     <div class="g-toolbar">
       <button class="btn-add" data-action="new-bet">${ico("plus", "ico-sm")}Nueva apuesta</button>
       <button class="btn-unidad" data-action="open-unidad" title="Cambiar cuánto dinero vale 1 unidad">1u vale ${esc(fmtEq(1).replace("≈ ", ""))}</button>
-      <span class="g-count">${_pl(DATA?.apuestas?.length ?? 0, "registrada", "registradas")}</span>
     </div>
     <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
     <div class="filter-row">${deportesUnicos.map(d => `<button class="filter-chip ${d === filtroDeporte ? "active" : ""}" data-filtro-deporte="${esc(d)}">${esc(d)}</button>`).join("")}</div>
@@ -2564,7 +2620,7 @@
         return 0;
       });
       // INV-MINI-56: todo el aviso es el botón de quitar el filtro (antes, una ✕ de 16 px).
-      const filtroBanner = momentumActivo ? `<button class="filtro-banner" data-action="wl-clear-momentum"><span>Solo ${esc(filtroIdsTitulo)}</span><span class="fb-x">Quitar filtro${ico("x", "ico-sm")}</span></button>` : "";
+      const filtroBanner = momentumActivo ? `<button class="filtro-banner" data-action="wl-clear-momentum"><span>Solo ${esc(filtroIdsTitulo)}</span><span class="fb-x">Quitar filtro${ico("x", "ico-sm")}</span></button>${_filtroVencidas() ? `<p class="note-line lote-ayuda">Toca G, P o N en cada una. Se guardan juntas y un solo «Deshacer» las devuelve todas.</p>` : ""}` : "";
       if (!ordenado.length) return `${filtroBanner}<div class="empty">${term ? `Ninguna apuesta coincide con «${esc(filtroEquipo.trim())}».` : "Ninguna apuesta coincide con estos filtros."}<br><button class="link-btn" data-action="wl-clear-all">Quitar filtros</button></div>`;
       const totalPages = Math.max(1, Math.ceil(ordenado.length / WL_PAGE_SIZE));
       if (wlPage > totalPages) wlPage = totalPages;
@@ -2586,8 +2642,8 @@
         lista += f.row;
       });
       return `${filtroBanner}<div class="card wlog-card">
-      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length} apuesta${ordenado.length !== 1 ? "s" : ""}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
-      <p class="status-legend"><span class="bet-dot win" aria-hidden="true">G</span>ganada <span class="bet-dot loss" aria-hidden="true">P</span>perdida <span class="bet-dot pend" aria-hidden="true">J</span>pendiente <span class="bet-dot void" aria-hidden="true">N</span>nula</p>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
+      <p class="status-legend"><span class="bet-dot win" aria-hidden="true">G</span>ganada <span class="bet-dot loss" aria-hidden="true">P</span>perdida <span class="bet-dot pend" aria-hidden="true">J</span>por jugarse <span class="bet-dot pend" aria-hidden="true">V</span>vencida <span class="bet-dot void" aria-hidden="true">N</span>nula</p>
       <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
@@ -2606,7 +2662,8 @@
       const fecha = (a.fecha_partido || a.fecha || "").slice(0, 10) || "—";
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
       const partido = esParlay ? esc(_parlayLbl(a)) : `${esc(partidoDe(a))}`;
-      const mercado = esc(formatTipoApuesta(a));
+      const mercadoRaw = formatTipoApuesta(a);
+      const mercado = mercadoHtml(mercadoRaw);
       const pos = posicionBet(a);
       const posTag = (pos === "Favorito" || pos === "No favorito") ? `<span class="wl-tag">${pos}</span>` : "";
       const cls = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
@@ -2625,37 +2682,40 @@
       const label = esc(esParlay ? _parlayLbl(a) : partidoDe(a));
       const rid = a.row_id;
       const btnEdit = `<button class="btn-edit" data-action="edit-bet" data-rowid="${rid}" aria-label="Editar ${label}" title="Editar">${ico("edit")}</button>`;
-      const btnDel = `<button class="btn-del" data-action="delete-bet" data-rowid="${rid}" data-label="${label}" aria-label="Borrar ${label}" title="Borrar">${ico("trash")}</button>`;
-      // INV-MINI-56: liquidar donde se ve la apuesta, también en Historial y en escritorio.
-      const btnLiq = pend && rid != null ? `<button class="bet-act wl-liq" data-action="liquidar" data-rowid="${rid}" aria-label="Liquidar ${label}">Liquidar</button>` : "";
+      // INV-MINI-58: borrar vive dentro de la hoja de edición, no junto a Liquidar.
+      // En el filtro de vencidas, G/P/N directos en la fila (liquidar en lote, un solo deshacer).
+      const btnLiq = !(pend && rid != null) ? ""
+        : _filtroVencidas() ? `<div class="liq-lote" role="group" aria-label="Liquidar ${label}" data-rowid="${rid}">${["win", "loss", "void"].map(r => `<button class="liq-mini liq-${r}" data-action="liquidar-res" data-rowid="${rid}" data-res="${r}" aria-pressed="false" aria-label="${_LIQ_LBL[r][1]}: ${label}">${_LIQ_LBL[r][0]}</button>`).join("")}</div>`
+        : `<button class="bet-act wl-liq" data-action="liquidar" data-rowid="${rid}" aria-label="Liquidar ${label}">Liquidar</button>`;
       const vencida = pend && fecha !== "—" && fecha < _hoyMx();
       const dia = diaSemanaLabel(a);
       const fechaTag = wlSortCol !== "fecha" ? `<span class="wl-tag">${esc(_wlFechaCorta(fecha))} · ${dia}</span>` : "";
       const dotLbl = vencida ? "Pendiente, vencida" : estado;
-      const tagV = vencida ? `<span class="tag-vencida">Vencida</span>` : "";
+      const tagV = (_liqFallidas.has(rid) ? `<span class="tag-fallo" data-fallo="${rid}">No se guardó</span>` : "") + (vencida ? `<span class="tag-vencida">Vencida</span>` : "");
       const row = `<div class="wl-row">
-        <div class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_STATUS_LETRA[a.status] || "J"}</div>
+        <div class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</div>
         <div class="wl-main">
           <div class="wl-teams">${tagV}${partido}</div>
           <div class="wl-meta">${idxTxt ? `${idxTxt} · ` : ""}${esc(a.liga || a.deporte || "—")} · ${mercado}</div>
           ${suspensionHtml(a)}${evLine}
-          <div class="wl-foot"><div class="wl-tags">${posTag}${fechaTag}${clvTag}</div><div class="wl-actions">${btnLiq}${btnEdit}${btnDel}</div></div>
+          ${posTag || fechaTag || clvTag ? `<div class="wl-tags">${posTag}${fechaTag}${clvTag}</div>` : ""}
         </div>
         <div class="wl-right">
           <div class="wl-ret">${ret}</div>
           <div class="wl-stake">${fmt(a.monto)} @ ${cuota}</div>
           ${pend && a.potencial ? `<div class="wl-stake">cobro posible</div>` : ""}
         </div>
+        <div class="wl-foot"><div class="wl-actions">${btnLiq}${btnEdit}</div></div>
       </div>`;
       const tr = `<tr>
         <td class="wl-idx">${idx || "—"}</td>
         <td class="wl-fecha"><div>${_wlFechaCorta(fecha)}</div><div class="wlog-sub">${dia}</div></td>
         <td class="wl-partido"><div class="wl-ellipsis">${tagV}${partido}</div><div class="wlog-sub wl-ellipsis">${esc(a.liga || a.deporte || "—")}</div></td>
-        <td class="wl-mercado"><div class="wl-ellipsis">${mercado}</div>${pos && esc(pos) !== mercado ? `<div class="wlog-sub">${esc(pos)}</div>` : ""}</td>
+        <td class="wl-mercado"><div class="wl-ellipsis">${mercado}</div>${pos && pos !== mercadoRaw ? `<div class="wlog-sub">${esc(pos)}</div>` : ""}</td>
         <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num muted">${aGanar}</td>
-        <td><span class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_STATUS_LETRA[a.status] || "J"}</span></td>
+        <td><span class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</span></td>
         <td class="num wl-ret">${pend || a.status === "void" ? `<span class="muted">—</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
-        <td class="wl-acc">${btnLiq}${btnEdit}${btnDel}</td>
+        <td class="wl-acc">${btnLiq}${btnEdit}</td>
       </tr>`;
       return { fecha, row, tr };
     }
@@ -2715,7 +2775,8 @@
       return null;
     }
 
-    // Marcador de tele (INV-MINI-51): pestaña con letra, no icono. G ganada, P perdida, N nula, J en juego.
+    // Marcador de tele (INV-MINI-51): pestaña con letra, no icono. G ganada, P perdida, N nula,
+    // J por jugarse, V vencida sin liquidar (INV-MINI-58, ver _letraEstado).
     const _STATUS_LETRA = { win: "G", loss: "P", void: "N" };
     // El bot guarda a veces el parlay como «PARLAY x3»: no anteponer otra vez «Parlay».
     function _parlayLbl(a) { const e = String(a.equipo2 || "").trim(); return /^parlay\b/i.test(e) ? e : `Parlay · ${e}`; }
@@ -2751,9 +2812,11 @@
       const teamsLabel = esParlay ? esc(_parlayLbl(a)) : `${esc(partidoDe(a))}`;
       const _depsPatas = new Set((Array.isArray(a.legs) ? a.legs : []).map(p => p.deporte).filter(Boolean));
       const _cuando = esc(_fechaLarga(a.fecha_partido || a.fecha));
-      const _queMeta = esParlay ? `${esc(_depsPatas.size > 1 ? "Multideporte" : a.deporte)} · Acumulador @ ${esc(a.cuota)}` : `${esc(a.deporte)} · ${esc(formatTipoApuesta(a))} @ ${esc(a.cuota)}`;
       // INV-MINI-56: en una pendiente la fecha va primero (no la corta la elipsis) y la vencida se marca.
       const _pendItem = !["win", "loss", "void"].includes(a.status);
+      // INV-MINI-58: en una pendiente la cuota va a la derecha, junto a lo apostado (la elipsis la cortaba).
+      const _cuotaMeta = _pendItem ? "" : ` @ ${esc(a.cuota)}`;
+      const _queMeta = esParlay ? `${esc(_depsPatas.size > 1 ? "Multideporte" : a.deporte)} · Acumulador${_cuotaMeta}` : `${esc(a.deporte)} · ${mercadoHtml(formatTipoApuesta(a))}${_cuotaMeta}`;
       const _vencida = _pendItem && _diaDe(a) && _diaDe(a) < _hoyMx();
       const metaLabel = _pendItem ? `${_cuando} · ${_queMeta}` : `${_queMeta} · ${_cuando}`;
       // INV-MINI-57: una sola fila en toda la app. «Vencida» va junto al nombre, como en Historial,
@@ -2769,7 +2832,7 @@
         const cuota = p.cuota ? ` @ ${esc(String(p.cuota))}` : "";
         const cuando = [_fechaLarga(p.fecha_partido), p.hora_partido].filter(Boolean).map(esc).join(" ");
         const cuandoHtml = cuando ? `<span class="leg-ctx"> · ${cuando}</span>` : "";
-        return `<div><b>#${i + 1}</b> ${ctxHtml}${teams}${esc(p.tipo_apuesta || "")}${cuota}${cuandoHtml}</div>`;
+        return `<div><b>#${i + 1}</b> ${ctxHtml}${teams}${mercadoHtml(p.tipo_apuesta || "")}${cuota}${cuandoHtml}</div>`;
       }).join("")}</div></details>` : "";
       // INV-XCUT-16: CLV visible en el listado si la apuesta tiene cierre registrado.
       const clvHtml = (typeof a.clv === "number")
@@ -2779,9 +2842,9 @@
       const evHtml = evTxt ? `<div class="bet-meta" style="color:${evTxt.color}">${evTxt.html}</div>` : "";
       // INV-MINI-57: pendiente compacta (≈ 96 px): lo apostado y el cobro posible en una línea y Liquidar debajo.
       const derecha = _pendItem
-        ? `<div class="bet-monto">${fmt(a.monto)} · cobro ${a.potencial != null ? fmt(a.potencial) : "—"}</div>${_accionFila(a)}`
+        ? `<div class="bet-monto">${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))}</div><div class="bet-sub">cobro ${a.potencial != null ? fmt(a.potencial) : "—"}</div>${_accionFila(a)}`
         : `<div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}${_accionFila(a)}`;
-      return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_STATUS_LETRA[a.status] || "J"}</div><div class="bet-info"><div class="bet-teams">${_vencida ? `<span class="tag-vencida">Vencida</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
+      return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</div><div class="bet-info"><div class="bet-teams">${_liqFallidas.has(a.row_id) ? `<span class="tag-fallo" data-fallo="${a.row_id}">No se guardó</span>` : ""}${_vencida ? `<span class="tag-vencida">Vencida</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
     }
     // INV-MINI-54: corregir donde se ve. Pendiente → «Liquidar»; resuelta → editar.
     function _accionFila(a) {
@@ -3015,7 +3078,8 @@
         if (act === "set-fecha-now") { setFechaNow(); return; }
         if (act === "submit-bet") { submitBet(); return; }
         if (act === "remove-parlay-pick") { removeParlayPick(parseInt(actEl.dataset.idx, 10)); return; }
-        if (act === "load-lazy-chart") { loadLazyChart(actEl.dataset.canvasId, actEl.dataset.makeKey); return; }
+        // INV-MINI-58: un toque carga todas las gráficas de la vista, no una a una.
+        if (act === "load-lazy-chart") { document.querySelectorAll('[data-action="load-lazy-chart"]').forEach(b => { if (b.offsetParent !== null || b === actEl) loadLazyChart(b.dataset.canvasId, b.dataset.makeKey); }); return; }
         if (act === "retry-patrones") { fetchPatrones(false); return; }
         if (act === "force-patrones") { fetchPatrones(true); return; }
         if (act === "share-card") { shareCard(); return; }
@@ -3030,7 +3094,7 @@
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && document.getElementById("mOverlay")) { e.preventDefault(); requestCloseModal(); return; }
       // INV-MINI-57: Ctrl/Cmd+Z deshace la liquidación mientras corre el plazo.
-      if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z") && !e.shiftKey && _liqEnEspera && _toastAcc
+      if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z") && !e.shiftKey && _liqLote.length && _toastAcc && _toastAcc.alVencer
           && !e.target.closest?.("input, textarea, select, [contenteditable]")) { e.preventDefault(); _toastAcc.b.click(); return; }
       // INV-MINI-56: atajos de teclado (escritorio): N nueva apuesta, / buscar en Historial.
       if (!e.ctrlKey && !e.metaKey && !e.altKey && !document.getElementById("mOverlay")
@@ -3296,9 +3360,19 @@
       el.textContent = "";
       const t = document.createElement("span"); t.className = "toast-msg"; t.textContent = msg;
       const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = etiqueta;
-      const barra = document.createElement("i"); barra.className = "toast-bar"; barra.setAttribute("aria-hidden", "true");
-      barra.style.animationDuration = `${ms}ms`;
-      el.append(t, b, barra);
+      el.append(t, b);
+      // INV-MINI-58: ms = 0 → el aviso no caduca (un error no se pierde por apartar la vista) y
+      // lleva su propio botón para cerrarlo; con plazo, barra de cuenta atrás.
+      if (ms > 0) {
+        const barra = document.createElement("i"); barra.className = "toast-bar"; barra.setAttribute("aria-hidden", "true");
+        barra.style.animationDuration = `${ms}ms`;
+        el.append(barra);
+      } else {
+        const x = document.createElement("button"); x.type = "button"; x.className = "toast-x"; x.setAttribute("aria-label", "Cerrar aviso");
+        x.innerHTML = ico("x", "ico-sm");
+        x.addEventListener("click", () => { if (_toastAcc === a) _toastAccionCerrar(false); });
+        el.append(x);
+      }
       el.classList.remove("toast-pausa");
       el.classList.add("show", "toast-con-accion");
       const ctrl = new AbortController(), on = { signal: ctrl.signal };
@@ -3306,7 +3380,7 @@
       _toastAcc = a;
       const vence = () => { if (_toastAcc === a) _toastAccionCerrar(true); };
       const pausar = () => {
-        if (_toastAcc !== a || el.classList.contains("toast-pausa")) return;
+        if (!(ms > 0) || _toastAcc !== a || el.classList.contains("toast-pausa")) return;
         clearTimeout(_toastT); a.restante -= Date.now() - a.desde; el.classList.add("toast-pausa");
       };
       const seguir = () => {
@@ -3326,7 +3400,7 @@
         fn();
       }, on);
       clearTimeout(_toastT);
-      _toastT = setTimeout(vence, ms);
+      if (ms > 0) _toastT = setTimeout(vence, ms);
       if (enfocar) setTimeout(() => { if (_toastAcc === a) b.focus({ preventScroll: true }); }, 60);
     }
 
@@ -3436,17 +3510,16 @@
       return `<div class="g-card">
       <div class="g-card-head">
         <div class="g-main">
-          <div class="bet-dot ${stCls}" title="${dotG}" role="img" aria-label="${dotG}">${_STATUS_LETRA[a.status] || "J"}</div>
+          <div class="bet-dot ${stCls}" title="${dotG}" role="img" aria-label="${dotG}">${_letraEstado(a)}</div>
           <div style="min-width:0">
-            <div class="g-teams">${vencG ? `<span class="tag-vencida">Vencida</span>` : ""}${lblG}</div>
-            <div class="g-meta">${(a.equipo2 || "").startsWith("PARLAY") ? `${esc(new Set((a.legs || []).map(p => p.deporte).filter(Boolean)).size > 1 ? "Multideporte" : (a.deporte || ""))} · Acumulador` : `${esc(a.deporte || "")}${a.deporte ? " · " : ""}${esc(formatTipoApuesta(a))}`} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${a.fecha_partido ? ` · <span class="nowrap">${esc(_fechaLarga(a.fecha_partido))}</span>` : ""}${clvStr}${evStr}</div>
+            <div class="g-teams">${_liqFallidas.has(rowId) ? `<span class="tag-fallo" data-fallo="${rowId}">No se guardó</span>` : ""}${vencG ? `<span class="tag-vencida">Vencida</span>` : ""}${lblG}</div>
+            <div class="g-meta">${(a.equipo2 || "").startsWith("PARLAY") ? `${esc(new Set((a.legs || []).map(p => p.deporte).filter(Boolean)).size > 1 ? "Multideporte" : (a.deporte || ""))} · Acumulador` : `${esc(a.deporte || "")}${a.deporte ? " · " : ""}${mercadoHtml(formatTipoApuesta(a))}`} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${a.fecha_partido ? ` · <span class="nowrap">${esc(_fechaLarga(a.fecha_partido))}</span>` : ""}${clvStr}${evStr}</div>
             ${suspensionHtml(a)}
           </div>
         </div>
         <div class="g-actions">
           ${pendG && rowId != null ? `<button class="bet-act" data-action="liquidar" data-rowid="${rowId}" aria-label="Liquidar ${lblG}">Liquidar</button>` : ""}
           <button class="btn-edit" data-action="edit-bet" data-rowid="${rowId}" aria-label="Editar ${lblG}" title="Editar">${ico("edit")}</button>
-          <button class="btn-del"  data-action="delete-bet" data-rowid="${rowId}" data-label="${lblG}" aria-label="Borrar ${lblG}" title="Borrar">${ico("trash")}</button>
         </div>
       </div>
     </div>`;
@@ -3552,7 +3625,7 @@
             <div class="m-group"><label class="m-label" for="mEq1">Equipo 1</label><input id="mEq1" class="m-input" value="${esc(v.eq1)}" placeholder="ej. Real Madrid" autocomplete="off"></div>
             <div class="m-group"><label class="m-label" for="mEq2">Equipo 2</label><input id="mEq2" class="m-input" value="${esc(v.eq2)}" placeholder="ej. Barcelona" autocomplete="off"></div>
           </div>
-          <div class="m-group"><label class="m-label" for="mTipo">Tipo de apuesta</label><input id="mTipo" class="m-input" value="${esc(v.tipo)}" placeholder="ej. Ganador, hándicap −1.5, más de 2.5 goles" list="mTipoList" autocomplete="off"><datalist id="mTipoList">${tiposUsados.map(t => `<option value="${esc(t)}"></option>`).join("")}</datalist></div>
+          <div class="m-group"><label class="m-label" for="mTipo">Tipo de apuesta</label><input id="mTipo" class="m-input" value="${esc(v.tipo)}" placeholder="ej. Ganador o Más de 2.5" list="mTipoList" autocomplete="off"><datalist id="mTipoList">${tiposUsados.map(t => `<option value="${esc(t)}"></option>`).join("")}</datalist></div>
         </div>
 
         <!-- Sección Parlay (visible solo en modo parlay) -->
@@ -3594,7 +3667,7 @@
         </div>
         <div class="m-group">
           <label class="m-label" for="mNotasVisible">Notas <span class="m-hint">(opcional)</span></label>
-          <input id="mNotasVisible" class="m-input" value="${esc(notasOrig)}" data-orig="${esc(notasOrig)}" placeholder="Notas adicionales…" autocomplete="off">
+          <input id="mNotasVisible" class="m-input" value="${esc(notasOrig)}" data-orig="${esc(notasOrig)}" autocomplete="off">
         </div>
         ${rowId !== null ? `
         <div class="m-group"><label class="m-label" for="mStatus">Resultado</label>
@@ -3608,6 +3681,7 @@
       <div class="m-foot">
         <div class="m-err" id="mErr" role="alert"></div>
         <button class="m-submit" id="mSubmitBtn" data-action="submit-bet">${rowId === null ? "Registrar apuesta" : "Guardar cambios"}</button>
+        ${rowId !== null ? `<button type="button" class="link-btn m-del" data-action="delete-bet" data-rowid="${rowId}" data-label="${esc((a.equipo2 || "").startsWith("PARLAY") ? _parlayLbl(a) : partidoDe(a))}">${ico("trash", "ico-sm")}Borrar esta apuesta</button>` : ""}
       </div>
     </div>`);
       _setupMainButton(rowId === null ? "Registrar apuesta" : "Guardar cambios");
@@ -3717,10 +3791,10 @@
       const nombre = esc(esParlay ? _parlayLbl(a) : partidoDe(a));
       const cobro = (parseFloat(a.cuota) > 0 && parseFloat(a.monto) > 0) ? fmt(parseFloat(a.cuota) * parseFloat(a.monto)) : "—";
       // INV-MINI-57: se ve QUÉ se apostó (mercado, lado, patas) antes de decidir el resultado.
-      const mercado = esParlay ? "" : esc(formatTipoApuesta(a));
+      const mercado = esParlay ? "" : mercadoHtml(formatTipoApuesta(a));
       const ctx = [a.deporte, a.liga].filter(Boolean).map(esc).join(" · ");
       const legs = Array.isArray(a.legs) ? a.legs : [];
-      const patas = legs.length ? `<ol class="liq-patas">${legs.map(p => `<li>${(p.equipo1 || p.equipo2) ? `${esc(partidoDe(p))} · ` : ""}<b>${esc(p.tipo_apuesta || "—")}</b>${p.cuota ? ` @ ${esc(String(p.cuota))}` : ""}</li>`).join("")}</ol>` : "";
+      const patas = legs.length ? `<ol class="liq-patas">${legs.map(p => `<li>${(p.equipo1 || p.equipo2) ? `${esc(partidoDe(p))} · ` : ""}<b>${mercadoHtml(p.tipo_apuesta || "—")}</b>${p.cuota ? ` @ ${esc(String(p.cuota))}` : ""}</li>`).join("")}</ol>` : "";
       const op = (res, letra, txt, sub) => `<button class="liq-op liq-${res}" data-action="liquidar-res" data-rowid="${rowId}" data-res="${res}"><span class="bet-dot ${res === "void" ? "void" : res}" aria-hidden="true">${letra}</span><span class="liq-txt"><b>${txt}</b><small>${sub}</small></span></button>`;
       _openSheet(`
     <div class="m-sheet" id="mSheet">
@@ -3742,7 +3816,7 @@
     let _liquidando = false;
     async function liquidarComo(rowId, res, porTeclado) {
       if (!_isAuthed()) { showErr("Inicia sesión para usar esta función."); return; }
-      if (_liquidando || !["win", "loss", "void"].includes(res)) return;
+      if (!["win", "loss", "void"].includes(res)) return;
       const a = _findApuestaByRowId(rowId);
       if (!a) return;
       if (res === "win" && !(parseFloat(a.cuota) > 0 && parseFloat(a.monto) > 0)) {
@@ -3752,8 +3826,8 @@
       // INV-MINI-56: deshacer. El bot no sabe devolver una apuesta a pendiente (la ganancia
       // guardada se queda y el menú de Telegram no la recupera), así que el PUT espera 6 s:
       // «Deshacer» lo cancela; si la app se cierra antes, se envía al momento (keepalive).
-      _toastAccionCerrar(true);
-      if (_liqEnEspera) await _enviarLiquidacion();
+      // INV-MINI-58: las que se marcan seguidas forman una tanda; cada una reinicia el plazo y un
+      // solo «Deshacer» las devuelve todas. Volver a tocar otra letra en la misma fila la cambia.
       const payload = { status_final: res.charAt(0).toUpperCase() + res.slice(1), cuota: String(a.cuota || ""), monto: String(a.monto || "") };
       const nombre = (a.equipo2 || "").startsWith("PARLAY") ? _parlayLbl(a) : partidoDe(a);
       haptic("success");
@@ -3761,25 +3835,49 @@
       // INV-MINI-57: la fila cambia ya (letra del resultado, botón desactivado) y el aviso
       // dice qué apuesta fue; «Deshacer» la devuelve tal cual estaba.
       const p = { rowId, payload, res, nombre };
-      _liqEnEspera = p;
+      _toastAccionCerrar(false);
+      const i = _liqLote.findIndex(x => x.rowId === rowId);
+      if (i >= 0) _liqLote[i] = p; else _liqLote.push(p);
+      _liqFallidas.delete(rowId);
+      document.querySelectorAll(`.tag-fallo[data-fallo="${rowId}"]`).forEach(t => t.remove());
       _marcarFila(rowId, res);
-      _toastAccion(`${_LIQ_LBL[res][1]}: ${nombre}`, "Deshacer", () => {
-        if (_liqEnEspera !== p) return;
-        _liqEnEspera = null;
-        _desmarcarFila(rowId);
-        haptic("light"); _toast("Sin cambios: sigue pendiente");
-        if (porTeclado) document.querySelector(`[data-action="liquidar"][data-rowid="${rowId}"]`)?.focus();
-      }, LIQ_DESHACER_MS, () => { if (_liqEnEspera === p) _enviarLiquidacion(); }, porTeclado);
+      _actualizarPendMeta();
+      _avisoLote(porTeclado);
     }
     const LIQ_DESHACER_MS = 6000;
-    let _liqEnEspera = null;
+    let _liqLote = [];
     const _LIQ_LBL = { win: ["G", "Ganada"], loss: ["P", "Perdida"], void: ["N", "Nula"] };
+    function _avisoLote(enfocar) {
+      const lote = _liqLote.slice();
+      if (!lote.length) return;
+      const msg = lote.length === 1 ? `${_LIQ_LBL[lote[0].res][1]}: ${lote[0].nombre}`
+        : `${lote.length} liquidadas: ${["win", "loss", "void"].map(r => { const n = lote.filter(x => x.res === r).length; return n ? `${n} ${_LIQ_LBL[r][0]}` : ""; }).filter(Boolean).join(" · ")}`;
+      _toastAccion(msg, lote.length === 1 ? "Deshacer" : "Deshacer todas", () => {
+        const deshechas = _liqLote.splice(0);
+        deshechas.forEach(x => _desmarcarFila(x.rowId));
+        _actualizarPendMeta();
+        haptic("light"); _toast(deshechas.length === 1 ? "Sin cambios: sigue pendiente" : `Sin cambios: siguen pendientes las ${deshechas.length}`);
+        const ult = deshechas[deshechas.length - 1];
+        if (enfocar && ult) document.querySelector(`[data-action="liquidar"][data-rowid="${ult.rowId}"], .liq-lote[data-rowid="${ult.rowId}"] button`)?.focus();
+      }, LIQ_DESHACER_MS, () => _enviarLiquidacion(), enfocar);
+    }
+    // Cuenta de la tarjeta Pendientes, sin las que esperan en la tanda.
+    function _pendMetaTxt() {
+      const enLote = new Set(_liqLote.map(x => x.rowId));
+      const pend = DATA.apuestas.filter(a => !["win", "loss", "void"].includes(a.status) && !enLote.has(a.row_id));
+      return `${pend.length} sin liquidar · ${fmt(pend.reduce((s, a) => s + (Number(a.monto) || 0), 0))}`;
+    }
+    function _actualizarPendMeta() { if (DATA) document.querySelectorAll("[data-pend-meta]").forEach(el => { el.textContent = _pendMetaTxt(); }); }
     const _filaDeBoton = btn => btn.closest(".bet-item, .wl-row, tr, .g-card");
     function _marcarFila(rowId, res) {
       const [letra, lbl] = _LIQ_LBL[res];
-      document.querySelectorAll(`[data-action="liquidar"][data-rowid="${rowId}"]`).forEach(btn => {
-        if (!("liqTxt" in btn.dataset)) { btn.dataset.liqTxt = btn.textContent; btn.dataset.liqAria = btn.getAttribute("aria-label") || ""; }
-        btn.disabled = true; btn.textContent = lbl; btn.setAttribute("aria-label", `${lbl}, guardando`);
+      document.querySelectorAll(`[data-action="liquidar"][data-rowid="${rowId}"], .liq-lote[data-rowid="${rowId}"]`).forEach(btn => {
+        if (btn.classList.contains("liq-lote")) {
+          btn.querySelectorAll("button").forEach(b => { const on = b.dataset.res === res; b.classList.toggle("liq-sel", on); b.setAttribute("aria-pressed", String(on)); });
+        } else {
+          if (!("liqTxt" in btn.dataset)) { btn.dataset.liqTxt = btn.textContent; btn.dataset.liqAria = btn.getAttribute("aria-label") || ""; }
+          btn.disabled = true; btn.textContent = lbl; btn.setAttribute("aria-label", `${lbl}, guardando`);
+        }
         const fila = _filaDeBoton(btn), dot = fila?.querySelector(".bet-dot");
         fila?.classList.add("liq-marcada");
         if (dot) {
@@ -3789,7 +3887,8 @@
       });
     }
     function _desmarcarFila(rowId) {
-      document.querySelectorAll(`[data-action="liquidar"][data-rowid="${rowId}"]`).forEach(btn => {
+      document.querySelectorAll(`[data-action="liquidar"][data-rowid="${rowId}"], .liq-lote[data-rowid="${rowId}"]`).forEach(btn => {
+        if (btn.classList.contains("liq-lote")) btn.querySelectorAll("button").forEach(b => { b.classList.remove("liq-sel"); b.setAttribute("aria-pressed", "false"); });
         btn.disabled = false;
         if ("liqTxt" in btn.dataset) { btn.textContent = btn.dataset.liqTxt; btn.setAttribute("aria-label", btn.dataset.liqAria); delete btn.dataset.liqTxt; delete btn.dataset.liqAria; }
         const fila = _filaDeBoton(btn), dot = fila?.querySelector(".bet-dot");
@@ -3802,30 +3901,52 @@
       });
     }
     async function _enviarLiquidacion(alSalir) {
-      const p = _liqEnEspera;
-      if (!p) return;
-      _liqEnEspera = null;
-      const opts = { method: "PUT", headers: apiHeaders(), body: JSON.stringify(p.payload) };
-      if (alSalir) { try { fetch(`${API_URL}/api/bets/${p.rowId}`, { ...opts, keepalive: true }); } catch (_) {} return; }
+      if (!_liqLote.length) return;
+      const lote = _liqLote.splice(0);
+      const opts = p => ({ method: "PUT", headers: apiHeaders(), body: JSON.stringify(p.payload) });
+      if (alSalir) { lote.forEach(p => { try { fetch(`${API_URL}/api/bets/${p.rowId}`, { ...opts(p), keepalive: true }); } catch (_) {} }); return; }
       _liquidando = true;
+      const fallidas = [];
       try {
-        const resp = await fetchConTimeout(`${API_URL}/api/bets/${p.rowId}`, opts);
-        const j = await safeJson(resp);
-        if (!j.ok) throw new Error(j.error || `Error ${resp.status}`);
-        await recargar();
-        // Si mientras tanto se liquidó otra, el repintado la borró: se vuelve a marcar.
-        if (_liqEnEspera) _marcarFila(_liqEnEspera.rowId, _liqEnEspera.res);
-      } catch (err) {
-        haptic("error");
-        _desmarcarFila(p.rowId);
-        // INV-MINI-57: reintentar es seguro (el PUT fija el mismo resultado, no suma dos veces).
-        const motivo = err.name === "AbortError" ? "El servidor tardó demasiado; reintentar no la duplica." : _errTexto(err);
-        _toastAccion(`No se guardó «${p.nombre}». ${motivo}`, "Reintentar", async () => {
-          if (_liqEnEspera) await _enviarLiquidacion();
-          _liqEnEspera = p; _marcarFila(p.rowId, p.res);
-          _enviarLiquidacion();
-        }, 12000);
+        // Una a una: el bot recalcula stats en cada PUT y así ninguna pisa a otra.
+        for (const p of lote) {
+          try {
+            const resp = await fetchConTimeout(`${API_URL}/api/bets/${p.rowId}`, opts(p));
+            const j = await safeJson(resp);
+            if (!j.ok) throw new Error(j.error || `Error ${resp.status}`);
+            _liqFallidas.delete(p.rowId);
+            document.querySelectorAll(`.tag-fallo[data-fallo="${p.rowId}"]`).forEach(t => t.remove());
+          } catch (err) { fallidas.push({ p, err }); _liqFallidas.set(p.rowId, p); }
+        }
+        const ok = lote.length - fallidas.length;
+        if (ok) { try { await recargar(); } catch (_) {} }
+        // Lo que se marcó mientras tanto, el repintado lo borró: se vuelve a marcar.
+        _liqLote.forEach(p => _marcarFila(p.rowId, p.res));
+        _actualizarPendMeta();
+        if (fallidas.length) {
+          haptic("error");
+          fallidas.forEach(({ p }) => { _desmarcarFila(p.rowId); _marcarFallida(p.rowId); });
+          // INV-MINI-57/58: reintentar es seguro (el PUT fija el resultado, no suma dos veces) y el
+          // aviso no caduca: la fila dice «No se guardó» hasta que se reintente.
+          const err = fallidas[0].err;
+          const motivo = err.name === "AbortError" ? "El servidor tardó demasiado; reintentar no duplica nada." : _errTexto(err);
+          const quien = fallidas.length === 1 ? `«${fallidas[0].p.nombre}»` : `${fallidas.length} liquidaciones`;
+          _toastAccion(`No se guardó ${quien}. ${motivo}`, "Reintentar", () => {
+            fallidas.forEach(({ p }) => { if (!_liqLote.some(x => x.rowId === p.rowId)) _liqLote.push(p); _marcarFila(p.rowId, p.res); });
+            _enviarLiquidacion();
+          }, 0);
+        } else if (ok && !_liqLote.length && !_toastAcc && DATA?.resumen) {
+          // INV-MINI-58: cierre del ciclo: cómo quedó el neto tras guardar.
+          _toast(`${ok === 1 ? "Guardada" : `Guardadas las ${ok}`}. Neto total: ${fmtsC(DATA.resumen.neto)}`, 3400);
+        }
       } finally { _liquidando = false; }
+    }
+    // La fila que no se guardó lo dice sin esperar al siguiente repintado.
+    function _marcarFallida(rowId) {
+      document.querySelectorAll(`[data-action="liquidar"][data-rowid="${rowId}"], .liq-lote[data-rowid="${rowId}"]`).forEach(btn => {
+        const t = _filaDeBoton(btn)?.querySelector(".bet-teams, .wl-teams, .g-teams, .wl-partido .wl-ellipsis");
+        if (t && !t.querySelector(".tag-fallo")) t.insertAdjacentHTML("afterbegin", `<span class="tag-fallo" data-fallo="${rowId}">No se guardó</span>`);
+      });
     }
     window.addEventListener("pagehide", () => _enviarLiquidacion(true));
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") _enviarLiquidacion(true); });
@@ -4261,6 +4382,7 @@
         const j = await safeJson(resp);
         if (!j.ok) throw new Error(j.error || "No se pudo borrar.");
         haptic("success");
+        if (document.getElementById("mOverlay")) closeModal();
         _toast("Apuesta borrada");
         await recargar();
         _returnToEditOrigin();

@@ -32,10 +32,18 @@
   const signCls = n => n == null ? "" : (n >= 0 ? "green" : "red");
 
   const MES_LBL = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const MES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  // INV-MINI-58: en el texto, «junio de 2026»; «Jun 26» se leía como un día.
   function mesLabel(m) {
     if (!m) return "—";
     const [y, mo] = m.split("-");
-    return `${MES_LBL[parseInt(mo, 10) - 1] || mo} ${y.slice(2)}`;
+    return `${MES_LARGO[parseInt(mo, 10) - 1] || mo} de ${y}`;
+  }
+  // En el eje: el mes corto y el año debajo solo en el primero y en cada enero.
+  function mesEje(m, i) {
+    const [y, mo] = m.split("-");
+    const corto = MES_LBL[parseInt(mo, 10) - 1] || mo;
+    return i === 0 || mo === "01" ? [corto, y] : corto;
   }
 
   function veredictoBadge(v) {
@@ -86,7 +94,7 @@
 
     const mensual = d.mensual || [];
     // INV-MINI-57: cada mes con su muestra; los meses con pocas apuestas no pesan igual a la vista.
-    const ariaMeses = `ROI por mes: ${mensual.map(m => `${mesLabel(m.mes)} ${fmtp(m.roi_pct)} con ${m.n || 0} apuestas`).join("; ")}`;
+    const ariaMeses = `ROI por mes: ${mensual.map(m => `${mesLabel(m.mes)}: ${fmtp(m.roi_pct)} con ${m.n || 0} ${m.n === 1 ? "apuesta" : "apuestas"}`).join("; ")}`;
     const mensualBlock = mensual.length
       ? `<div class="card"><h2>ROI por mes</h2><div class="chart-box"><canvas id="chMes" role="img" aria-label="${esc(ariaMeses)}"></canvas></div>
           ${mensual.some(m => (m.n || 0) < MES_MIN) ? `<p class="note chart-note">Las barras claras son meses con menos de ${MES_MIN} apuestas: su ROI cambia mucho con un solo resultado.</p>` : ""}</div>`
@@ -101,8 +109,20 @@
     // cambia con un partido; va cuántos meses terminaron en positivo. Y el ROI dice su periodo.
     const conMes = mensual.filter(m => m.roi_pct != null);
     const mesesPos = conMes.filter(m => m.roi_pct > 0).length;
-    const desde = mensual.length && mensual.length < 12 ? ` desde ${mesLabel(mensual[0].mes)}` : "";
-    const wilson = d.wilson_low_pct != null ? ` · IC 95 % del acierto: ${fmtpAbs(d.wilson_low_pct)} – ${fmtpAbs(d.wilson_high_pct)}` : "";
+    // INV-MINI-58: el periodo se dice siempre (el bot manda el primer mes con resueltas).
+    const primerMes = d.desde_mes || (mensual.length && mensual.length < 12 ? mensual[0].mes : null);
+    const desde = primerMes ? ` desde ${mesLabel(primerMes)}` : "";
+    // El intervalo de confianza en palabras: qué acierto «de verdad» es compatible con la muestra.
+    const wilson = d.wilson_low_pct != null
+      ? `<p class="note hero-ic">Con ${resueltas} apuestas, el acierto de fondo está casi seguro (95 %) entre el ${fmtpAbs(d.wilson_low_pct)} y el ${fmtpAbs(d.wilson_high_pct)}: el ${fmtpAbs(d.winrate_pct)} de hoy aún puede moverse.</p>`
+      : "";
+    // Riesgo (INV-BIZ-60 del bot): en unidades y conteos, nunca dinero. Sustituye a la casilla
+    // «Récord», que repetía el marcador de la cabecera.
+    const hayRiesgo = d.peor_racha != null && d.peor_caida_u != null;
+    const celdaRiesgo = hayRiesgo
+      ? `<div class="hero-metric"><div class="hero-metric-v">${d.peor_racha}</div><div class="hero-metric-l">Peor racha (${d.peor_racha === 1 ? "derrota" : "derrotas seguidas"})</div></div>
+          <div class="hero-metric"><div class="hero-metric-v">${d.peor_caida_u > 0 ? "−" : ""}${Number(d.peor_caida_u).toFixed(1)}u</div><div class="hero-metric-l">Peor caída (a 1u por pick)</div></div>`
+      : "";
 
     if (resueltas === 0) {
       return `<div class="card"><h2>Aún sin resultados</h2><p class="note">Este canal aún no tiene apuestas resueltas. Vuelve en unos días.</p></div>${ctaBlock}`;
@@ -111,12 +131,13 @@
       <section class="hero">
         <div class="hero-eyebrow">Rendimiento (ROI) · todo el historial</div>
         <div class="hero-amount ${signCls(d.roi_pct)}">${fmtp(d.roi_pct)}</div>
-        <div class="hero-sub">Sobre ${resueltas} apuestas resueltas${desde}${d.voids ? ` · ${d.voids} nulas` : ""}${wilson}</div>
-        <div class="hero-metrics">
+        <div class="hero-sub">Sobre ${resueltas} apuestas resueltas${desde}${d.voids ? ` (sin contar ${d.voids} ${d.voids === 1 ? "nula" : "nulas"})` : ""}</div>
+        <div class="hero-metrics${hayRiesgo ? " hero-metrics-4" : ""}">
           <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
-          <div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Récord</div></div>
-          <div class="hero-metric"><div class="hero-metric-v">${conMes.length ? `${mesesPos}/${conMes.length}` : "—"}</div><div class="hero-metric-l">Meses en positivo${conMes.length ? ` (últimos ${conMes.length})` : ""}</div></div>
+          <div class="hero-metric"><div class="hero-metric-v">${conMes.length ? `${mesesPos} de ${conMes.length}` : "—"}</div><div class="hero-metric-l">Meses en positivo${conMes.length ? ` (últimos ${conMes.length})` : ""}</div></div>
+          ${hayRiesgo ? celdaRiesgo : `<div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Ganadas–perdidas</div></div>`}
         </div>
+        ${wilson}
       </section>
       ${avisoMuestra}
       ${clvBlock}
@@ -144,7 +165,7 @@
     if (!canvas || typeof Chart === "undefined") return;
     mensualActual = mensual;
     if (chartMes) { chartMes.destroy(); chartMes = null; }
-    const labels = mensual.map(m => mesLabel(m.mes));
+    const labels = mensual.map((m, i) => mesEje(m.mes, i));
     const data = mensual.map(m => m.roi_pct);
     // Colores desde las variables del tema (claro u oscuro según el sistema), nunca fijos.
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -172,11 +193,14 @@
           tooltip: {
             backgroundColor: css("--card2"), titleColor: css("--text-2"), bodyColor: css("--text"),
             borderColor: css("--border"), borderWidth: 1, padding: 12, cornerRadius: 0, displayColors: false,
-            callbacks: { label: c => `ROI: ${fmtp(c.raw)} · ${mensual[c.dataIndex].n || 0} apuestas` },
+            callbacks: {
+              title: items => mesLabel(mensual[items[0].dataIndex].mes),
+              label: c => { const n = mensual[c.dataIndex].n || 0; return `ROI: ${fmtp(c.raw)} · ${n} ${n === 1 ? "apuesta" : "apuestas"}`; },
+            },
           },
         },
         scales: {
-          x: { grid: { display: false }, border: { display: false }, ticks: { color: css("--chart-tick"), font, maxRotation: 0, autoSkipPadding: 12 } },
+          x: { grid: { display: false }, border: { display: false }, ticks: { color: css("--chart-tick"), font, maxRotation: 0, autoSkip: false } },
           y: { grid: { color: css("--chart-grid") }, border: { display: false }, ticks: { color: css("--chart-tick"), font, callback: v => `${v}%` } },
         },
       },

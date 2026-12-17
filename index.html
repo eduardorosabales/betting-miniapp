@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261216i">
+  <link rel="stylesheet" href="assets/edge.css?v=20261217a">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -3012,7 +3012,7 @@
     .m-switch { -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; width: 48px; height: 28px; border-radius: 999px; background: var(--card2); border: 1px solid var(--border); cursor: pointer; transition: background .2s var(--ease); }
     .m-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-2); transition: transform .2s var(--ease), background .2s; }
     .m-switch:checked { background: var(--accent-solid); border-color: transparent; }
-    .m-switch:checked::after { transform: translateX(20px); background: #fff; }
+    .m-switch:checked::after { transform: translateX(20px); background: var(--on-hl); }
     .m-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* Los campos quitan el outline por defecto: foco visible común para todos. */
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
@@ -3456,6 +3456,45 @@
     .cap-rows > div { margin: 0 !important; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px !important; align-items: baseline; gap: 12px; }
     .cap-rows > .mini-head { border-top: 0; padding: 0 0 6px; }
     .cap-rows > div > span:last-child { font-size: 18px; font-weight: 800; white-space: nowrap; }
+    /* ── INV-MINI-58 (sexta crítica) ── */
+    /* Historial móvil: las acciones en su propia línea, bajo toda la fila (no pisan el cobro). */
+    .wl-row { flex-wrap: wrap; row-gap: 6px; }
+    .wl-row > .wl-foot { flex-basis: 100%; justify-content: flex-end; margin: 0; }
+    .wl-row > .wl-foot .wl-actions { margin-top: 0; }
+    /* Liquidar en lote (filtro de vencidas): G/P/N en la fila; la elegida se rellena. */
+    .liq-lote { display: flex; gap: 6px; }
+    .liq-mini { min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; background: var(--card2); color: var(--text); font: 800 18px/1 var(--font-head); cursor: pointer; }
+    .liq-mini:hover { outline: 2px solid var(--hl); outline-offset: -2px; }
+    .liq-mini.liq-sel.liq-win { background: var(--win); color: var(--on-sem); }
+    .liq-mini.liq-sel.liq-loss { background: var(--loss); color: var(--on-sem); }
+    .liq-mini.liq-sel.liq-void { background: var(--text-2); color: var(--bg); }
+    .lote-ayuda { margin: 0 0 10px; }
+    .link-btn.ed-ir { display: inline-flex; align-items: center; min-height: 44px; }
+    .tag-fallo { display: inline-block; margin-right: 6px; padding: 1px 5px; font: 700 11.5px/1.4 var(--font-head); text-transform: uppercase; letter-spacing: .05em; color: var(--loss); outline: 1px solid var(--loss); outline-offset: -1px; vertical-align: 1px; }
+    .status-legend-sm { margin: 2px 0 6px; font-size: 12.5px; }
+    /* Selección en tema claro: contorno en verde de cancha (el amarillo sobre tiza no llega a 3:1). */
+    :root[data-theme="light"] .range-chip.active, :root[data-theme="light"] .filter-chip.active, :root[data-theme="light"] .bt-chip.active, :root[data-theme="light"] .bt-modo-row .bt-chip.active { outline-color: var(--pitch); }
+    .range-chip { min-width: 44px; justify-content: center; }
+    /* Capital: veredicto con banda neutra y una marca del color; la cifra, alineada a la izquierda. */
+    .verdict-mark { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: 1px; }
+    .capital-hero { text-align: left; }
+    .card .cap-fold { background: none; padding: 0; margin: 12px 0 0; border-top: 1px solid var(--border); }
+    .card .cap-fold > summary { padding: 0; }
+    .verdict-card .cap-fold-txt { padding-bottom: 6px; }
+    /* Calendario: hoy con contorno; en la leyenda, su muestra. */
+    .cal-cell.cal-hoy:not(.cal-sel) { outline: 2px solid var(--text-2); outline-offset: -2px; }
+    .cal-dot.cal-hoy-dot { background: none; border-radius: 0; outline: 2px solid var(--text-2); outline-offset: -2px; }
+    /* Formulario: la pista entre paréntesis no va en mayúsculas («1u», no «1U»). */
+    .m-hint { text-transform: none; letter-spacing: 0; }
+    .m-del { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 10px; color: var(--loss); }
+    /* Aviso: botón de cerrar cuando no caduca. */
+    .toast-x { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: -10px; background: none; border: 0; color: var(--chalk); cursor: pointer; }
+    @media (max-width: 767px) {
+      /* El aviso con acción ocupa el ancho del contenido: no asoman los bordes de la tarjeta. */
+      .toast.toast-con-accion { left: 12px; right: 12px; width: auto; max-width: none; transform: translateY(12px); }
+      .toast.toast-con-accion.show { transform: none; }
+      .bt-actions .bt-run, .retry-btn:not(.ghost) { width: 100%; justify-content: center; }
+    }
 
     /* Marca de estado: pestaña con letra. */
     .bet-dot { font: 800 18px/1 var(--font-head); text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -3866,7 +3905,7 @@
       .nav-atajos kbd { display: inline-block; min-width: 20px; margin-right: 6px; padding: 0 5px; text-align: center; font: 700 12px/18px var(--font-head); color: var(--chalk); outline: 1px solid var(--chalk-3); outline-offset: -1px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261216i"></script>
+  <script src="assets/boot.js?v=20261217a"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3904,11 +3943,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261216i"></script>
+  <script src="assets/app.js?v=20261217a"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261216i"></script>
-  <script src="assets/pico.js?v=20261216i"></script>
+  <script src="assets/edge.js?v=20261217a"></script>
+  <script src="assets/pico.js?v=20261217a"></script>
 </body>
 
 </html>

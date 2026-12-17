@@ -213,7 +213,7 @@ Una paleta de transmisión: verde de cancha profundo, tiza, un amarillo que señ
 ### Named Rules
 **The Yellow Is Not Data Rule.** El amarillo de transmisión marca lo elegido, la acción principal y lo que cambió; ninguna cifra, barra o serie de gráfica se pinta en amarillo (`.accent` en cifras cae a `--text`; la barra de Kelly es tiza en oscuro y verde de cancha en claro). En claro, lo que en oscuro sería amarillo como subrayado o foco pasa a verde de cancha.
 
-**The Result Colors Only Rule.** Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo protagonista (héroe, neto del mes, neto total, KPI «Neto») se escribe en tiza y solo el negativo va en rojo (`netColor()`); verde y rojo quedan para variaciones pequeñas con signo, filas y resultados. Una cifra se muestra con la misma precisión en todas las pantallas (hasta 2 decimales; las celdas del calendario abrevian).
+**The Result Colors Only Rule.** Verde, rojo y ámbar significan ganada, perdida y pendiente, y nada más; un neto positivo protagonista (héroe, neto del mes, neto total, KPI «Neto») se escribe en tiza y solo el negativo va en rojo (`netColor()`); verde y rojo quedan para variaciones pequeñas con signo, filas y resultados. El ROI es una de esas cifras con signo: va en verde o rojo también junto al neto en tiza (héroe, tablero del mes), porque es la tasa y no el protagonista. El riesgo (peor racha, peor caída) va siempre en tiza: no es un resultado. Una cifra se muestra con la misma precisión en todas las pantallas (hasta 2 decimales; las celdas del calendario abrevian); el % de acierto lleva siempre 1 decimal.
 
 **The Fixed Shell Rule.** Cabecera, barra de navegación y rótulos son verde de cancha en los dos temas; el tema solo cambia el contenido.
 
@@ -259,7 +259,7 @@ El rótulo del partido, arriba de cada pantalla y del récord público. Tres tra
 Barras llenas en mayúsculas condensadas, 48px de alto, sin borde. **Principal:** amarillo con texto negro (hover #F5D21A); uno por pantalla o por hoja. **Secundario:** superficie de tarjeta con texto normal, hover a `--card2`. **Fantasma:** `--card2`. **Peligro** (Ventaja real): relleno de pérdida. Los botones de acción se colocan lado a lado con costura de 2px. Los enlaces de acción van en mayúsculas condensadas; en claro, subrayados con 3px de amarillo.
 
 ### Chips y pestañas
-Selectores de rango y filtros: celdas cuadradas en mayúsculas sobre la tarjeta, con 2px entre ellas; el elegido sobre `--card2` con contorno amarillo de 2px y texto normal (el amarillo macizo queda para la acción principal). Subpestañas (General / 7 días): texto en mayúsculas 16px con subrayado de 3px, amarillo en oscuro y verde de cancha en claro.
+Selectores de rango y filtros: celdas cuadradas en mayúsculas sobre la tarjeta, con 2px entre ellas; el elegido sobre `--card2` con contorno amarillo de 2px en oscuro y verde de cancha en claro (el amarillo sobre tiza no llega a 3:1), y texto normal (el amarillo macizo queda para la acción principal); un solo amarillo macizo por pantalla, el resto de botones van sobre `--card2`. Subpestañas (General / 7 días): texto en mayúsculas 16px con subrayado de 3px, amarillo en oscuro y verde de cancha en claro.
 
 ### Cards
 Cuerpo plano (`--card`, sin borde, relleno 14px 16px 16px) cuyo primer hijo es un **rótulo de transmisión**: banda a sangre de 42–44px, rótulo profundo en oscuro y verde de cancha en claro, título en tiza en mayúsculas condensadas y, si hay, una cifra resumen a la derecha en tiza verde. Las tarjetas plegables de Ventaja real usan el mismo rótulo en su `summary`.
@@ -271,7 +271,7 @@ Los títulos fuera de tarjeta son una pizarra inclinada −10°: fondo tiza con 
 Celdas sobre el fondo con costuras de 2px: tres cifras del héroe, tablero del mes, rejillas de capital y Kelly dentro de tarjeta (a sangre), KPI y CLV del récord público. Cifra arriba en condensada 800, etiqueta debajo a 13px. Nunca cajas anidadas con borde.
 
 ### Marca de estado
-Pestaña cuadrada de 34px con una letra en condensada 800: **G** ganada (verde), **P** perdida (rojo), **J** pendiente / en juego (ámbar), **N** nula (`--card2`, texto secundario). Lleva `aria-label` con el estado.
+Pestaña cuadrada de 34px con una letra en condensada 800: **G** ganada (verde), **P** perdida (rojo), **J** pendiente por jugarse y **V** pendiente vencida, sin liquidar (ámbar las dos), **N** nula (`--card2`, texto secundario). Lleva `aria-label` con el estado. La leyenda va donde aparecen las marcas (Pendientes, Historial, Calendario). Una liquidación que no se guardó añade la etiqueta roja «No se guardó» junto al nombre, igual que «Vencida» en ámbar.
 
 ### Inputs
 Fondo hundido (`--card2`), sin borde salvo la línea base de 2px en tono terciario; con foco, la línea se pinta de amarillo (verde de cancha en claro). Etiquetas en mayúsculas condensadas 13px. Texto a 16px.
@@ -280,13 +280,13 @@ Fondo hundido (`--card2`), sin borde salvo la línea base de 2px en tono terciar
 Barra inferior verde de navegación, etiqueta en mayúsculas 13px e icono de 24px (los únicos iconos son los que nombran una acción o un destino). La activa: texto amarillo, filete superior amarillo y fondo verde de cancha. En escritorio es una barra lateral de 236px con la entrada activa en amarillo lleno y texto negro.
 
 ### Hoja modal, aviso y carga
-Hoja con cuerpo de tarjeta y cabecera verde de cancha con título en tiza a 20px; cierre en cancha media. El aviso (toast) es una banda verde de cancha con filete superior amarillo; si lleva acción («Deshacer», «Reintentar»), una barra de tiza sobre el filete marca el plazo y se detiene con el ratón encima o con el foco de teclado dentro. La cabecera se compacta al bajar (sin saludo ni hora) y vuelve al llegar arriba. La carga es una barra amarilla sobre `--card2`.
+Hoja con cuerpo de tarjeta y cabecera verde de cancha con título en tiza a 20px; cierre en cancha media. El aviso (toast) es una banda verde de cancha con filete superior amarillo; si lleva acción («Deshacer», «Reintentar»), una barra de tiza sobre el filete marca el plazo y se detiene con el ratón encima o con el foco de teclado dentro. Un error no caduca: sin barra, con botón de cerrar. En móvil el aviso con acción ocupa el ancho del contenido. Borrar vive en la hoja de edición, no en las filas. La cabecera se compacta al bajar (sin saludo ni hora) y vuelve al llegar arriba. La carga es una barra amarilla sobre `--card2`.
 
 ### Patrones IA
 Bloque principal en pizarra (tiza en oscuro, cancha en claro). Secciones como bandas llenas del color de su resultado (bien, mal, plan) o en cancha alta si son neutras. Cada observación lleva una etiqueta de palabra en mayúsculas: **Ojo**, **Bien** o **Idea**; nada de emojis.
 
 ### Capital
-Listas de cifras dentro de la tarjeta (`.cap-rows`), con filete de 1px y la cifra a 18px 800 a la derecha; sin tarjetas anidadas.
+Listas de cifras dentro de la tarjeta (`.cap-rows`), con filete de 1px y la cifra a 18px 800 a la derecha; sin tarjetas anidadas. La cifra recomendada va primero y alineada a la izquierda; el veredicto lleva banda neutra con una marca cuadrada del color del resultado, una línea de resumen y el razonamiento plegado («Por qué»). Un plegable dentro de una tarjeta es un filete, no otra caja.
 
 ## Do's and Don'ts
 

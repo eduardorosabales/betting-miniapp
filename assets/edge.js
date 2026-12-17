@@ -257,7 +257,7 @@
       + _tablaSegmentos("Por tipo de mercado", seg.tipo)
       + _tablaSegmentos("Por rango de cuota", seg.rango_cuota)
       + _tablaSegmentos("Por liga", seg.liga)
-      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. Se apunta en cada apuesta: <b>Editar › Ventaja real (opcional) › Cuota de cierre</b>.</p>`;
+      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. Se apunta al editar cada apuesta, en «Ventaja real (opcional)».</p><button class="link-btn ed-ir" data-section="apuestas">Ir al Historial para añadirla</button>`;
   }
 
   // ── Comparador de canales (best-effort: cada canal tiene SU PROPIA auth) ──────
@@ -312,7 +312,7 @@
 
   function renderClv() {
     setTimeout(() => { _cargarClvDetalle(false); }, 0);
-    return `<div class="section-header" role="heading" aria-level="2">¿Le ganas <span>al cierre?</span></div>
+    return `<h2 class="section-header">¿Le ganas <span>al cierre?</span></h2>
       <p class="sec-intro">CLV: cuánto mejor fue tu cuota que la de cierre, justo antes del partido. Si sale positivo de forma sostenida, hay ventaja real.</p>
       ${_renderSalud()}
       ${_renderRoiReal()}
@@ -371,7 +371,7 @@
     if (_reglasError) return `<p class="ed-note">${esc(_reglasError)} <button class="ed-btn ghost small" data-ed-action="reglas-reload">Reintentar</button></p>`;
     if (!_reglas) return `<p class="ed-note">Cargando…</p>`;
     const filas = (_reglas.reglas || []);
-    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Encuéntralas en <b>Simulador → Buscar el mejor filtro</b> y congela las que aguanten la parte de prueba (la del historial que el buscador no usó), o crea una abajo.</p>`;
+    if (!filas.length) return `<p class="ed-note">Todavía no hay reglas congeladas. Búscalas con «Buscar el mejor filtro» del Simulador y congela las que aguanten la parte de prueba (la del historial que el buscador no usó), o crea una abajo.</p><button class="link-btn ed-ir" data-section="simulador">Abrir el Simulador</button>`;
     return filas.map(_renderReglaRow).join("");
   }
 
@@ -539,7 +539,7 @@
 
   function renderPolitica() {
     setTimeout(() => { _cargarReglas(false); }, 0);
-    return `<div class="section-header" role="heading" aria-level="2">Política <span>pre-apuesta</span></div>
+    return `<h2 class="section-header">Política <span>pre-apuesta</span></h2>
       <p class="sec-intro">Filtros que fijas <b>antes</b> de apostar. «Consultar un pick» te dice si una apuesta cumple alguno. Una regla congelada ya no se cambia, para medirla solo con apuestas nuevas.</p>
       <div class="ed-card" id="edPolCfgCard"${_reglas?.config ? "" : " hidden"}><h3>Configuración activa</h3><div id="edPoliticaConfig">${_renderConfigPolitica()}</div>
         <p class="ed-note">Esta configuración la cambia el administrador del bot; no se puede editar desde la app.</p></div>

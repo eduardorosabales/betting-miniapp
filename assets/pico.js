@@ -75,11 +75,11 @@
 
   function renderPico() {
     const p = DATA && DATA.pico_historico;
-    if (!p) return `<div class="section-header" role="heading" aria-level="2">Máximo <span>y retiro</span></div><div class="card"><div class="empty compact">${(DATA && DATA.resumen && (DATA.resumen.wins + DATA.resumen.losses) > 0) ? "El máximo no está disponible ahora: el bot no lo ha enviado. Prueba a actualizar en unos minutos." : "Tu máximo aparecerá cuando tengas apuestas resueltas."}</div></div>`;
+    if (!p) return `<h2 class="section-header">Máximo <span>y retiro</span></h2><div class="card"><div class="empty compact">${(DATA && DATA.resumen && (DATA.resumen.wins + DATA.resumen.losses) > 0) ? "El máximo no está disponible ahora: el bot no lo ha enviado. Prueba de nuevo en unos minutos." : "Tu máximo aparecerá cuando tengas apuestas resueltas."}${(DATA && DATA.resumen && (DATA.resumen.wins + DATA.resumen.losses) > 0) ? `<br><button class="link-btn" data-action="recargar">Actualizar</button>` : ""}</div></div>`;
     const v = VEREDICTO[p.veredicto] || VEREDICTO.seguir;
     const pk = p.pico, ac = p.actual, m = p.mes;
 
-    const cabecera = `<div class="section-header" role="heading" aria-level="2">Máximo <span>y retiro</span></div>
+    const cabecera = `<h2 class="section-header">Máximo <span>y retiro</span></h2>
       <div class="pc-verdict ${v.cls}"><div class="pc-vico">${v.icono}</div>
         <div><div class="pc-vt" style="color:${v.col}">${v.titulo}</div>
         <div class="pc-vs">${p.veredicto === "parar" ? "Hay una señal para proteger la ganancia." :
@@ -152,11 +152,11 @@
     const det = (p.meses_detalle || []).slice().reverse();
     const pf = p.perfil_pico_mes;
     const filas = det.map(x => x.dia_pico
-      ? `<tr><td>${esc(x.etiqueta)}</td><td class="n">${fmt(x.pico)}</td><td class="n">día ${x.dia_del_mes}</td><td class="n">${x.dias} d · ${x.apuestas}</td><td class="n">${pct0(x.winrate)}</td><td class="n">${fmt(x.capital_necesario)}</td><td class="n ${x.neto_cierre >= 0 ? "green" : "red"}">${fmts(x.neto_cierre)}</td></tr>`
+      ? `<tr><td>${esc(x.etiqueta)}</td><td class="n">${fmt(x.pico)}</td><td class="n">día ${x.dia_del_mes}</td><td class="n">${x.dias} d · ${x.apuestas}</td><td class="n">${pct1(x.winrate)}</td><td class="n">${fmt(x.capital_necesario)}</td><td class="n ${x.neto_cierre >= 0 ? "green" : "red"}">${fmts(x.neto_cierre)}</td></tr>`
       : `<tr class="low"><td>${esc(x.etiqueta)}</td><td class="n" colspan="6">nunca estuvo en positivo</td></tr>`).join("");
     const como = det.length ? `<div class="card">
       <div class="card-title" role="heading" aria-level="3">Cómo se logró el pico en cada mes</div>
-      ${pf ? `<p class="pc-note" style="margin-top:0">Pico típico: hacia el <b>día ${pf.dia_del_mes.toFixed(0)}</b> del mes, en ~<b>${pf.dias.toFixed(0)} días</b> y ~<b>${pf.apuestas.toFixed(0)} apuestas</b>, con winrate ~<b>${pct0(pf.winrate)}</b> y ~<b>${fmt(pf.capital_necesario)}</b> de capital (mediana de ${pf.n} meses).</p>` : ""}
+      ${pf ? `<p class="pc-note" style="margin-top:0">Pico típico: hacia el <b>día ${pf.dia_del_mes.toFixed(0)}</b> del mes, en ~<b>${pf.dias.toFixed(0)} días</b> y ~<b>${pf.apuestas.toFixed(0)} apuestas</b>, con un acierto de ~<b>${pct1(pf.winrate)}</b> y ~<b>${fmt(pf.capital_necesario)}</b> de capital (mediana de ${pf.n} meses).</p>` : ""}
       <div class="pc-scroll"><table class="ed-table pc-table"><thead><tr><th>Mes</th><th class="n">Pico</th><th class="n">Cuándo</th><th class="n">Tiempo · apuestas</th><th class="n">WR</th><th class="n">Capital</th><th class="n">Cerró</th></tr></thead><tbody>${filas}</tbody></table></div>
       <p class="pc-note">«Cerró» es lo que quedó al final del mes: la diferencia con el pico es lo que se devolvió por seguir apostando.</p>
     </div>` : "";
