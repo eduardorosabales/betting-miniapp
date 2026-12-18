@@ -52,7 +52,11 @@
     const parcial = total > 0 && n < total / 2;
     const map0 = veredictoBadge0(v);
     const cls = parcial ? "" : map0[0];
-    const txt = `${map0[1]}${n ? ` · ${n} ${n === 1 ? "apuesta" : "apuestas"}` : ""}${parcial ? " (menos de la mitad)" : ""}`;
+    // INV-MINI-61: con cobertura parcial dice el signo y sobre cuántas de cuántas se midió.
+    const corto = { ventaja: "Positivo", sin_ventaja: "Negativo" }[v] || map0[1];
+    const txt = parcial
+      ? `${corto} · medido en ${n} de ${total} apuestas`
+      : `${map0[1]}${n ? ` · ${n} ${n === 1 ? "apuesta" : "apuestas"}` : ""}`;
     return `<span class="badge ${cls}">${txt}</span>`;
   }
   function veredictoBadge0(v) {
@@ -112,7 +116,7 @@
     const tgUrl = CANALES[canalActual].telegram;
     // INV-MINI-59: sin enlace público, la página lo dice en vez de acabar en nada.
     const ctaBlock = tgUrl
-      ? `<a class="cta" href="${esc(tgUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Unirme al canal de Telegram</a>`
+      ? `<a class="cta" href="${esc(tgUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Abrir el bot en Telegram</a>`
       : `<p class="note cta-none">Este canal todavía no tiene un enlace público para unirse.</p>`;
 
     // INV-MINI-57 (decisión del dueño, «más honesta»): en público no va la racha actual, que
@@ -127,8 +131,12 @@
     const primerMes = d.desde_mes || (mensual.length && mensual.length < 12 ? mensual[0].mes : null);
     const desde = primerMes ? ` desde ${mesLabel(primerMes)}` : "";
     // El intervalo de confianza en palabras: qué acierto «de verdad» es compatible con la muestra.
-    const wilson = d.wilson_low_pct != null
-      ? `<p class="note hero-ic">Con ${resueltas} apuestas, el acierto de fondo está casi seguro (95%) entre el ${fmtpAbs(d.wilson_low_pct)} y el ${fmtpAbs(d.wilson_high_pct)}: el ${fmtpAbs(d.winrate_pct)} de hoy aún puede moverse.</p>`
+    // INV-MINI-61: un solo aviso (antes, dos frases que empezaban igual).
+    const rangoAc = d.wilson_low_pct != null
+      ? `el acierto de fondo está casi seguro (95%) entre el ${fmtpAbs(d.wilson_low_pct)} y el ${fmtpAbs(d.wilson_high_pct)}` : "";
+    const roiMueve = resueltas < 1000 ? "el ROI cambia mucho con cada resultado (el CLV de abajo se estabiliza antes)" : "";
+    const wilson = rangoAc || roiMueve
+      ? `<p class="note hero-ic">Con ${resueltas} apuestas ${[rangoAc, roiMueve].filter(Boolean).join(", y ")}.</p>`
       : "";
     // Riesgo (INV-BIZ-60 del bot): en unidades y conteos, nunca dinero. Sustituye a la casilla
     // «Récord», que repetía el marcador de la cabecera.
@@ -146,11 +154,10 @@
         <div class="hero-eyebrow">Rendimiento (ROI) · todo el historial</div>
         <div class="hero-amount ${signCls(d.roi_pct)}">${fmtp(d.roi_pct)}</div>
         <div class="hero-sub">Sobre ${resueltas} apuestas resueltas${desde}${d.voids ? ` (sin contar ${d.voids} ${d.voids === 1 ? "nula" : "nulas"})` : ""}</div>
-        ${resueltas < 1000 ? `<p class="note hero-ic">Con ${resueltas} apuestas el ROI todavía se mueve mucho con cada resultado. El CLV de abajo se estabiliza antes.</p>` : ""}
-        <div class="hero-metrics${hayRiesgo ? " hero-metrics-4" : ""}">
+        <div class="hero-metrics${hayRiesgo ? " hero-metrics-4" : " hero-metrics-2"}">
           <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
           <div class="hero-metric"><div class="hero-metric-v">${mesesN ? `${mesesPos} de ${mesesN}` : "—"}</div><div class="hero-metric-l">Meses en positivo${mesesN && !mesesTodos ? ` (últimos ${mesesN})` : ""}</div></div>
-          ${hayRiesgo ? celdaRiesgo : `<div class="hero-metric"><div class="hero-metric-v">${d.wins}–${d.losses}</div><div class="hero-metric-l">Ganadas–perdidas</div></div>`}
+          ${hayRiesgo ? celdaRiesgo : ""}
         </div>
         ${wilson}
       </section>

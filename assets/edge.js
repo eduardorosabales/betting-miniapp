@@ -124,7 +124,7 @@
       ${DATA?.valor_ref?.nombre_ref ? `<p class="ed-note">Cierre de referencia: <b>${esc(DATA.valor_ref.nombre_ref)}</b> sin su margen (si no cotiza el partido, el consenso de las demás casas).</p>` : ""}
       ${c.n_en_vivo ? `<p class="ed-note">${c.n_en_vivo === 1 ? "1 apuesta <b>en vivo</b> (publicada" : `${c.n_en_vivo} apuestas <b>en vivo</b> (publicadas`} después del inicio) no ${c.n_en_vivo === 1 ? "entra" : "entran"} al CLV: la cuota en juego se mueve con el marcador y no es comparable con el cierre prepartido.</p>` : ""}
       ${c.n < (c.min_muestra || 30) ? `<p class="ed-note">Menos de ${c.min_muestra || 30} apuestas con cierre: el veredicto todavía no es fiable.</p>` : ""}
-      ${c.cobertura < 0.5 ? `<p class="ed-note">Solo ${fmtPct1(c.cobertura)} de tus apuestas prepartido tienen cuota de cierre — activa la captura automática o cárgala a mano para que el CLV represente todo tu historial.</p><button class="link-btn ed-ir" data-action="ver-sin-cierre">Ver las apuestas sin cuota de cierre</button>` : ""}
+      ${c.cobertura < 0.5 ? `<p class="ed-note">Solo ${fmtPct1(c.cobertura)} de tus apuestas prepartido tienen cuota de cierre — activa la captura automática o cárgala a mano para que el CLV represente todo tu historial.</p><button class="link-btn ed-ir" data-action="ver-sin-cierre">Ver las resueltas sin cuota de cierre</button>` : ""}
     </div>`;
   }
 
@@ -257,7 +257,7 @@
       + _tablaSegmentos("Por tipo de mercado", seg.tipo)
       + _tablaSegmentos("Por rango de cuota", seg.rango_cuota)
       + _tablaSegmentos("Por liga", seg.liga)
-      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. El bot la apunta solo en las apuestas prepartido cuando encuentra el partido; en las que falten, se añade al editar la apuesta, en «Ventaja real (opcional)».</p><button class="link-btn ed-ir" data-action="ver-sin-cierre">Ver las apuestas sin cuota de cierre</button>`;
+      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. El bot la apunta solo en las apuestas prepartido cuando encuentra el partido; en las que falten, se añade al editar la apuesta, en «Ventaja real (opcional)».</p><button class="link-btn ed-ir" data-action="ver-sin-cierre">Ver las resueltas sin cuota de cierre</button>`;
   }
 
   // ── Comparador de canales (best-effort: cada canal tiene SU PROPIA auth) ──────
@@ -477,7 +477,8 @@
   function _renderEvaluador() {
     const p = _evalPick;
     let resultadoHtml = "";
-    if (_evalError) resultadoHtml = `<p class="ed-note" style="color:var(--loss)">${esc(_evalError)}</p>`;
+    // INV-MINI-61: el error de validación va bajo el campo de la cuota; el resto, bajo el botón.
+    if (_evalError && !_evalErrCuota) resultadoHtml = `<p class="ed-note" style="color:var(--loss)" role="alert">${esc(_evalError)}</p>`;
     else if (_evalResultado) {
       const ev = _evalResultado.evaluacion;
       const cls = ev.decision === "saltar" ? "saltar" : ev.decision === "apostar" ? "apostar" : "";
@@ -494,7 +495,7 @@
         <div><label for="edEDeporte">Deporte</label><input id="edEDeporte" value="${esc(p.deporte)}" placeholder="ej. Fútbol"></div>
         <div><label for="edELiga">Liga <span class="m-hint">(opcional)</span></label><input id="edELiga" value="${esc(p.liga)}"></div>
         <div><label for="edETipo">Tipo de apuesta</label><input id="edETipo" value="${esc(p.tipo_apuesta)}" placeholder="ej. Más de 2.5 goles"></div>
-        <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="ej. 1.90"></div>
+        <div><label for="edECuota">Cuota</label><input id="edECuota" type="text" inputmode="decimal" value="${esc(p.cuota)}" placeholder="ej. 1.90"${_evalErrCuota ? ` aria-invalid="true" aria-describedby="edECuotaErr"` : ""}>${_evalErrCuota ? `<p class="m-field-err" id="edECuotaErr" role="alert">${esc(_evalError)}</p>` : ""}</div>
         <div><label for="edEFecha">Fecha</label><input id="edEFecha" type="date" value="${esc(p.fecha_partido)}"></div>
         <div><label for="edEHora">Hora</label><input id="edEHora" type="time" value="${esc(p.hora_partido)}"></div>
       </div>
@@ -512,6 +513,7 @@
     if (v("edRCuotaMax") != null) _nuevaRegla.cuota_max = v("edRCuotaMax");
   }
 
+  let _evalErrCuota = false;
   async function _evaluarPick() {
     _guardarBorradorRegla();
     _evalPick.deporte = document.getElementById("edEDeporte")?.value.trim() || "";
@@ -520,9 +522,12 @@
     _evalPick.cuota = (document.getElementById("edECuota")?.value.trim() || "").replace(",", ".");
     _evalPick.fecha_partido = document.getElementById("edEFecha")?.value || "";
     _evalPick.hora_partido = document.getElementById("edEHora")?.value || "";
+    _evalErrCuota = false;
     if (!(parseFloat(_evalPick.cuota) > 1.0)) {
-      _evalError = "Escribe una cuota decimal mayor que 1 (por ejemplo 1.90)."; _evalResultado = null;
+      _evalError = _evalPick.cuota ? "La cuota tiene que ser un número decimal mayor que 1 (por ejemplo 1.90)." : "Escribe la cuota del pick (por ejemplo 1.90).";
+      _evalErrCuota = true; _evalResultado = null;
       const sec = document.getElementById("politica"); if (sec) sec.innerHTML = renderPolitica();
+      document.getElementById("edECuota")?.focus();
       return;
     }
     _evalCargando = true; _evalError = null;
@@ -638,9 +643,10 @@
       </div>
       <p class="ed-note">Copia de la app de ${nomRef} los dos lados de la <b>misma línea</b> que tu ticket. El bot les quita el margen y calcula el EV contra ${nomRef}; ese pick entra en «Valor al apostar».</p>
     </details>`;
-    // `.m-foot` es HERMANO de `.m-body` (no su hijo) — basta con añadir al final
-    // de `.m-body`, que ya precede al footer en el DOM.
-    body.appendChild(wrap);
+    // `.m-foot` es HERMANO de `.m-body` (no su hijo). INV-MINI-61: los desplegables van
+    // antes de la zona de borrar, que queda siempre al final de la hoja.
+    const zonaBorrar = body.querySelector(".m-zona-borrar");
+    if (zonaBorrar) zonaBorrar.parentNode.insertBefore(wrap, zonaBorrar); else body.appendChild(wrap);
   }
 
   const _origSubmitBet = window.submitBet;

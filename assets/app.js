@@ -351,13 +351,18 @@
     // INV-MINI-60: filtro de estado propio en el Historial (antes, solo desde el aviso de Resumen).
     let filtroSinLiq = false;
     const _esPend = a => !["win", "loss", "void"].includes(a.status);
+    // INV-MINI-61: la cuenta del chip «Sin liquidar» respeta el deporte elegido.
+    const _nSinLiq = () => DATA.apuestas.filter(a => _esPend(a) && (filtroDeporte === "Todos" || a.deporte === filtroDeporte)).length;
     // Letra de la pestaña de estado: G/P/N resueltas; J pendiente por jugarse; V pendiente vencida.
     // INV-MINI-59: la leyenda nombra solo las letras que se ven, y cada par letra–texto va junto.
-    const _LEYENDA = [["G", "win", "ganada"], ["P", "loss", "perdida"], ["J", "pend", "por jugarse"], ["V", "pend", "vencida"], ["N", "void", "nula"]];
+    // INV-MINI-61: la vencida no lleva letra sino un reloj (y su fecha va en ámbar).
+    const _LEYENDA = [["G", "win", "ganada"], ["P", "loss", "perdida"], ["J", "pend", "por jugarse"], ["V", "pend", "vencida, sin liquidar"], ["N", "void", "nula"]];
+    const _dotTxt = l => l === "V" ? ico("clock", "ico-dot") : l;
+    const _marcaEstado = a => _dotTxt(_letraEstado(a));
     function _leyendaHtml(lista, cls) {
       const hay = new Set(lista.map(a => _letraEstado(a)));
       const it = _LEYENDA.filter(([l]) => hay.has(l));
-      return it.length ? `<p class="status-legend${cls ? ` ${cls}` : ""}">${it.map(([l, c, t]) => `<span class="leg-i"><span class="bet-dot ${c}" aria-hidden="true">${l}</span>${t}</span>`).join(" ")}</p>` : "";
+      return it.length ? `<p class="status-legend${cls ? ` ${cls}` : ""}">${it.map(([l, c, t]) => `<span class="leg-i"><span class="bet-dot ${c}" aria-hidden="true">${_dotTxt(l)}</span>${t}</span>`).join(" ")}</p>` : "";
     }
     const _letraEstado = a => _STATUS_LETRA[a.status] || (_diaDe(a) && _diaDe(a) < _hoyMx() ? "V" : "J");
     // Wager Log (B8): orden y paginación 100% cliente sobre DATA.apuestas.
@@ -1262,7 +1267,7 @@
         const fecha = `${mesCalActual}-${String(d).padStart(2, "0")}`;
         const info = mapa[fecha];
         if (info && !diasResueltos.has(fecha)) {
-          celdas += `<button class="cal-cell cal-neutral" data-cal-day="${fecha}" aria-pressed="false" aria-label="${_diaLargo(fecha)}: apuestas pendientes${fecha < _hoyMx() ? ", vencidas" : ""}"><span class="cal-num" aria-hidden="true">${d}</span><i class="cal-pmark${fecha < _hoyMx() ? " cal-pmark-v" : ""}" aria-hidden="true"></i></button>`;
+          celdas += `<button class="cal-cell cal-neutral" data-cal-day="${fecha}" aria-pressed="false" aria-label="${_diaLargo(fecha)}: apuestas pendientes${fecha < _hoyMx() ? ", vencidas" : ""}"><span class="cal-num" aria-hidden="true">${d}</span>${fecha < _hoyMx() ? `<i class="cal-pmark cal-pmark-v" aria-hidden="true">${ico("clock")}</i>` : `<i class="cal-pmark" aria-hidden="true"></i>`}</button>`;
           continue;
         }
         const nt = info ? info.neto : null;
@@ -1288,7 +1293,7 @@
         [hay("cal-futuro"), `<i class="cal-dot cal-futuro"></i>Día futuro`],
         [hay("cal-hoy"), `<i class="cal-dot cal-hoy-dot"></i>Hoy`],
         [hay('cal-pmark"'), `<i class="cal-pmark"></i>Apuesta sin jugar`],
-        [hay("cal-pmark-v"), `<i class="cal-pmark cal-pmark-v"></i>Vencida, sin liquidar`],
+        [hay("cal-pmark-v"), `<i class="cal-pmark cal-pmark-v">${ico("clock")}</i>Vencida, sin liquidar`],
       ].filter(([si]) => si);
       return it.length ? `<div class="cal-legend">${it.map(([, h]) => `<span>${h}</span>`).join("")}</div>` : "";
     }
@@ -1476,15 +1481,15 @@
     <div class="rolling-kpi">
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val ${signColor(ultimo.roi)}">${ultimo.roi >= 0 ? "+" : ""}${ultimo.roi.toFixed(1)}%</div>
-        <div class="rolling-kpi-lbl">ROI (últimas ${VENTANA})</div>
+        <div class="rolling-kpi-lbl">ROI</div>
       </div>
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val">${ultimo.wr.toFixed(1)}%</div>
-        <div class="rolling-kpi-lbl">% acierto (últimas ${VENTANA})</div>
+        <div class="rolling-kpi-lbl">% acierto</div>
       </div>
       <div class="rolling-kpi-item">
         <div class="rolling-kpi-val ${netColor(ultimo.netoVentana)}">${fmts(ultimo.netoVentana)}</div>
-        <div class="rolling-kpi-lbl">Neto (últimas ${VENTANA})</div>
+        <div class="rolling-kpi-lbl">Neto</div>
       </div>
     </div>
     <div class="card" style="margin-bottom:8px">
@@ -1493,10 +1498,10 @@
       ${!sostenido && corto !== 0 ? `<p class="sec-intro">El cambio de las últimas apuestas todavía no se ve frente a 10 apuestas atrás: puede ser suerte.</p>` : ""}
     </div>
     <div class="card"><div class="card-title" role="heading" aria-level="3">ROI de cada ${VENTANA} apuestas seguidas</div>
-      <div class="range-sel" role="group" aria-label="Puntos que se muestran"><span class="range-lbl">Últimos</span>
-        <button class="range-chip ${rollingShow === 30 ? "active" : ""}" data-rolling-show="30" aria-label="Últimos 30">30</button>
-        <button class="range-chip ${rollingShow === 60 ? "active" : ""}" data-rolling-show="60" aria-label="Últimos 60">60</button>
-        <button class="range-chip ${rollingShow >= 9999 ? "active" : ""}" data-rolling-show="9999">Todas</button>
+      <div class="range-sel" role="group" aria-label="Puntos que se muestran"><span class="range-lbl">Puntos</span>
+        <button class="range-chip ${rollingShow === 30 ? "active" : ""}" data-rolling-show="30" aria-label="Los últimos 30 puntos" aria-pressed="${rollingShow === 30}">30</button>
+        <button class="range-chip ${rollingShow === 60 ? "active" : ""}" data-rolling-show="60" aria-label="Los últimos 60 puntos" aria-pressed="${rollingShow === 60}">60</button>
+        <button class="range-chip ${rollingShow >= 9999 ? "active" : ""}" data-rolling-show="9999" aria-label="Todos los puntos" aria-pressed="${rollingShow >= 9999}">Todos</button>
       </div>
       ${chartPlaceholder("chartRolling", "rolling", true)}</div>
     <div class="explainer"><strong>Cómo se lee:</strong> cada punto es el ROI de las ${VENTANA} apuestas cerradas que terminan ahí. Con solo ${VENTANA} apuestas por punto, la línea sube y baja mucho por suerte: una caída de unos días es normal. Preocúpate si se queda abajo varias semanas; por eso «Empeorando» solo sale en rojo cuando la caída se mantiene.</div>`;
@@ -2641,7 +2646,7 @@
     </div>
     <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
     <div class="filter-row filter-row-wl">
-      <button class="filter-chip${filtroSinLiq ? " active" : ""}" data-filtro-sinliq aria-pressed="${filtroSinLiq}">Sin liquidar <span class="chip-n">${DATA.apuestas.filter(_esPend).length}</span></button>
+      <button class="filter-chip${filtroSinLiq ? " active" : ""}" data-filtro-sinliq aria-pressed="${filtroSinLiq}">Sin liquidar <span class="chip-n">${_nSinLiq()}</span></button>
       <label class="filter-sel"><span class="sr-only">Deporte</span><select class="m-input" data-filtro-deporte-sel>${deportesUnicos.map(d => `<option value="${esc(d)}"${d === filtroDeporte ? " selected" : ""}>${d === "Todos" ? "Todos los deportes" : esc(d)}</option>`).join("")}</select></label>
     </div>
     <div id="apuestasLista">${renderApuestasList()}</div>`;
@@ -2686,6 +2691,9 @@
     }
     function renderApuestasList() {
       const term = filtroEquipo.toLowerCase().trim();
+      const _cn = document.querySelector("[data-filtro-sinliq] .chip-n"); if (_cn) _cn.textContent = _nSinLiq();
+      // INV-MINI-61: «Quitar filtros (n)» junto al conteo siempre que haya alguno puesto.
+      const nFiltros = [!!term, filtroDeporte !== "Todos", filtroSinLiq, !!filtroMomentumIds].filter(Boolean).length;
       let filt = DATA.apuestas
         .filter(a => filtroDeporte === "Todos" || a.deporte === filtroDeporte)
         .filter(a => !filtroSinLiq || _esPend(a))
@@ -2722,7 +2730,7 @@
         lista += f.row;
       });
       return `${filtroBanner}<div class="card wlog-card">
-      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div>${nFiltros ? `<button class="link-btn wl-quitar" data-action="wl-clear-all">Quitar filtros (${nFiltros})</button>` : ""}
         <label class="wl-sortsel"><span class="sr-only">Ordenar por</span><select data-wl-sort-sel>${_WL_ORDENES.map(([v, t]) => `<option value="${v}"${v === `${wlSortCol}:${wlSortDir}` ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
@@ -2730,7 +2738,7 @@
       <tbody>${filas.map(f => f.tr).join("")}</tbody>
       </table></div>
       ${_leyendaHtml(pagina, "wl-leyenda")}
-      <div class="wl-pager">
+      <div class="wl-pager"${totalPages === 1 ? " hidden" : ""}>
         <button data-wl-page="-1" aria-label="Página anterior" ${wlPage <= 1 ? "disabled" : ""}>${ico("chevL", "ico-sm")}</button>
         <span>Página ${wlPage} de ${totalPages}</span>
         <button data-wl-page="1" aria-label="Página siguiente" ${wlPage >= totalPages ? "disabled" : ""}>${ico("chevR", "ico-sm")}</button>
@@ -2779,16 +2787,16 @@
       const dia = diaSemanaLabel(a);
       // INV-MINI-60: una sola meta en toda la app: fecha · deporte o liga · mercado. Aquí la fecha
       // ya está en la cabecera del día cuando se ordena por fecha.
-      const fechaMeta = wlSortCol !== "fecha" ? `${esc(_wlFechaCorta(fecha))} · ` : "";
+      const fechaMeta = wlSortCol !== "fecha" ? `${_fechaVenc(a, esc(_wlFechaCorta(fecha)))} · ` : "";
       const enLote = _filtroVencidas() && pend;
       const acciones = `<div class="wl-actions">${btnLiq}${btnEdit}</div>`;
       const dotLbl = vencida ? "Pendiente, vencida" : estado;
       const tagV = (_liqFallidas.has(rid) ? `<span class="tag-fallo" data-fallo="${rid}">No se guardó</span>` : "");
       const row = `<div class="wl-row">
-        <div class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</div>
+        <div class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_marcaEstado(a)}</div>
         <div class="wl-main">
           <div class="wl-teams">${tagV}${partido}</div>
-          <div class="wl-meta">${fechaMeta}${esc(a.liga || a.deporte || "—")} · ${mercado}${idxTxt ? ` · ${idxTxt}` : ""}</div>
+          <div class="wl-meta">${fechaMeta}${_depMeta(a)} · ${_queMetaDe(a)}${idxTxt ? ` · ${idxTxt}` : ""}</div>
           ${suspensionHtml(a)}${evLine}
           ${posTag || clvTag ? `<div class="wl-tags">${posTag}${clvTag}</div>` : ""}
         </div>
@@ -2801,12 +2809,12 @@
       </div>`;
       const tr = `<tr>
         <td class="wl-idx">${idx || "—"}</td>
-        <td class="wl-fecha"><div>${_wlFechaCorta(fecha)}</div><div class="wlog-sub">${dia}</div></td>
+        <td class="wl-fecha"><div>${_fechaVenc(a, _wlFechaCorta(fecha))}</div><div class="wlog-sub">${dia}</div></td>
         <td class="wl-partido"><div class="wl-ellipsis" title="${label}">${tagV}${partido}</div><div class="wlog-sub wl-ellipsis">${esc(a.liga || a.deporte || "—")}</div></td>
         <td class="wl-mercado"><div class="wl-ellipsis" title="${esc(mercadoEs(mercadoRaw))}">${mercado}</div>${pos && pos !== mercadoRaw && !mercadoEs(mercadoRaw).toLowerCase().startsWith(tipoNombre(pos).toLowerCase()) ? `<div class="wlog-sub">${esc(tipoNombre(pos))}</div>` : ""}</td>
         <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num">${_cobroCelda(a)}</td>
-        <td><span class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</span></td>
-        <td class="num wl-ret">${pend || a.status === "void" ? `<span class="muted">—</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
+        <td><span class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_marcaEstado(a)}</span></td>
+        <td class="num wl-ret">${pend ? `<span class="muted">—</span>` : a.status === "void" ? `<span class="muted">${fmt(0)}</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
         <td class="wl-acc">${btnLiq || `<span class="wl-liq-hueco" aria-hidden="true"></span>`}${btnEdit}</td>
       </tr>`;
       return { fecha, row, tr };
@@ -2871,7 +2879,20 @@
     // J por jugarse, V vencida sin liquidar (INV-MINI-58, ver _letraEstado).
     const _STATUS_LETRA = { win: "G", loss: "P", void: "N" };
     // El bot guarda a veces el parlay como «PARLAY x3»: no anteponer otra vez «Parlay».
-    function _parlayLbl(a) { const e = String(a.equipo2 || "").trim(); return /^parlay\b/i.test(e) ? e : `Parlay · ${e}`; }
+    // INV-MINI-61: un solo nombre en toda la app: «Parlay de 3» (título) y «3 patas» (meta).
+    function _nPatasDe(a) { return (Array.isArray(a.legs) && a.legs.length) || parseInt((String(a.equipo2 || "").match(/x\s*(\d+)/i) || [])[1], 10) || 0; }
+    function _parlayLbl(a) { const n = _nPatasDe(a); return n ? `Parlay de ${n}` : "Parlay"; }
+    // Meta única de una apuesta (INV-MINI-61): fecha · deporte · mercado (o «N patas» en un parlay).
+    function _depMeta(a) {
+      const deps = new Set((Array.isArray(a.legs) ? a.legs : []).map(p => p.deporte).filter(Boolean));
+      return esc(deps.size > 1 ? "Multideporte" : (a.deporte || a.liga || "—"));
+    }
+    function _queMetaDe(a) {
+      if (String(a.equipo2 || "").startsWith("PARLAY")) { const n = _nPatasDe(a); return n ? `${n} patas` : "Parlay"; }
+      return mercadoHtml(formatTipoApuesta(a));
+    }
+    const _esVencida = a => !["win", "loss", "void"].includes(a.status) && _diaDe(a) && _diaDe(a) < _hoyMx();
+    const _fechaVenc = (a, txt) => _esVencida(a) ? `<span class="f-venc">${txt}</span>` : txt;
     // INV-MINI-46: partido aplazado, suspendido, abandonado… con motivo y fecha nueva. Vacío en un partido normal.
     function _fechaSuspension(s) {
       if (!s) return "";
@@ -2902,15 +2923,14 @@
       const [statusLabel, badgeKey] = _stMap[a.status] || ["Pendiente", "pend"];
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
       const teamsLabel = esParlay ? esc(_parlayLbl(a)) : `${esc(partidoDe(a))}`;
-      const _depsPatas = new Set((Array.isArray(a.legs) ? a.legs : []).map(p => p.deporte).filter(Boolean));
       const _cuando = esc(_fechaLarga(a.fecha_partido || a.fecha));
       // INV-MINI-56: en una pendiente la fecha va primero (no la corta la elipsis) y la vencida se marca.
       const _pendItem = !["win", "loss", "void"].includes(a.status);
       // INV-MINI-58: en una pendiente la cuota va a la derecha, junto a lo apostado (la elipsis la cortaba).
       const _cuotaMeta = _pendItem ? "" : ` @ ${esc(a.cuota)}`;
-      const _queMeta = esParlay ? `${esc(_depsPatas.size > 1 ? "Multideporte" : a.deporte)} · Acumulador${_cuotaMeta}` : `${esc(a.deporte)} · ${mercadoHtml(formatTipoApuesta(a))}${_cuotaMeta}`;
+      const _queMeta = `${_depMeta(a)} · ${_queMetaDe(a)}${_cuotaMeta}`;
       const _vencida = _pendItem && _diaDe(a) && _diaDe(a) < _hoyMx();
-      const metaLabel = `${_cuando} · ${_queMeta}`;
+      const metaLabel = `${_fechaVenc(a, _cuando)} · ${_queMeta}`;
       // INV-MINI-57: una sola fila en toda la app. «Vencida» va junto al nombre, como en Historial,
       // y la letra J lo dice también a los lectores de pantalla.
       const dotLbl = _vencida ? "Pendiente, vencida" : statusLabel;
@@ -2936,7 +2956,7 @@
       const derecha = _pendItem
         ? `<div class="bet-monto">${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))}</div><div class="bet-sub">cobro posible ${a.potencial != null ? fmt(a.potencial) : "—"}</div>${_accionFila(a)}`
         : `<div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}${_accionFila(a)}`;
-      return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</div><div class="bet-info"><div class="bet-teams">${_liqFallidas.has(a.row_id) ? `<span class="tag-fallo" data-fallo="${a.row_id}">No se guardó</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
+      return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_marcaEstado(a)}</div><div class="bet-info"><div class="bet-teams">${_liqFallidas.has(a.row_id) ? `<span class="tag-fallo" data-fallo="${a.row_id}">No se guardó</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
     }
     // INV-MINI-54: corregir donde se ve. Pendiente → «Liquidar»; resuelta → editar.
     function _accionFila(a) {
@@ -3060,7 +3080,7 @@
       const chip = e.target.closest("[data-filtro-deporte]");
       if (chip) { filtroDeporte = chip.dataset.filtroDeporte; wlPage = 1; document.querySelectorAll("[data-filtro-deporte]").forEach(c => c.classList.toggle("active", c.dataset.filtroDeporte === filtroDeporte)); const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); return; }
       const rs = e.target.closest("[data-rolling-show]");
-      if (rs) { rollingShow = parseInt(rs.dataset.rollingShow, 10); haptic("select"); document.querySelectorAll("[data-rolling-show]").forEach(b => b.classList.toggle("active", b === rs)); destroyChart("rolling"); makeChartRolling(); return; }
+      if (rs) { rollingShow = parseInt(rs.dataset.rollingShow, 10); haptic("select"); document.querySelectorAll("[data-rolling-show]").forEach(b => { b.classList.toggle("active", b === rs); b.setAttribute("aria-pressed", String(b === rs)); }); destroyChart("rolling"); makeChartRolling(); return; }
       const mplVista = e.target.closest("[data-monthlypl-vista]");
       if (mplVista) { monthlyPLVista = mplVista.dataset.monthlyplVista; haptic("select"); document.querySelectorAll("[data-monthlypl-vista]").forEach(b => b.classList.toggle("active", b === mplVista)); destroyChart("monthlypl"); makeChartMonthlyPL(); return; }
       // Simulador (backtest): chips de modo de staking y de filtros.
@@ -3090,8 +3110,9 @@
       }
       // INV-MINI-60: desde Ventaja, el Historial filtrado a las apuestas que aún no tienen cuota de cierre.
       if (e.target.closest("[data-action='ver-sin-cierre']")) {
-        filtroMomentumIds = new Set(DATA.apuestas.filter(a => typeof a.clv !== "number").map(a => a.row_id));
-        filtroIdsTitulo = "apuestas sin cuota de cierre";
+        // INV-MINI-61: solo resueltas; una pendiente todavía no puede tener cuota de cierre.
+        filtroMomentumIds = new Set(DATA.apuestas.filter(a => ["win", "loss"].includes(a.status) && typeof a.clv !== "number").map(a => a.row_id));
+        filtroIdsTitulo = "apuestas resueltas sin cuota de cierre";
         wlPage = 1;
         haptic("select");
         showGroup("historial"); showTab("apuestas");
@@ -3640,10 +3661,10 @@
       return `<div class="g-card">
       <div class="g-card-head">
         <div class="g-main">
-          <div class="bet-dot ${stCls}" title="${dotG}" role="img" aria-label="${dotG}">${_letraEstado(a)}</div>
+          <div class="bet-dot ${stCls}" title="${dotG}" role="img" aria-label="${dotG}">${_marcaEstado(a)}</div>
           <div style="min-width:0">
             <div class="g-teams">${_liqFallidas.has(rowId) ? `<span class="tag-fallo" data-fallo="${rowId}">No se guardó</span>` : ""}${lblG}</div>
-            <div class="g-meta">${(a.equipo2 || "").startsWith("PARLAY") ? `${esc(new Set((a.legs || []).map(p => p.deporte).filter(Boolean)).size > 1 ? "Multideporte" : (a.deporte || ""))} · Acumulador` : `${esc(a.deporte || "")}${a.deporte ? " · " : ""}${mercadoHtml(formatTipoApuesta(a))}`} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${a.fecha_partido ? ` · <span class="nowrap">${esc(_fechaLarga(a.fecha_partido))}</span>` : ""}${clvStr}${evStr}</div>
+            <div class="g-meta">${a.fecha_partido ? `<span class="nowrap">${_fechaVenc(a, esc(_fechaLarga(a.fecha_partido)))}</span> · ` : ""}${_depMeta(a)} · ${_queMetaDe(a)} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${clvStr}${evStr}</div>
             ${suspensionHtml(a)}
           </div>
         </div>
@@ -3725,6 +3746,8 @@
       // («Parlay» / «PARLAY x3»). No se enseñan como campos editables: se dicen en solo lectura.
       const _nPatas = legs.length || parseInt((String(v.eq2).match(/x\s*(\d+)/i) || [])[1], 10) || 0;
       const _parlayEdit = rowId !== null && /^parlay\b/i.test(String(v.eq2)) ? (_nPatas ? `Parlay de ${_nPatas}` : "Parlay") : "";
+      // INV-MINI-61: con patas de varios deportes, el deporte se dice en solo lectura («Multideporte»).
+      const _multiDep = !!_parlayEdit && new Set(legs.map(p => p.deporte).filter(Boolean)).size > 1;
       const unidadHint = esc(fmtEq(1).replace("≈ ", ""));
 
       _openSheet(`
@@ -3788,7 +3811,7 @@
 
         <!-- Campos comunes (deporte, liga, fecha, hora) -->
         <div class="m-row">
-          <div class="m-group"><label class="m-label" for="mDep">Deporte</label><input id="mDep" class="m-input" value="${esc(v.dep)}" placeholder="ej. Fútbol" list="mDepList" autocomplete="off"><datalist id="mDepList">${deportes.map(d => `<option value="${esc(d)}"></option>`).join("")}</datalist></div>
+          ${_multiDep ? `<div class="m-group"><div class="m-label">Deporte</div><div class="m-ro">Multideporte</div><input id="mDep" type="hidden" value="${esc(v.dep)}"></div>` : `<div class="m-group"><label class="m-label" for="mDep">Deporte</label><input id="mDep" class="m-input" value="${esc(v.dep)}" placeholder="ej. Fútbol" list="mDepList" autocomplete="off"><datalist id="mDepList">${deportes.map(d => `<option value="${esc(d)}"></option>`).join("")}</datalist></div>`}
           <div class="m-group"><label class="m-label" for="mLiga">Liga <span class="m-hint">(opcional)</span></label><input id="mLiga" class="m-input" value="${esc(v.liga)}" autocomplete="off"></div>
         </div>
         <div class="m-group">
@@ -3920,12 +3943,14 @@
         <p class="unit-help">Las estadísticas de este canal se llevan en <b>unidades</b>. Aquí defines cuánto dinero es 1u: se usa para convertir el importe de los tickets y para mostrar el equivalente en dinero.</p>
         <div class="m-group"><label class="m-label" for="uValor">1 unidad = (${esc(u.moneda)})</label>
           <input id="uValor" class="m-input" type="text" inputmode="decimal" value="${esc(String(u.valor))}" data-unidad-input></div>
-        <div class="m-group">
-          <label class="unit-opt"><input type="radio" name="uModo" value="mantener" checked data-unidad-input>
-            <span><b>Mantener las unidades registradas</b> — solo las apuestas nuevas usan el valor nuevo.</span></label>
-          <label class="unit-opt"><input type="radio" name="uModo" value="reescalar" data-unidad-input>
-            <span><b>Recalcular el historial</b> — cada apuesta pasa a monto ÷ valor nuevo. El dinero que representa no cambia. No se puede deshacer.</span></label>
-        </div>
+        <fieldset class="m-group u-seg-wrap">
+          <legend class="m-label">Las apuestas ya registradas</legend>
+          <div class="u-seg" aria-describedby="uModoHelp">
+            <label class="u-seg-opt"><input type="radio" name="uModo" value="mantener" checked data-unidad-input><span>Mantener</span></label>
+            <label class="u-seg-opt"><input type="radio" name="uModo" value="reescalar" data-unidad-input><span>Recalcular</span></label>
+          </div>
+          <p class="u-seg-help" id="uModoHelp">${_uModoHelp(false)}</p>
+        </fieldset>
         <div class="unit-preview" id="uPreview">${_unidadPreview(u.valor, false, neto)}</div>
       </div>
       <div class="m-foot">
@@ -4113,10 +4138,16 @@
       const dinero = Math.round(netoNuevo * v);
       return `Tu neto quedaría en <b>${esc(fmts(netoNuevo))}</b> (≈ ${dinero < 0 ? "−" : "+"}${esc(u.moneda)}${Math.abs(dinero).toLocaleString("es-MX")}).`;
     }
+    function _uModoHelp(re) {
+      return re
+        ? "Cada apuesta pasa a monto ÷ valor nuevo. El dinero que representa no cambia. <b>No se puede deshacer.</b>"
+        : "Las apuestas ya registradas conservan sus unidades; solo las nuevas usan el valor nuevo.";
+    }
     function _syncUnidadPreview() {
       const el = document.getElementById("uPreview"); if (!el) return;
       const val = document.getElementById("uValor")?.value || "";
       const re = document.querySelector('input[name="uModo"]:checked')?.value !== "mantener";
+      const h = document.getElementById("uModoHelp"); if (h) h.innerHTML = _uModoHelp(re);
       el.innerHTML = _unidadPreview(val, re, DATA?.resumen?.neto);
     }
     let _unidadConfirmada = false;

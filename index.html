@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261217c">
+  <link rel="stylesheet" href="assets/edge.css?v=20261218a">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -2820,7 +2820,7 @@
     .cal-dot { width: 10px; height: 10px; display: inline-block; }
     .cal-dot.cal-win { background: var(--win); }
     .cal-dot.cal-loss { background: var(--loss); }
-    .cal-dot.cal-neutral { background: var(--card2); }
+    .cal-dot.cal-neutral { background: var(--card2); outline: 1px solid var(--text-3); outline-offset: -1px; }
     .cal-detail { margin-top: 4px; }
     .cal-detail-head { font-size: 15px; font-weight: 600; color: var(--text); margin: 6px 0 10px; }
     .cal-pct { font-size: 12px; font-weight: 500; line-height: 1; margin-top: 2px; color: var(--text-2); }
@@ -2854,7 +2854,7 @@
     .wl-list > .wl-row:last-child { border-bottom: none; }
     .wl-main { flex: 1; min-width: 0; }
     .wl-teams { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-    .wl-meta { font-size: 13px; color: var(--text-2); margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
+    .wl-meta { font-size: 14px; color: var(--text-2); margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
     .wl-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .wl-tags:empty { display: none; }
     .wl-tag { font-size: 12px; font-weight: 550; color: var(--text-2); background: var(--card2); padding: 2px 7px; }
@@ -3122,9 +3122,12 @@
       background: var(--card); color: var(--text-2); border: 0; font-family: var(--font-head); font-weight: 700;
       font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em;
     }
+    .filter-chip { font-size: 16px; }
     .range-chip:hover:not(.active), .filter-chip:hover:not(.active), .bt-chip:hover:not(.active) { color: var(--text); }
     /* INV-MINI-56: un solo amarillo macizo por pantalla (la acción principal). Lo seleccionado va en contorno amarillo. */
-    .range-chip.active, .filter-chip.active, .bt-chip.active, .bt-modo-row .bt-chip.active { background: var(--card2); color: var(--text); outline: 2px solid var(--hl); outline-offset: -2px; }
+    /* INV-MINI-61: lo seleccionado va en relleno amarillo con texto negro; el contorno amarillo queda solo para el foco. */
+    .range-chip.active, .filter-chip.active, .bt-chip.active, .bt-modo-row .bt-chip.active { background: var(--hl); color: var(--on-hl); outline: 0; }
+    .range-chip.active:focus-visible, .filter-chip.active:focus-visible, .bt-chip.active:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     /* ── Campos: fondo hundido con línea de base; el foco la pinta ── */
     .search-input, .m-input, .bt-input, .secret-input, .momentum-controls select {
@@ -3179,10 +3182,16 @@
 
     /* ── Calendario ── */
     .cal-cell { border: 0; background: var(--card2); }
-    .cal-cell.cal-win { background: var(--win-bg); }
-    .cal-cell.cal-loss { background: var(--loss-bg); }
-    .cal-cell.cal-sel { outline: 3px solid var(--hl); outline-offset: -3px; }
-    :root[data-theme="light"] .cal-cell.cal-sel { outline-color: var(--pitch); }
+    /* INV-MINI-61: el día en ganancia o pérdida lleva una franja maciza abajo (3:1 frente al neutro) sobre un tinte;
+       la cifra va en el color del texto y el signo dice la dirección. */
+    .cal-cell.cal-win, .cal-cell.cal-loss { background-image: linear-gradient(to top, var(--band) 0 5px, transparent 5px); }
+    .cal-cell.cal-win { --band: var(--win); background-color: color-mix(in srgb, var(--win) 24%, var(--card2)); }
+    .cal-cell.cal-loss { --band: var(--loss); background-color: color-mix(in srgb, var(--loss) 24%, var(--card2)); }
+    .cal-cell.cal-win .cal-net, .cal-cell.cal-loss .cal-net { color: var(--text); }
+    .cal-cell.cal-sel { background-color: var(--hl); outline: 0; }
+    .cal-cell.cal-sel .cal-num, .cal-cell.cal-sel .cal-net, .cal-cell.cal-sel .cal-pct { color: var(--on-hl); }
+    .cal-cell.cal-sel .cal-pmark { outline-color: var(--on-hl); }
+    .cal-cell.cal-sel .cal-pmark.cal-pmark-v { color: var(--on-hl); }
 
     /* Ventaja real, política y pico (edge.css / pico.js) en el mismo lenguaje. */
     .ed-card, .pc-verdict, .pc-banner { border: 0; }
@@ -3293,6 +3302,9 @@
     .toast-act { min-height: 40px; padding: 0 14px; background: none; color: var(--hl); border: 0; outline: 2px solid var(--hl); outline-offset: -2px; font: 700 14px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
     .mix-legend-item { flex-wrap: wrap; }
     .mix-bar { flex-basis: 100%; height: 6px; margin-top: 4px; background: var(--card2); }
+    .mix-legend:has(.mix-bar) { gap: 16px; }
+    .mix-legend:has(.mix-bar) .mix-legend-item { row-gap: 4px; }
+    .mix-legend:has(.mix-bar) .mix-bar { margin-top: 0; }
     .mix-bar > i { display: block; height: 100%; background: var(--text); }
     .cal-cell.cal-futuro { background: none; outline: 1px solid var(--card2); outline-offset: -1px; }
     .cal-dot.cal-futuro { background: none; outline: 1px solid var(--text-3); outline-offset: -1px; }
@@ -3379,7 +3391,6 @@
     .tag-fallo { display: inline-block; margin-right: 6px; padding: 1px 5px; font: 700 12px/1.4 var(--font-head); text-transform: uppercase; letter-spacing: .05em; color: var(--loss); outline: 1px solid var(--loss); outline-offset: -1px; vertical-align: 1px; }
     .status-legend-sm { margin: 2px 0 6px; font-size: 13px; }
     /* Selección en tema claro: contorno en verde de cancha (el amarillo sobre tiza no llega a 3:1). */
-    :root[data-theme="light"] .range-chip.active, :root[data-theme="light"] .filter-chip.active, :root[data-theme="light"] .bt-chip.active, :root[data-theme="light"] .bt-modo-row .bt-chip.active { outline-color: var(--pitch); }
     .range-chip { min-width: 44px; justify-content: center; }
     /* Capital: veredicto con banda neutra y una marca del color; la cifra, alineada a la izquierda. */
     .verdict-mark { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: 1px; }
@@ -3417,9 +3428,10 @@
     /* Calendario: pendientes con un cuadro ámbar (hueco por jugarse, lleno vencida), no con letras. */
     .cal-pmark { display: inline-block; width: 12px; height: 12px; outline: 2px solid var(--pend); outline-offset: -2px; }
     .cal-cell .cal-pmark { margin-top: 4px; }
-    .cal-pmark.cal-pmark-v { background: var(--pend); }
+    .cal-pmark.cal-pmark-v { outline: 0; width: 16px; height: 16px; color: var(--pend); }
+    .cal-pmark.cal-pmark-v .ico { width: 100%; height: 100%; stroke-width: 2.5; display: block; }
     /* Deportes y Tipos: el mejor y el menor ROI se marcan en su fila. */
-    .tag-ext { display: table; margin: 0 0 4px; padding: 1px 5px; font: 700 12px/1.4 var(--font-head); text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); outline: 1px solid var(--text-3); outline-offset: -1px; vertical-align: 1px; }
+    .tag-ext { display: table; margin: 0 0 4px; padding: 2px 6px; font: 700 12px/1.4 var(--font-head); text-transform: uppercase; letter-spacing: .05em; color: var(--text); background: var(--card2); vertical-align: 1px; }
     .wl-ret.wl-ret-pend { font-weight: 600; }
     .roi-tabla td:first-child { white-space: normal; }
 
@@ -3441,6 +3453,32 @@
     .unit-opt input[type="radio"]::before { content: ""; width: 10px; height: 10px; background: var(--hl); transform: scale(0); }
     .unit-opt input[type="radio"]:checked { border-color: var(--hl); }
     .unit-opt input[type="radio"]:checked::before { transform: scale(1); }
+    /* INV-MINI-61: «mantener / recalcular» como control segmentado de dos opciones. */
+    .u-seg-wrap { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+    .u-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+    .u-seg-opt { position: relative; display: flex; }
+    .u-seg-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .u-seg-opt span { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; background: var(--card2); color: var(--text-2); font: 700 16px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+    .u-seg-opt input:checked + span { background: var(--hl); color: var(--on-hl); }
+    .u-seg-opt input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 2px; }
+    /* INV-MINI-61: vencida = reloj en la pestaña de estado + fecha en ámbar. */
+    .bet-dot .ico-dot { width: 62%; height: 62%; stroke-width: 2.5; }
+    .f-venc { color: var(--pend); font-weight: 650; }
+    .wl-pager[hidden] { display: none; }
+    .wl-quitar { margin: 0 0 0 auto; min-height: 44px; padding: 0 4px; }
+    .card-head .wl-quitar + .wl-sortsel { margin-left: 8px; }
+    /* INV-MINI-61: en móvil las cinco subpestañas de Gráficas caben sin desplazar. */
+    @media (max-width: 480px) {
+      .sub-nav { gap: 0; }
+      .sub-chip { padding: 0 6px; letter-spacing: 0.01em; }
+    }
+    /* INV-MINI-61: en escritorio la pendiente va en una línea: monto · cobro posible · Liquidar. */
+    @media (min-width: 1024px) {
+      .bet-item-pend .bet-right { flex-direction: row; align-items: center; gap: 16px; }
+      .bet-item-pend .bet-sub { margin-top: 0; }
+      .bet-item-pend .bet-act { margin-top: 0; }
+    }
+    .u-seg-help { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
     /* Historial: estado + deporte en una fila, orden en la banda del conteo, acciones a la derecha. */
     .filter-row-wl { display: flex; gap: 8px; align-items: stretch; overflow: visible; }
     .filter-row-wl .filter-chip { flex-shrink: 0; min-height: 44px; }
@@ -3491,8 +3529,6 @@
     .mb-v { display: inline-block; font: 800 60px/0.95 var(--font-num); transform: skewX(-8deg); transform-origin: left bottom; margin-left: 3px; }
     .mb-sub { font-size: 14px; color: var(--text-2); }
     .mb-sub b { font: 800 18px/1 var(--font-num); }
-    :root[data-theme="light"] .cal-cell.cal-win { background: #DCEADF; }
-    :root[data-theme="light"] .cal-cell.cal-loss { background: #F2E0DE; }
     .mb-c { background: var(--card); padding: 10px 12px 12px; min-width: 0; }
     .mb-cv { display: block; font: 800 26px/1 var(--font-num); white-space: nowrap; }
     /* Cifras dentro de una tarjeta: franja a sangre con separaciones de 2px del fondo, sin cajas anidadas. */
@@ -3873,7 +3909,7 @@
       .nav-atajos kbd { display: inline-block; min-width: 20px; margin-right: 6px; padding: 0 5px; text-align: center; font: 700 12px/18px var(--font-head); color: var(--chalk); outline: 1px solid var(--chalk-3); outline-offset: -1px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261217c"></script>
+  <script src="assets/boot.js?v=20261218a"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3911,11 +3947,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261217c"></script>
+  <script src="assets/app.js?v=20261218a"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261217c"></script>
-  <script src="assets/pico.js?v=20261217c"></script>
+  <script src="assets/edge.js?v=20261218a"></script>
+  <script src="assets/pico.js?v=20261218a"></script>
 </body>
 
 </html>
