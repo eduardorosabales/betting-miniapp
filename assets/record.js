@@ -52,10 +52,10 @@
     const parcial = total > 0 && n < total / 2;
     const map0 = veredictoBadge0(v);
     const cls = parcial ? "" : map0[0];
-    // INV-MINI-61: con cobertura parcial dice el signo y sobre cuántas de cuántas se midió.
+    // INV-MINI-62: con cobertura parcial, el signo y el aviso de muestra; cuántas se midieron ya lo dice la casilla.
     const corto = { ventaja: "Positivo", sin_ventaja: "Negativo" }[v] || map0[1];
     const txt = parcial
-      ? `${corto} · medido en ${n} de ${total} apuestas`
+      ? `${corto} · muestra pequeña`
       : `${map0[1]}${n ? ` · ${n} ${n === 1 ? "apuesta" : "apuestas"}` : ""}`;
     return `<span class="badge ${cls}">${txt}</span>`;
   }
@@ -81,7 +81,7 @@
     // INV-MINI-60: el marcador lleva su rótulo visible; un visitante no sabe qué es «115–89».
     const score = d && (d.wins + d.losses) > 0 ? `<span class="bug-score" role="img" aria-label="${d.wins} ganadas y ${d.losses} perdidas"><small class="bug-score-l" aria-hidden="true">G–P</small><span aria-hidden="true">${d.wins}–${d.losses}</span></span>` : "";
     return `<header class="top">
-      <div class="bug"><h1 class="bug-name">Betting Stats</h1>${score}</div>
+      <div class="bug"><h1 class="bug-name">Betting Stats</h1>${score}<span class="bug-canal">${esc(CANALES[canalActual].label)}</span></div>
       <p class="tagline">Resultados que liquida el bot. Además del ROI va el CLV, que mide si se tomó mejor cuota que la de cierre: eso no depende de la suerte de un partido.</p>
       ${renderSwitch()}
     </header>`;
@@ -128,7 +128,8 @@
     const mesesN = mesesTodos ? d.meses_total : conMes.length;
     const mesesPos = mesesTodos ? (d.meses_positivos || 0) : conMes.filter(m => m.roi_pct > 0).length;
     // INV-MINI-58: el periodo se dice siempre (el bot manda el primer mes con resueltas).
-    const primerMes = d.desde_mes || (mensual.length && mensual.length < 12 ? mensual[0].mes : null);
+    // INV-MINI-62: «desde» solo con el dato del bot; deducirlo de la gráfica daba un periodo falso.
+    const primerMes = d.desde_mes || null;
     const desde = primerMes ? ` desde ${mesLabel(primerMes)}` : "";
     // El intervalo de confianza en palabras: qué acierto «de verdad» es compatible con la muestra.
     // INV-MINI-61: un solo aviso (antes, dos frases que empezaban igual).

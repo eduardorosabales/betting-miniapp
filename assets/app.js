@@ -759,7 +759,7 @@
       return `<div class="card">
       <div class="card-head"><div class="card-title" role="heading" aria-level="3">Rachas</div>${r.racha >= 2 ? `<span class="card-meta">ahora: ${r.racha} ${r.tipo_racha === "win" ? "ganadas" : "perdidas"} seguidas</span>` : ""}</div>
       <div class="momentum-controls">
-        <span>Tras</span>
+        <span>Apuesta siguiente a</span>
         <select data-momentum-n aria-label="Número de resultados seguidos">${opcionesN}</select>
         <select data-momentum-tipo aria-label="Tipo de resultado">
           <option value="win" ${momentumTipo === "win" ? "selected" : ""}>${uno ? "victoria" : "victorias"}</option>
@@ -777,8 +777,8 @@
       <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr.toFixed(1)}%</div></div>
       <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${netColor(m.neto)}">${fmts(m.neto)}</div></div>
     </div>
-    <div class="card-meta" style="margin:10px 0 12px">${m.n} ${m.n === 1 ? "vez" : "veces"} en el historial</div>
-    <button class="filter-chip" data-action="momentum-filtrar">Ver estos picks en el historial</button>`;
+    <div class="card-meta" style="margin:10px 0 12px">Pasó ${m.n} ${m.n === 1 ? "vez" : "veces"}; las cifras son de la apuesta que vino después</div>
+    <button class="link-btn" data-action="momentum-filtrar">Ver estos picks en el historial${ico("chevR", "ico-sm")}</button>`;
     }
     function actualizarMomentum() {
       const box = document.getElementById("momentumResult");
@@ -1001,7 +1001,6 @@
     function renderResumen() {
       const r = DATA.resumen;
       const wr = ((r.winrate ?? 0)).toFixed(1);
-      const rachaHtml = r.racha >= 2 ? `<div class="racha-badge ${r.tipo_racha === "win" ? "racha-win" : "racha-loss"}">Racha de ${r.racha} ${r.tipo_racha === "win" ? "victorias" : "derrotas"} seguidas</div>` : "";
       // Héroe (INV-MINI-44): el neto total es el protagonista, con su curva y las
       // métricas clave debajo. Mismas cifras que el antiguo hero-grid (INV-MINI-15/43).
       const s = DATA.stats_semana || null;
@@ -1040,8 +1039,7 @@
       // Trabajo diario arriba (¿cómo fue el último día? ¿qué queda por jugarse?);
       // las gráficas de evolución viven en Gráficas → Evolución.
       return `${typeof picoBanner === "function" ? picoBanner() : ""}${hero}
-    <div class="dash-grid">${renderUltimoDia()}${renderPendientes()}</div>
-    ${rachaHtml}
+    <div class="dash-grid dash-trabajo">${renderUltimoDia()}${renderPendientes()}</div>
     <div class="dash-grid">${renderRecentForm()}${dinero}</div>`;
     }
 
@@ -1145,7 +1143,10 @@
         <div class="form-cell-v">${f.wins}–${f.losses}</div>
         <div class="form-cell-s ${signColor(f.neto)}">${fmts(f.neto)}</div>
       </div>`;
-      return `<div class="card"><div class="card-title" role="heading" aria-level="3">Forma reciente</div><div class="form-grid">${item(l5, "Últimas 5")}${item(l10, "Últimas 10")}</div></div>`;
+      // INV-MINI-62: la racha actual es una línea aquí (antes, una caja con borde que repetía esto).
+      const r = DATA.resumen || {};
+      const racha = r.racha >= 2 ? `<p class="form-racha ${r.tipo_racha === "win" ? "green" : "red"}">Ahora: ${r.racha} ${r.tipo_racha === "win" ? "ganadas" : "perdidas"} seguidas</p>` : "";
+      return `<div class="card"><div class="card-title" role="heading" aria-level="3">Forma reciente</div><div class="form-grid">${item(l5, "Últimas 5")}${item(l10, "Últimas 10")}</div>${racha}</div>`;
     }
 
     /* ── Tab: Semana ── */
@@ -1191,7 +1192,7 @@
       <div class="mb-c"><span class="mb-cv">${wr}${wr === "—" ? "" : "%"}</span><span class="mb-cl">% acierto</span></div>
       <div class="mb-c" style="grid-column:span 2"><span class="mb-cv">${fmt(s.apostado)}</span><span class="mb-cl">Apostado (resueltas)</span></div>
     </div>
-    <div class="card"><div class="card-head"><div class="card-title" role="heading" aria-level="3">${_pl(ap7.length, "apuesta", "apuestas")}</div><span class="card-meta">partidos desde hace 7 días</span></div>${[...ap7].sort((a, b) => (_diaDe(b) + (b.hora_partido || "")).localeCompare(_diaDe(a) + (a.hora_partido || ""))).map(renderBetItem).join("")}</div>`;
+    ${!ap7.length ? `<div class="card"><p class="empty compact">Este bot no manda qué apuestas son de estos 7 días. Las tienes todas en el Historial.</p><button class="link-btn" data-section="apuestas">Ir al Historial${ico("chevR", "ico-sm")}</button></div>` : `<div class="card"><div class="card-head"><div class="card-title" role="heading" aria-level="3">${_pl(ap7.length, "apuesta", "apuestas")}</div><span class="card-meta">partidos desde hace 7 días</span></div>${[...ap7].sort((a, b) => (_diaDe(b) + (b.hora_partido || "")).localeCompare(_diaDe(a) + (a.hora_partido || ""))).map(renderBetItem).join("")}</div>`}`;
     }
 
     /* ── Tablero del mes (INV-MINI-50/51): neto del mes al frente, como el marcador, y debajo
@@ -1290,7 +1291,6 @@
         [hay('cal-win"') || hay("cal-win "), `<i class="cal-dot cal-win"></i>Día en ganancia`],
         [hay('cal-loss"') || hay("cal-loss "), `<i class="cal-dot cal-loss"></i>Día en pérdida`],
         [hay("cal-neutral"), `<i class="cal-dot cal-neutral"></i>En 0 o sin apuestas`],
-        [hay("cal-futuro"), `<i class="cal-dot cal-futuro"></i>Día futuro`],
         [hay("cal-hoy"), `<i class="cal-dot cal-hoy-dot"></i>Hoy`],
         [hay('cal-pmark"'), `<i class="cal-pmark"></i>Apuesta sin jugar`],
         [hay("cal-pmark-v"), `<i class="cal-pmark cal-pmark-v">${ico("clock")}</i>Vencida, sin liquidar`],
@@ -1323,8 +1323,10 @@
       const titulo = new Date(yy, mm - 1, dd).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").replace(",", "");
       if (!info && ap.length === 0) { det.innerHTML = `<div class="cal-detail-head">${titulo}</div><div class="empty">Sin apuestas resueltas este día</div>`; return; }
       const pctDia = (info && info.apostado > 0) ? ` · ROI ${info.neto >= 0 ? "+" : "−"}${Math.abs(info.neto / info.apostado * 100).toFixed(0)}%` : "";
-      const head = `<div class="cal-detail-head">${titulo}${info ? ` · <span class="${signColor(info.neto)}">${fmts(info.neto)}</span>${pctDia} · <span class="green">${info.wins}G</span> <span class="red">${info.losses}P</span>` : ""}</div>`;
-      det.innerHTML = head + (ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap].reverse().map(renderGCard).join(""));
+      // INV-MINI-62: «1 ganada · 2 perdidas» en palabras y sin ceros; las filas no repiten la fecha.
+      const cuenta = info ? [info.wins ? `<span class="green">${_pl(info.wins, "ganada", "ganadas")}</span>` : "", info.losses ? `<span class="red">${_pl(info.losses, "perdida", "perdidas")}</span>` : ""].filter(Boolean).join(" · ") : "";
+      const head = `<div class="cal-detail-head">${titulo}${info ? ` · <span class="${signColor(info.neto)}">${fmts(info.neto)}</span>${pctDia}${cuenta ? ` · ${cuenta}` : ""}` : ""}</div>`;
+      det.innerHTML = head + (ap.length === 0 ? '<div class="empty">Sin apuestas</div>' : [...ap].reverse().map(a => renderGCard(a, true)).join(""));
       if (desplazar) det.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
 
@@ -1480,7 +1482,7 @@
       return `<h2 class="section-header">ROI de las <span>últimas 20</span></h2>
     <div class="rolling-kpi">
       <div class="rolling-kpi-item">
-        <div class="rolling-kpi-val ${signColor(ultimo.roi)}">${ultimo.roi >= 0 ? "+" : ""}${ultimo.roi.toFixed(1)}%</div>
+        <div class="rolling-kpi-val ${signColor(ultimo.roi)}">${ultimo.roi >= 0 ? "+" : ""}${fmtp(ultimo.roi)}</div>
         <div class="rolling-kpi-lbl">ROI</div>
       </div>
       <div class="rolling-kpi-item">
@@ -2354,12 +2356,12 @@
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: {
-            legend: { display: true, labels: { font: { size: 11, family: CHART_FONT }, usePointStyle: true, pointStyle: "line", boxWidth: 18, padding: 10, color: cssVar("--text-2") } },
+            legend: { display: true, labels: { font: { size: 12, family: CHART_FONT }, usePointStyle: true, pointStyle: "line", boxWidth: 18, padding: 10, color: cssVar("--text-2") } },
             tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` } },
           },
           scales: {
             x: { grid: { display: false }, ticks: { display: false } },
-            y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } },
+            y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } },
           },
         },
       });
@@ -2633,7 +2635,7 @@
       const curva = _ct.res?.curva;
       if (!c || !curva?.length) return;
       destroyChart("ct");
-      charts.ct = new Chart(c, { type: "line", data: { labels: curva.map(p => `#${p.i}`), datasets: [{ label: "Bank", data: curva.map(p => p.bank), borderColor: cssVar("--text"), backgroundColor: cFill("--text"), borderWidth: 2, pointRadius: 0, fill: true, tension: 0.2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtC(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.ct = new Chart(c, { type: "line", data: { labels: curva.map(p => `#${p.i}`), datasets: [{ label: "Bank", data: curva.map(p => p.bank), borderColor: cssVar("--text"), backgroundColor: cFill("--text"), borderWidth: 2, pointRadius: 0, fill: true, tension: 0.2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmtC(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     /* ── Tab: Apuestas ── */
@@ -2693,7 +2695,8 @@
       const term = filtroEquipo.toLowerCase().trim();
       const _cn = document.querySelector("[data-filtro-sinliq] .chip-n"); if (_cn) _cn.textContent = _nSinLiq();
       // INV-MINI-61: «Quitar filtros (n)» junto al conteo siempre que haya alguno puesto.
-      const nFiltros = [!!term, filtroDeporte !== "Todos", filtroSinLiq, !!filtroMomentumIds].filter(Boolean).length;
+      // INV-MINI-62: el filtro de la banda (vencidas, rachas…) tiene su propia salida; aquí solo cuentan los otros.
+      const nFiltros = [!!term, filtroDeporte !== "Todos", filtroSinLiq].filter(Boolean).length;
       let filt = DATA.apuestas
         .filter(a => filtroDeporte === "Todos" || a.deporte === filtroDeporte)
         .filter(a => !filtroSinLiq || _esPend(a))
@@ -2730,8 +2733,9 @@
         lista += f.row;
       });
       return `${filtroBanner}<div class="card wlog-card">
-      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div>${nFiltros ? `<button class="link-btn wl-quitar" data-action="wl-clear-all">Quitar filtros (${nFiltros})</button>` : ""}
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div>
         <label class="wl-sortsel"><span class="sr-only">Ordenar por</span><select data-wl-sort-sel>${_WL_ORDENES.map(([v, t]) => `<option value="${v}"${v === `${wlSortCol}:${wlSortDir}` ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
+      ${nFiltros ? `<div class="wl-quitar-row"><button class="link-btn wl-quitar" data-action="wl-clear-all" data-keep-ids>Quitar filtros (${nFiltros})</button></div>` : ""}
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
       <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num" title="Lo que se recibió; en pendientes, lo que se recibiría si gana">Cobro</th><th title="Resultado"><span aria-hidden="true">Res.</span><span class="sr-only">Resultado</span></th>${th("ganancia", "Neto", "num")}<th class="wl-acc"><span class="sr-only">Acciones</span></th></tr></thead>
@@ -2810,8 +2814,8 @@
       const tr = `<tr>
         <td class="wl-idx">${idx || "—"}</td>
         <td class="wl-fecha"><div>${_fechaVenc(a, _wlFechaCorta(fecha))}</div><div class="wlog-sub">${dia}</div></td>
-        <td class="wl-partido"><div class="wl-ellipsis" title="${label}">${tagV}${partido}</div><div class="wlog-sub wl-ellipsis">${esc(a.liga || a.deporte || "—")}</div></td>
-        <td class="wl-mercado"><div class="wl-ellipsis" title="${esc(mercadoEs(mercadoRaw))}">${mercado}</div>${pos && pos !== mercadoRaw && !mercadoEs(mercadoRaw).toLowerCase().startsWith(tipoNombre(pos).toLowerCase()) ? `<div class="wlog-sub">${esc(tipoNombre(pos))}</div>` : ""}</td>
+        <td class="wl-partido"><div class="wl-ellipsis" title="${label}">${tagV}${partido}</div><div class="wlog-sub wl-ellipsis">${_depMeta(a)}${a.liga && a.liga !== a.deporte && !esParlay ? ` · ${esc(a.liga)}` : ""}</div></td>
+        <td class="wl-mercado"><div class="wl-ellipsis" title="${esc(esParlay ? _queMetaDe(a) : mercadoEs(mercadoRaw))}">${esParlay ? esc(_queMetaDe(a)) : mercado}</div>${pos && pos !== mercadoRaw && !mercadoEs(mercadoRaw).toLowerCase().startsWith(tipoNombre(pos).toLowerCase()) ? `<div class="wlog-sub">${esc(tipoNombre(pos))}</div>` : ""}</td>
         <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num">${_cobroCelda(a)}</td>
         <td><span class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_marcaEstado(a)}</span></td>
         <td class="num wl-ret">${pend ? `<span class="muted">—</span>` : a.status === "void" ? `<span class="muted">${fmt(0)}</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
@@ -2911,6 +2915,14 @@
       const url = /^https:\/\/[^\s"'<>]+$/.test(s.fuente_url || "") ? ` · <a href="${esc(s.fuente_url)}" target="_blank" rel="noopener noreferrer">fuente</a>` : "";
       return `<div class="bet-meta" style="color:var(--pend)">${partes.filter(Boolean).join(" · ")}${url}</div>`;
     }
+    // INV-MINI-62: una pata se lee igual en todas partes: partido, y debajo fecha · deporte · mercado @ cuota.
+    function _pataLinea(p, i) {
+      const teams = (p.equipo1 || p.equipo2) ? esc(partidoDe(p)) : "";
+      const cuando = [_fechaLarga(p.fecha_partido), p.hora_partido].filter(Boolean).map(esc).join(" ");
+      const ctx = [cuando, esc(p.deporte || p.liga || "")].filter(Boolean).join(" · ");
+      const cuota = p.cuota ? ` @ ${esc(String(p.cuota))}` : "";
+      return `<b>#${i + 1}</b> ${teams}<span class="leg-ctx">${teams ? " · " : ""}${ctx ? `${ctx} · ` : ""}</span>${mercadoHtml(p.tipo_apuesta || p.tipo || "—")}${cuota}`;
+    }
     function renderBetItem(a) {
       const icon = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
       // Neto (no el cobro bruto, INV-MINI-36): una ganada de 1u a 1.90 es +0.9u.
@@ -2937,15 +2949,7 @@
       // INV-BIZ-16: patas estructuradas del parlay/combinada. Se muestra cada pick
       // con todos sus datos (antes solo se veía la pata #1 en las columnas planas).
       const legs = Array.isArray(a.legs) ? a.legs : [];
-      const legsHtml = legs.length ? `<details class="bet-legs-fold"><summary>${legs.length} patas</summary><div class="bet-legs">${legs.map((p, i) => {
-        const teams = (p.equipo1 || p.equipo2) ? `${esc(partidoDe(p))} · ` : "";
-        const ctx = [p.deporte, p.liga].filter(Boolean).map(esc).join(" · ");
-        const ctxHtml = ctx ? `<span class="leg-ctx">${ctx} · </span>` : "";
-        const cuota = p.cuota ? ` @ ${esc(String(p.cuota))}` : "";
-        const cuando = [_fechaLarga(p.fecha_partido), p.hora_partido].filter(Boolean).map(esc).join(" ");
-        const cuandoHtml = cuando ? `<span class="leg-ctx"> · ${cuando}</span>` : "";
-        return `<div><b>#${i + 1}</b> ${ctxHtml}${teams}${mercadoHtml(p.tipo_apuesta || "")}${cuota}${cuandoHtml}</div>`;
-      }).join("")}</div></details>` : "";
+      const legsHtml = legs.length ? `<details class="bet-legs-fold"><summary>${legs.length} patas</summary><div class="bet-legs">${legs.map((p, i) => `<div>${_pataLinea(p, i)}</div>`).join("")}</div></details>` : "";
       // INV-XCUT-16: CLV visible en el listado si la apuesta tiene cierre registrado.
       const clvHtml = (typeof a.clv === "number")
         ? `<div class="bet-meta" style="color:${a.clv >= 0 ? "var(--win)" : "var(--loss)"}">CLV ${a.clv >= 0 ? "+" : ""}${(a.clv * 100).toFixed(1)}%</div>` : "";
@@ -2993,7 +2997,7 @@
       destroyChart("cumulative");
       let acum = 0;
       const data = ord.map(a => { acum += netoDe(a); return +acum.toFixed(2); });
-      charts.cumulative = new Chart(c, { type: "line", data: { labels: ord.map((_, i) => `#${i + 1}`), datasets: [{ label: "Ganancia acumulada", data, ...lineaCero(), borderWidth: 2, pointRadius: 0, tension: data.length > 500 ? 0 : 0.25 }] }, options: { responsive: true, normalized: true, spanGaps: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmts(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.cumulative = new Chart(c, { type: "line", data: { labels: ord.map((_, i) => `#${i + 1}`), datasets: [{ label: "Ganancia acumulada", data, ...lineaCero(), borderWidth: 2, pointRadius: 0, tension: data.length > 500 ? 0 : 0.25 }] }, options: { responsive: true, normalized: true, spanGaps: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmts(ctx.parsed.y) } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartMonthlyPL() {
@@ -3003,7 +3007,7 @@
       const datos = monthlyPLVista === "semanal" ? calcSemanal() : DATA.grafica_meses.map(m => ({ periodo: m.mes, neto: m.neto }));
       if (!datos.length) return;
       const labels = datos.map((d, i) => monthlyPLVista === "semanal" ? d.periodo.replace(/^\d{4}-/, "") : mesEje(d.periodo, i));
-      charts.monthlypl = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Neto", data: datos.map(d => +d.neto.toFixed(2)), backgroundColor: datos.map(d => d.neto >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick"), autoSkip: labels.length > 18, maxRotation: 0 } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.monthlypl = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Neto", data: datos.map(d => +d.neto.toFixed(2)), backgroundColor: datos.map(d => d.neto >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick"), autoSkip: labels.length > 18, maxRotation: 0 } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartMeses() {
@@ -3011,7 +3015,7 @@
       if (!c || !DATA.grafica_meses.length) return;
       destroyChart("meses");
       const labels = DATA.grafica_meses.map((m, i) => mesEje(m.mes, i));
-      charts.meses = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Apostado", data: DATA.grafica_meses.map(m => m.apostado), backgroundColor: "transparent", borderColor: cssVar("--text-2"), borderWidth: 2, borderRadius: 0, borderSkipped: false }, { label: "Cobrado", data: DATA.grafica_meses.map(m => m.ganado), backgroundColor: cAlpha("--text", 0.85), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, labels: { font: { size: 11, family: CHART_FONT }, usePointStyle: true, pointStyle: "rect", boxWidth: 12, padding: 10, color: cssVar("--text-2") } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick"), autoSkip: labels.length > 18, maxRotation: 0 } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.meses = new Chart(c, { type: "bar", data: { labels, datasets: [{ label: "Apostado", data: DATA.grafica_meses.map(m => m.apostado), backgroundColor: "transparent", borderColor: cssVar("--text-2"), borderWidth: 2, borderRadius: 0, borderSkipped: false }, { label: "Cobrado", data: DATA.grafica_meses.map(m => m.ganado), backgroundColor: cAlpha("--text", 0.85), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, labels: { font: { size: 12, family: CHART_FONT }, usePointStyle: true, pointStyle: "rect", boxWidth: 12, padding: 10, color: cssVar("--text-2") } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick"), autoSkip: labels.length > 18, maxRotation: 0 } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: axisM, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartDep() {
@@ -3019,7 +3023,7 @@
       if (!c || !DATA.deportes.length) return;
       destroyChart("dep");
       const deps = [...DATA.deportes].sort((a, b) => b.roi - a.roi);
-      charts.dep = new Chart(c, { type: "bar", data: { labels: deps.map(d => d.nombre), datasets: [{ label: "ROI %", data: deps.map(d => parseFloat(d.roi.toFixed(1))), backgroundColor: deps.map(d => d.roi >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v}%`, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
+      charts.dep = new Chart(c, { type: "bar", data: { labels: deps.map(d => d.nombre), datasets: [{ label: "ROI %", data: deps.map(d => parseFloat(d.roi.toFixed(1))), backgroundColor: deps.map(d => d.roi >= 0 ? cAlpha("--win", 0.85) : cAlpha("--loss", 0.85)), borderRadius: 0, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v}%`, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") } } } } });
     }
 
     function makeChartRolling() {
@@ -3029,7 +3033,7 @@
       const all = calcRolling(20);
       if (!all.length) return;
       const points = rollingShow >= 9999 ? all : all.slice(-rollingShow);
-      charts.rolling = new Chart(c, { type: "line", data: { labels: points.map(p => `#${p.i + 1}`), datasets: [{ label: "ROI de las últimas 20", data: points.map(p => parseFloat(p.roi.toFixed(2))), ...lineaCero(), borderWidth: 2, pointRadius: 0, tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.parsed.y >= 0 ? "+" : ""}${ctx.parsed.y.toFixed(1)}%` } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v >= 0 ? "+" : ""}${v}%`, font: { size: 11, family: CHART_FONT }, color: cssVar("--chart-tick") }, afterDataLimits: scale => { const pad = Math.abs(scale.max - scale.min) * 0.15; scale.max += pad; scale.min -= pad; } } } } });
+      charts.rolling = new Chart(c, { type: "line", data: { labels: points.map(p => `#${p.i + 1}`), datasets: [{ label: "ROI de las últimas 20", data: points.map(p => parseFloat(p.roi.toFixed(2))), ...lineaCero(), borderWidth: 2, pointRadius: 0, tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.parsed.y >= 0 ? "+" : ""}${ctx.parsed.y.toFixed(1)}%` } } }, scales: { x: { grid: { display: false }, ticks: { display: false } }, y: { grid: { color: cssVar("--chart-grid") }, ticks: { callback: v => `${v >= 0 ? "+" : ""}${v}%`, font: { size: 12, family: CHART_FONT }, color: cssVar("--chart-tick") }, afterDataLimits: scale => { const pad = Math.abs(scale.max - scale.min) * 0.15; scale.max += pad; scale.min -= pad; } } } } });
     }
 
     function initCharts() {
@@ -3038,7 +3042,7 @@
       Chart.defaults.color = cssVar("--chart-tick");
       Chart.defaults.borderColor = cssVar("--chart-grid");
       Chart.defaults.font.family = CHART_FONT;
-      Chart.defaults.font.size = 11;
+      Chart.defaults.font.size = 12;
       try {
         Chart.defaults.scale.border.display = false;
         Chart.defaults.scale.ticks.maxRotation = 0;
@@ -3129,8 +3133,10 @@
         showGroup("historial"); showTab("apuestas");
         return;
       }
-      if (e.target.closest("[data-action='wl-clear-all']")) {
-        filtroMomentumIds = null; filtroEquipo = ""; filtroDeporte = "Todos"; filtroSinLiq = false; wlPage = 1;
+      const _clearAll = e.target.closest("[data-action='wl-clear-all']");
+      if (_clearAll) {
+        if (!_clearAll.hasAttribute("data-keep-ids")) filtroMomentumIds = null;
+        filtroEquipo = ""; filtroDeporte = "Todos"; filtroSinLiq = false; wlPage = 1;
         const s = document.querySelector("[data-search-equipo]"); if (s) s.value = "";
         const ds = document.querySelector("[data-filtro-deporte-sel]"); if (ds) ds.value = "Todos";
         document.querySelectorAll("[data-filtro-sinliq]").forEach(c => { c.classList.remove("active"); c.setAttribute("aria-pressed", "false"); });
@@ -3644,7 +3650,7 @@
     }
 
     // Tarjeta con editar/eliminar para el detalle de día del Calendario (INV-MINI-31).
-    function renderGCard(a) {
+    function renderGCard(a, sinFecha) {
       const rowId = _rowIdOf(a, DATA.apuestas.indexOf(a));
       const stCls = a.status === "win" ? "win" : a.status === "loss" ? "loss" : a.status === "void" ? "void" : "pend";
       const stLbl = { win: "Ganada", loss: "Perdida", void: "Nula" }[a.status] || "Pendiente";
@@ -3664,7 +3670,7 @@
           <div class="bet-dot ${stCls}" title="${dotG}" role="img" aria-label="${dotG}">${_marcaEstado(a)}</div>
           <div style="min-width:0">
             <div class="g-teams">${_liqFallidas.has(rowId) ? `<span class="tag-fallo" data-fallo="${rowId}">No se guardó</span>` : ""}${lblG}</div>
-            <div class="g-meta">${a.fecha_partido ? `<span class="nowrap">${_fechaVenc(a, esc(_fechaLarga(a.fecha_partido)))}</span> · ` : ""}${_depMeta(a)} · ${_queMetaDe(a)} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${clvStr}${evStr}</div>
+            <div class="g-meta">${a.fecha_partido && !sinFecha ? `<span class="nowrap">${_fechaVenc(a, esc(_fechaLarga(a.fecha_partido)))}</span> · ` : ""}${_depMeta(a)} · ${_queMetaDe(a)} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${clvStr}${evStr}</div>
             ${suspensionHtml(a)}
           </div>
         </div>
@@ -3697,17 +3703,17 @@
     // Si está disponible, sustituye al botón propio (que queda como fallback fuera
     // de Telegram). Ambos disparan submitBet().
     let _mainBtnHandler = null;
-    function _setupMainButton(text) {
+    function _setupMainButton(text, onTap = () => submitBet(), formBtnId = "mSubmitBtn") {
       const mb = tg?.MainButton;
       // Fuera del cliente de Telegram, telegram-web-app.js igual crea el objeto
       // MainButton, pero .show() no dibuja nada. Gating por initData (real Telegram)
       // para no ocultar el botón del formulario en navegador/web-session.
       if (!mb || !tg?.initData) return; // sin Telegram real: se conserva el botón del formulario
-      const inForm = document.getElementById("mSubmitBtn");
+      const inForm = document.getElementById(formBtnId);
       if (inForm) inForm.style.display = "none";
       mb.setText(text);
       if (_mainBtnHandler) { try { mb.offClick(_mainBtnHandler); } catch (_) {} }
-      _mainBtnHandler = () => submitBet();
+      _mainBtnHandler = onTap;
       mb.onClick(_mainBtnHandler);
       try { mb.enable(); mb.hideProgress(); } catch (_) {}
       mb.show();
@@ -3740,7 +3746,7 @@
       const tiposUsados = [..._frecTipo.entries()].sort((p, q) => q[1] - p[1]).slice(0, 40).map(e => e[0]);
       const legs = Array.isArray(a.legs) ? a.legs : [];
       const legsRO = rowId !== null && legs.length ? `<div class="m-legs-ro"><div class="m-label">Patas (solo lectura)</div>${legs.map((p, i) =>
-        `<div class="m-leg-ro"><b>#${i + 1}</b> ${esc(partidoDe(p))} · ${esc(p.tipo_apuesta || "")}${p.cuota ? ` @ ${esc(String(p.cuota))}` : ""}</div>`).join("")}</div>` : "";
+        `<div class="m-leg-ro">${_pataLinea(p, i)}</div>`).join("")}</div>` : "";
       const notasOrig = String(a.notas || "");
       // INV-MINI-60: en un parlay ya guardado, «Equipo 1/2» llevan la codificación interna
       // («Parlay» / «PARLAY x3»). No se enseñan como campos editables: se dicen en solo lectura.
@@ -3958,6 +3964,8 @@
         <button class="m-submit" id="uSaveBtn" data-action="save-unidad">Guardar</button>
       </div>
     </div>`);
+      // INV-MINI-62: en Telegram, Guardar va en el botón nativo, como en la hoja de la apuesta.
+      _setupMainButton("Guardar", () => saveUnidad(), "uSaveBtn");
     }
     // INV-MINI-55: liquidar en un toque. PUT parcial ({status_final, cuota, monto}); el bot
     // calcula la ganancia con la cuota y el monto guardados (FIX-GANANCIA / INV-DB-17).
@@ -4060,6 +4068,13 @@
         }
         const fila = _filaDeBoton(btn), dot = fila?.querySelector(".bet-dot");
         fila?.classList.add("liq-marcada");
+        // INV-MINI-62: mientras corre el deshacer, la fila ya dice lo que deja, no «cobro posible».
+        const sub = fila?.querySelector(".bet-sub, .wl-stake"), ap = _findApuestaByRowId(rowId);
+        if (sub && ap) {
+          if (!("liqSub" in sub.dataset)) sub.dataset.liqSub = sub.innerHTML;
+          const c = parseFloat(ap.cuota), m = parseFloat(ap.monto) || 0;
+          sub.textContent = res === "win" ? (c > 0 ? `neto ${fmts(m * (c - 1))}` : "ganada") : res === "loss" ? `neto ${fmts(-m)}` : "se devuelve lo apostado";
+        }
         if (dot) {
           if (!dot.dataset.liqOrig) dot.dataset.liqOrig = JSON.stringify([dot.className, dot.textContent, dot.getAttribute("aria-label") || "", dot.title || ""]);
           dot.className = `bet-dot ${res}`; dot.textContent = letra; dot.setAttribute("aria-label", lbl); dot.title = lbl;
@@ -4073,6 +4088,8 @@
         if ("liqTxt" in btn.dataset) { btn.textContent = btn.dataset.liqTxt; btn.setAttribute("aria-label", btn.dataset.liqAria); delete btn.dataset.liqTxt; delete btn.dataset.liqAria; }
         const fila = _filaDeBoton(btn), dot = fila?.querySelector(".bet-dot");
         fila?.classList.remove("liq-marcada");
+        const sub = fila?.querySelector(".bet-sub, .wl-stake");
+        if (sub && "liqSub" in sub.dataset) { sub.innerHTML = sub.dataset.liqSub; delete sub.dataset.liqSub; }
         if (dot?.dataset.liqOrig) {
           const [c, t, l, ti] = JSON.parse(dot.dataset.liqOrig);
           dot.className = c; dot.textContent = t; dot.setAttribute("aria-label", l); dot.title = ti;
@@ -4168,6 +4185,8 @@
       }
       const btn = document.getElementById("uSaveBtn");
       if (btn) { btn.disabled = true; btn.textContent = "Guardando…"; }
+      const mb = _mainBtnHandler ? tg?.MainButton : null;
+      if (mb) { try { mb.showProgress(); mb.disable(); } catch (_) {} }
       try {
         const resp = await fetch(`${API_URL}/api/config/unidad`, {
           method: "PUT", headers: apiHeaders(), body: JSON.stringify({ valor, reescalar_historial: reescalar }),
@@ -4180,6 +4199,7 @@
         recargar();
       } catch (err) {
         if (btn) { btn.disabled = false; btn.textContent = "Guardar"; }
+        if (mb) { try { mb.hideProgress(); mb.enable(); } catch (_) {} }
         showErr(_errTexto(err));
       }
     }
