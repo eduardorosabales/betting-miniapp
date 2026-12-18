@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-180.png">
   <!-- Ventaja real (CLV/precio/política, INV-XCUT-16/17): mismo origen, sin cambio de CSP -->
-  <link rel="stylesheet" href="assets/edge.css?v=20261217b">
+  <link rel="stylesheet" href="assets/edge.css?v=20261217c">
   <title>Betting Stats</title>
   <link rel="preload" href="assets/fonts/saira-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -3423,6 +3423,41 @@
     .wl-ret.wl-ret-pend { font-weight: 600; }
     .roi-tabla td:first-child { white-space: normal; }
 
+    /* ── INV-MINI-60 (octava crítica) ── */
+    /* El ámbar es solo de pendiente: las notas de ayuda van en tiza secundaria. */
+    .note-line { color: var(--text-2); }
+    /* Lote G/P/N: cada letra en el color de su resultado antes de tocarla. */
+    .liq-mini.liq-win { color: var(--win); }
+    .liq-mini.liq-loss { color: var(--loss); }
+    .liq-mini.liq-void { color: var(--text-2); }
+    /* Interés compuesto: su botón no se queda fijo encima de los resultados del simulador. */
+    .bt-actions.bt-actions-quieta { position: static; padding: 0; background: none; }
+    .bt-err { margin: 6px 0 10px; }
+    /* Parlay ya guardado: el partido en solo lectura. */
+    .m-ro { padding: 10px 0 2px; font-size: 16px; font-weight: 600; color: var(--text); }
+    .m-row[hidden] { display: none; }
+    /* Radios cuadrados, como el resto del sistema. */
+    .unit-opt input[type="radio"] { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin: 2px 0 0; border: 2px solid var(--text-2); background: transparent; display: inline-grid; place-content: center; cursor: pointer; }
+    .unit-opt input[type="radio"]::before { content: ""; width: 10px; height: 10px; background: var(--hl); transform: scale(0); }
+    .unit-opt input[type="radio"]:checked { border-color: var(--hl); }
+    .unit-opt input[type="radio"]:checked::before { transform: scale(1); }
+    /* Historial: estado + deporte en una fila, orden en la banda del conteo, acciones a la derecha. */
+    .filter-row-wl { display: flex; gap: 8px; align-items: stretch; overflow: visible; }
+    .filter-row-wl .filter-chip { flex-shrink: 0; min-height: 44px; }
+    .chip-n { margin-left: 4px; font-weight: 800; }
+    .filter-sel { flex: 1; min-width: 0; }
+    .filter-sel select { width: 100%; min-height: 44px; }
+    .wl-sortsel select { min-height: 44px; max-width: 46vw; padding: 0 8px; border: 0; background: var(--card2); color: var(--text); font: 600 14px/1 var(--font); cursor: pointer; }
+    .wl-right .wl-actions { margin-top: 6px; justify-content: flex-end; }
+    .wl-right .wl-actions .bet-act { margin-top: 0; }
+    .wl-leyenda { margin: 12px 0 0; }
+    .wl-liq-hueco { display: inline-block; width: 84px; margin-right: 6px; vertical-align: middle; }
+    @media(min-width:1100px) {
+      .wl-sortsel { display: none; }
+      .wager-log .liq-lote { display: inline-flex; gap: 4px; vertical-align: middle; margin-right: 4px; }
+      .wager-log .liq-mini { min-width: 30px; min-height: 34px; padding: 0 4px; font-size: 15px; }
+    }
+
     /* Marca de estado: pestaña con letra. */
     .bet-dot { font: 800 18px/1 var(--font-head); text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
@@ -3768,22 +3803,23 @@
       }
 
       .wager-log .wl-idx {
-        width: 46px;
+        width: 40px;
       }
 
       .wager-log td.wl-idx { color: var(--text-3); }
 
       .wager-log th:nth-child(2) { width: 104px; }
       .wager-log .wl-fecha { white-space: nowrap; }
-      .wager-log th:nth-child(5) { width: 64px; }
-      .wager-log th:nth-child(6) { width: 70px; }
-      .wager-log th:nth-child(7) { width: 78px; }
-      .wager-log th:nth-child(8) { width: 100px; }
-      .wager-log th:nth-child(9) { width: 84px; }
-      .wager-log th.wl-acc { width: 164px; }
-      .wager-log .wl-acc .wl-liq { min-height: 34px; margin: 0 6px 0 0; vertical-align: middle; }
+      /* INV-MINI-60: columnas fijas más estrechas para que Partido y Mercado respiren. */
+      .wager-log th:nth-child(5) { width: 56px; }
+      .wager-log th:nth-child(6) { width: 60px; }
+      .wager-log th:nth-child(7) { width: 72px; }
+      .wager-log th:nth-child(8) { width: 48px; }
+      .wager-log th:nth-child(9) { width: 76px; }
+      .wager-log th.wl-acc { width: 140px; }
+      .wager-log .wl-acc .wl-liq { width: 84px; padding: 0; min-height: 34px; margin: 0 6px 0 0; vertical-align: middle; }
       .wager-log .wl-acc .btn-edit, .wager-log .wl-acc .btn-del { width: 34px; height: 34px; }
-      .wager-log .wl-acc .btn-edit { margin-right: 4px; }
+      .wager-log .wl-acc .btn-edit { margin-right: 4px; vertical-align: middle; }
 
       .wager-log .wl-ret {
         font-size: 14px;
@@ -3792,6 +3828,13 @@
       .wager-log th[data-wl-sort] {
         white-space: nowrap;
       }
+    }
+    /* Pantalla táctil ancha (tableta en horizontal): objetivos de 44 px también en la tabla. */
+    @media(min-width:1100px) and (pointer:coarse) {
+      .wager-log th.wl-acc { width: 200px; }
+      .wager-log .wl-acc .wl-liq { min-height: 44px; }
+      .wager-log .wl-acc .btn-edit { width: 44px; height: 44px; }
+      .wager-log .liq-mini { min-width: 44px; min-height: 44px; }
     }
     /* Marcador de tele en escritorio (INV-MINI-51): barra lateral verde en los dos temas. */
     @media(min-width:768px) {
@@ -3807,11 +3850,10 @@
       .header { padding: 14px 32px 10px; }
       .header-inner { justify-content: flex-start; gap: 16px; padding: 0 32px; box-sizing: border-box; }
       .header-sub { padding: 0 32px; box-sizing: border-box; }
-      .wager-log th:nth-child(8) { width: 60px; }
-      .wager-log th:nth-child(2) { width: 92px; }
-      .wager-log .wl-partido .wl-ellipsis { white-space: normal; overflow: visible; }
-      /* INV-MINI-59: el mercado entero (la línea es lo que se liquida), aunque ocupe dos renglones. */
-      .wager-log .wl-mercado .wl-ellipsis { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+      .wager-log th:nth-child(8) { width: 48px; }
+      .wager-log th:nth-child(2) { width: 84px; }
+      /* INV-MINI-60: partido y mercado hasta dos renglones; el texto entero queda en el title. */
+      .wager-log .wl-partido .wl-ellipsis, .wager-log .wl-mercado .wl-ellipsis { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
       .header-actions { margin-left: auto; }
       .header-sub { max-width: var(--content-max); margin: 8px auto 0; }
       .hero-amount { font-size: 112px; }
@@ -3831,7 +3873,7 @@
       .nav-atajos kbd { display: inline-block; min-width: 20px; margin-right: 6px; padding: 0 5px; text-align: center; font: 700 12px/18px var(--font-head); color: var(--chalk); outline: 1px solid var(--chalk-3); outline-offset: -1px; }
     }
   </style>
-  <script src="assets/boot.js?v=20261217b"></script>
+  <script src="assets/boot.js?v=20261217c"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 
@@ -3869,11 +3911,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
     integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw=="
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="assets/app.js?v=20261217b"></script>
+  <script src="assets/app.js?v=20261217c"></script>
   <!-- Carga DESPUÉS de app.js: reutiliza sus const/función top-level (script clásico,
        sin build step, INV-MINI-01). Registra sus propias sub-vistas y eventos (INV-MINI-13). -->
-  <script src="assets/edge.js?v=20261217b"></script>
-  <script src="assets/pico.js?v=20261217b"></script>
+  <script src="assets/edge.js?v=20261217c"></script>
+  <script src="assets/pico.js?v=20261217c"></script>
 </body>
 
 </html>

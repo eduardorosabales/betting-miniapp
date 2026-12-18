@@ -348,6 +348,9 @@
     // INV-MINI-58: liquidaciones que no se guardaron; la fila lo dice hasta que se reintente.
     const _liqFallidas = new Map();
     const _filtroVencidas = () => !!filtroMomentumIds && filtroIdsTitulo === "pendientes vencidas";
+    // INV-MINI-60: filtro de estado propio en el Historial (antes, solo desde el aviso de Resumen).
+    let filtroSinLiq = false;
+    const _esPend = a => !["win", "loss", "void"].includes(a.status);
     // Letra de la pestaña de estado: G/P/N resueltas; J pendiente por jugarse; V pendiente vencida.
     // INV-MINI-59: la leyenda nombra solo las letras que se ven, y cada par letra–texto va junto.
     const _LEYENDA = [["G", "win", "ganada"], ["P", "loss", "perdida"], ["J", "pend", "por jugarse"], ["V", "pend", "vencida"], ["N", "void", "nula"]];
@@ -907,7 +910,7 @@
         const apo = win.reduce((s, x) => s + (x.monto || 0), 0);
         const gan = win.reduce((s, x) => x.status === "win" ? s + (x.ganancia || x.monto || 0) : s, 0);
         const roi = apo > 0 ? (gan - apo) / apo * 100 : 0;
-        points.push({ i, roi, wr: w / ventana * 100, netoAcum });
+        points.push({ i, roi, wr: w / ventana * 100, netoAcum, netoVentana: gan - apo });
       }
       return points;
     }
@@ -1172,20 +1175,16 @@
       if (!ap7.length && !(s.wins + s.losses + s.voids + s.pending)) return `<h2 class="section-header">Últimos <span>7 días</span></h2><div class="empty">No hay apuestas de los últimos 7 días.</div>`;
       const res = s.wins + s.losses;
       const wr = res > 0 ? (s.wins / res * 100).toFixed(1) : "—";
-      return `<h2 class="section-header">Últimos <span>7 días</span></h2>
-    <div class="stats-grid">
-      <div class="stat-card win-card"><div class="stat-value green">${s.wins}</div><div class="stat-label">Ganadas</div></div>
-      <div class="stat-card loss-card"><div class="stat-value red">${s.losses}</div><div class="stat-label">Perdidas</div></div>
-      <div class="stat-card pend-card"><div class="stat-value yellow">${s.pending}</div><div class="stat-label">Pendientes</div></div>
-    </div>
-    ${(s.voids ?? 0) > 0 ? `<div class="kpi-row"><div class="kpi"><div class="kpi-label">Nulas (void)</div><div class="kpi-value accent">${s.voids ?? 0}</div></div></div>` : ""}
-    <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Neto</div><div class="kpi-value ${netColor(s.neto)}">${fmts(s.neto)}</div>${eqLine(s.neto, true)}</div>
-      <div class="kpi"><div class="kpi-label">ROI</div><div class="kpi-value ${res ? signColor(s.roi) : ""}">${res ? `${s.roi > 0 ? "+" : ""}${fmtp(s.roi)}` : "—"}</div></div>
-    </div>
-    <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Apostado (resueltas)</div><div class="kpi-value accent">${fmt(s.apostado)}</div></div>
-      <div class="kpi"><div class="kpi-label">% acierto</div><div class="kpi-value">${wr}${wr === "—" ? "" : "%"}</div></div>
+      // INV-MINI-60: el mismo tablero que el mes (neto al frente y tiras), no tarjetas iguales.
+      // La pestaña ya dice «7 días»: el rótulo queda solo para lectores de pantalla.
+      return `<h2 class="sr-only">Últimos 7 días</h2>
+    <div class="mes-board">
+      <div class="mb-lead"><span class="mb-l">Neto de 7 días</span><span class="mb-v ${netColor(s.neto)}">${fmts(s.neto)}</span><span class="mb-sub">${esc(fmtEq(s.neto, true))}</span></div>
+      <div class="mb-c"><span class="mb-cv"><span class="green">${s.wins}</span>–<span class="red">${s.losses}</span></span><span class="mb-cl">Récord</span></div>
+      <div class="mb-c"><span class="mb-cv yellow">${s.pending}</span><span class="mb-cl">Pendientes${s.voids ? ` · ${_pl(s.voids, "nula", "nulas")}` : ""}</span></div>
+      <div class="mb-c"><span class="mb-cv ${res ? signColor(s.roi) : ""}">${res ? `${s.roi > 0 ? "+" : ""}${fmtp(s.roi)}` : "—"}</span><span class="mb-cl">ROI${res && res < MUESTRA_MIN ? " · muestra pequeña" : ""}</span></div>
+      <div class="mb-c"><span class="mb-cv">${wr}${wr === "—" ? "" : "%"}</span><span class="mb-cl">% acierto</span></div>
+      <div class="mb-c" style="grid-column:span 2"><span class="mb-cv">${fmt(s.apostado)}</span><span class="mb-cl">Apostado (resueltas)</span></div>
     </div>
     <div class="card"><div class="card-head"><div class="card-title" role="heading" aria-level="3">${_pl(ap7.length, "apuesta", "apuestas")}</div><span class="card-meta">partidos desde hace 7 días</span></div>${[...ap7].sort((a, b) => (_diaDe(b) + (b.hora_partido || "")).localeCompare(_diaDe(a) + (a.hora_partido || ""))).map(renderBetItem).join("")}</div>`;
     }
@@ -1276,8 +1275,22 @@
       }
       return `${_tableroMes(mesCalActual, netoMes, diasGanados, diasPerdidos)}
     <div class="cal-grid">${celdas}</div>
-    <div class="cal-legend"><span><i class="cal-dot cal-win"></i>Ganancia</span><span><i class="cal-dot cal-loss"></i>Pérdida</span><span><i class="cal-dot cal-neutral"></i>En 0 o sin apuestas</span><span><i class="cal-dot cal-futuro"></i>Por llegar</span><span><i class="cal-dot cal-hoy-dot"></i>Hoy</span><span><i class="cal-pmark"></i>Por jugarse</span><span><i class="cal-pmark cal-pmark-v"></i>Vencida, sin liquidar</span></div>
+    ${_calLeyenda(celdas)}
     <div id="calDetail" class="cal-detail" aria-live="polite"><div class="empty">Toca un día para ver el detalle</div></div>`;
+    }
+    // INV-MINI-60: la leyenda solo nombra lo que se ve en el mes (antes, 7 elementos fijos).
+    function _calLeyenda(celdas) {
+      const hay = cls => celdas.includes(cls);
+      const it = [
+        [hay('cal-win"') || hay("cal-win "), `<i class="cal-dot cal-win"></i>Día en ganancia`],
+        [hay('cal-loss"') || hay("cal-loss "), `<i class="cal-dot cal-loss"></i>Día en pérdida`],
+        [hay("cal-neutral"), `<i class="cal-dot cal-neutral"></i>En 0 o sin apuestas`],
+        [hay("cal-futuro"), `<i class="cal-dot cal-futuro"></i>Día futuro`],
+        [hay("cal-hoy"), `<i class="cal-dot cal-hoy-dot"></i>Hoy`],
+        [hay('cal-pmark"'), `<i class="cal-pmark"></i>Apuesta sin jugar`],
+        [hay("cal-pmark-v"), `<i class="cal-pmark cal-pmark-v"></i>Vencida, sin liquidar`],
+      ].filter(([si]) => si);
+      return it.length ? `<div class="cal-legend">${it.map(([, h]) => `<span>${h}</span>`).join("")}</div>` : "";
     }
     function cambiarMesCal(dir) {
       const idx = mesesDisponibles.indexOf(mesCalActual), nuevo = idx + dir;
@@ -1315,9 +1328,10 @@
       const deps = [...DATA.deportes].sort((a, b) => b.roi - a.roi);
       if (!deps.length) return '<div class="empty">Aún no hay apuestas resueltas por deporte.</div>';
       const filas = deps.map(d => ({ nombre: d.nombre, wins: d.wins, losses: d.losses, roi: d.roi, neto: (d.ganado || 0) - (d.apostado || 0), sub: `${fmt(d.apostado)} apostado` }));
+      // INV-MINI-60: la tabla ya da el ROI de cada deporte ordenado y marcado; la gráfica que lo
+      // repetía (y su rótulo «ROI comparativo») se quitó. Ninguna cifra desaparece.
       return `<h2 class="section-header">ROI por <span>deporte</span></h2>
-    <div class="card"><div class="card-title" role="heading" aria-level="3">ROI comparativo</div>${chartPlaceholder("chartDep", "dep")}</div>
-    <div class="card"><div class="card-title" role="heading" aria-level="3">Rendimiento por deporte</div>${_notaMuestra(filas)}${_tablaRoi(filas, "Deporte")}</div>`;
+    <div class="card">${_notaMuestra(filas)}${_tablaRoi(filas, "Deporte")}</div>`;
     }
 
     // INV-MINI-59: Deportes y Tipos comparten tabla (récord, % acierto, ROI y neto). El mejor y el menor
@@ -1450,7 +1464,14 @@
       const res = DATA.apuestas.filter(a => a.status === "win" || a.status === "loss").length;
       if (!points.length) return `<h2 class="section-header">ROI de las <span>últimas 20</span></h2><div class="empty">Necesitas al menos ${VENTANA} apuestas resueltas. Tienes ${res}.</div>`;
       const ultimo = points[points.length - 1];
-      const tendencia = points.length >= 3 ? (() => { const t = points.slice(-3).map(p => p.roi); return t[2] > t[0] + 3 ? "Mejorando" : t[2] < t[0] - 3 ? "Empeorando" : "Estable"; })() : "—";
+      // INV-MINI-60: con 20 apuestas la línea se mueve mucho por suerte. El veredicto solo lleva color
+      // cuando el cambio de las 3 últimas se confirma también frente a 10 apuestas atrás.
+      const _dir = k => { if (points.length <= k) return 0; const d = ultimo.roi - points[points.length - 1 - k].roi; return d > 3 ? 1 : d < -3 ? -1 : 0; };
+      const corto = _dir(2), largo = _dir(10);
+      const sostenido = corto !== 0 && corto === largo;
+      const tendencia = points.length < 3 ? "—" : corto === 0 ? "Estable"
+        : sostenido ? (corto > 0 ? "Mejorando" : "Empeorando")
+        : (corto > 0 ? "Sube, sin confirmar" : "Baja, sin confirmar");
       return `<h2 class="section-header">ROI de las <span>últimas 20</span></h2>
     <div class="rolling-kpi">
       <div class="rolling-kpi-item">
@@ -1462,13 +1483,14 @@
         <div class="rolling-kpi-lbl">% acierto (últimas ${VENTANA})</div>
       </div>
       <div class="rolling-kpi-item">
-        <div class="rolling-kpi-val ${netColor(ultimo.netoAcum)}">${fmts(ultimo.netoAcum)}</div>
-        <div class="rolling-kpi-lbl">Neto total</div>
+        <div class="rolling-kpi-val ${netColor(ultimo.netoVentana)}">${fmts(ultimo.netoVentana)}</div>
+        <div class="rolling-kpi-lbl">Neto (últimas ${VENTANA})</div>
       </div>
     </div>
     <div class="card" style="margin-bottom:8px">
       <div class="card-title" role="heading" aria-level="3">Tendencia reciente</div>
-      <div class="trend-v ${tendencia === "Mejorando" ? "green" : tendencia === "Empeorando" ? "red" : ""}">${ico(tendencia === "Mejorando" ? "up" : tendencia === "Empeorando" ? "down" : "minus", "ico-sm")}${tendencia}</div>
+      <div class="trend-v ${tendencia === "Mejorando" ? "green" : tendencia === "Empeorando" ? "red" : ""}">${ico(corto > 0 ? "up" : corto < 0 ? "down" : "minus", "ico-sm")}${tendencia}</div>
+      ${!sostenido && corto !== 0 ? `<p class="sec-intro">El cambio de las últimas apuestas todavía no se ve frente a 10 apuestas atrás: puede ser suerte.</p>` : ""}
     </div>
     <div class="card"><div class="card-title" role="heading" aria-level="3">ROI de cada ${VENTANA} apuestas seguidas</div>
       <div class="range-sel" role="group" aria-label="Puntos que se muestran"><span class="range-lbl">Últimos</span>
@@ -1477,7 +1499,7 @@
         <button class="range-chip ${rollingShow >= 9999 ? "active" : ""}" data-rolling-show="9999">Todas</button>
       </div>
       ${chartPlaceholder("chartRolling", "rolling", true)}</div>
-    <div class="explainer"><strong>Cómo se lee:</strong> cada punto es el ROI de las ${VENTANA} apuestas cerradas que terminan ahí. Si la línea sube, el tipster está mejorando. Si baja, hay una racha negativa real — no solo mala suerte en 1 o 2 apuestas.</div>`;
+    <div class="explainer"><strong>Cómo se lee:</strong> cada punto es el ROI de las ${VENTANA} apuestas cerradas que terminan ahí. Con solo ${VENTANA} apuestas por punto, la línea sube y baja mucho por suerte: una caída de unos días es normal. Preocúpate si se queda abajo varias semanas; por eso «Empeorando» solo sale en rojo cuando la caída se mantiene.</div>`;
     }
 
     /* ── Tab: Kelly ── */
@@ -1913,18 +1935,18 @@
     <div class="card" style="margin-bottom:10px">
       <div class="card-title" role="heading" aria-level="3">Capital recomendado</div>
       <div class="capital-hero" style="padding:10px 0 6px">
-        <div class="capital-amount">${fmt(c.capital_comodo_robusto)}</div>
+        <div class="capital-amount">${fmt(c.capital_comodo_robusto)}</div>${eqLine(c.capital_comodo_robusto)}
         <div class="capital-sub">Con esto aguantas la peor racha que sale en 99 de cada 100 simulaciones de tu historial.</div>
       </div>
       <div class="cap-rows">
-        ${fila("Peor racha esperada", c.peor_racha_esperada != null ? `${c.peor_racha_esperada} perdidas seguidas` : "—")}
+        ${fila("Peor racha esperada", c.peor_racha_esperada != null ? `${_pl(c.peor_racha_esperada, "apuesta perdida", "apuestas perdidas")} seguidas` : "—")}
         ${fila("Apuestas a la vez que soporta", c.simultaneas_max_capital ?? "—")}
       </div>
     </div>` : `
     <div class="card" style="margin-bottom:10px">
       <div class="card-title" role="heading" aria-level="3">Capital recomendado</div>
       <div class="capital-hero" style="padding:10px 0 6px">
-        <div class="capital-amount">${fmt(c.capital_comodo)}</div>
+        <div class="capital-amount">${fmt(c.capital_comodo)}</div>${eqLine(c.capital_comodo)}
         <div class="capital-sub">Tu peor caída real con un 50 % de colchón: para seguir al tipster con poco riesgo de ruina.</div>
       </div>
     </div>`;
@@ -2338,14 +2360,40 @@
       });
     }
 
+    // INV-MINI-60: los errores del simulador y del interés compuesto van bajo el campo (o bajo el
+    // botón si no son de un campo), como en el formulario de apuestas; antes, un alert() nativo.
+    function _formErr(secId, attr, msg, key, anclaSel) {
+      const sec = document.getElementById(secId);
+      if (!sec) return;
+      sec.querySelectorAll(".bt-err").forEach(e => e.remove());
+      sec.querySelectorAll(`[${attr}][aria-invalid="true"]`).forEach(e => { e.removeAttribute("aria-invalid"); e.removeAttribute("aria-describedby"); });
+      if (!msg) return;
+      const m = document.createElement("p");
+      m.className = "m-field-err bt-err"; m.id = `${secId}Err`; m.setAttribute("role", "alert"); m.textContent = msg;
+      const inp = key ? sec.querySelector(`[${attr}="${key}"]`) : null;
+      if (inp && inp.offsetParent !== null) {
+        inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", m.id);
+        (inp.closest(".bt-input-wrap") || inp).insertAdjacentElement("afterend", m);
+        inp.focus({ preventScroll: false });
+      } else {
+        const ancla = sec.querySelector(anclaSel);
+        if (ancla) ancla.insertAdjacentElement("afterend", m); else sec.prepend(m);
+        m.scrollIntoView({ block: "nearest" });
+      }
+    }
+    function _btValida(bank, stake, errEl) {
+      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0.", "bank_inicial"); return false; }
+      if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0.", "stake_valor"); return false; }
+      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del capital, lo que apuestas en cada pick no puede pasar del 100 %.", "stake_valor"); return false; }
+      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el capital inicial.", "stake_valor"); return false; }
+      return true;
+    }
     async function runBacktest() {
       if (_bt.loading) return;
       const bank = parseFloat(_bt.bank_inicial), stake = parseFloat(_bt.stake_valor);
-      const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0."); return; }
-      if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0."); return; }
-      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del capital, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
-      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el capital inicial."); return; }
+      const errEl = (msg, key) => _formErr("backtest", "data-bt-input", msg, key, ".bt-actions");
+      errEl("");
+      if (!_btValida(bank, stake, errEl)) return;
 
       const filtros = {};
       if (_bt.date_from) filtros.date_from = _bt.date_from;
@@ -2360,7 +2408,7 @@
       const payload = { bank_inicial: bank, modo_stake: _bt.modo, stake_valor: stake, filtros };
       if (_bt.contra) {
         const margen = parseFloat(_bt.margen);
-        if (isNaN(margen) || margen < 0 || margen > 20) { errEl("El margen de la casa debe estar entre 0 y 20%."); return; }
+        if (isNaN(margen) || margen < 0 || margen > 20) { errEl("El margen de la casa debe estar entre 0 y 20 %.", "margen"); return; }
         payload.contrario = { activo: true, margen_pct: margen, incluir_no_binarias: !!_bt.incluir_nb };
       }
       const btn = document.querySelector("[data-action='bt-run']");
@@ -2395,11 +2443,9 @@
     async function runSearch() {
       if (_bt.searching) return;
       const bank = parseFloat(_bt.bank_inicial), stake = parseFloat(_bt.stake_valor);
-      const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0."); return; }
-      if (!(stake > 0)) { errEl("Lo que apuestas en cada pick debe ser mayor que 0."); return; }
-      if (_bt.modo === "porcentaje" && stake > 100) { errEl("En % del capital, lo que apuestas en cada pick no puede pasar del 100 %."); return; }
-      if (_bt.modo === "fijo" && stake > bank) { errEl("El monto fijo de apuesta no puede ser mayor que el capital inicial."); return; }
+      const errEl = (msg, key) => _formErr("backtest", "data-bt-input", msg, key, ".bt-search-btn");
+      errEl("");
+      if (!_btValida(bank, stake, errEl)) return;
 
       const payload = { bank_inicial: bank, modo_stake: _bt.modo, stake_valor: stake };
       const btn = document.querySelector("[data-action='bt-search']");
@@ -2437,11 +2483,18 @@
       }
       const sp = d.split || {};
       const cands = d.candidatos || [];
+      // INV-MINI-60: un bot antiguo o una respuesta incompleta no deben pintar «undefined».
+      const num = v => (typeof v === "number" && isFinite(v)) ? v : null;
+      if (num(d.evaluados) == null) {
+        return `<div class="bt-alert bt-alert-amber" style="margin-top:12px">El bot no devolvió el análisis completo. Prueba más tarde; si se repite, el bot de este canal necesita actualizarse.</div>`;
+      }
+      const n = v => num(v) ?? "—";
+      const descarte = num(d.descartados_muestra) ? ` Descarté ${d.descartados_muestra} por tener menos de ${n(d.min_muestra)} apuestas.` : "";
+      const parteBusca = num(sp.train_n) != null ? ` Busqué en las ${sp.train_n} apuestas más antiguas${sp.fecha_corte ? ` (hasta ${esc(_fechaLarga(sp.fecha_corte))})` : ""} y comprobé en las ${n(sp.test_n)} más recientes, que la búsqueda no usó.` : "";
       const resumen = `
     <div class="bt-alert bt-alert-muted" style="margin-top:12px">
-      Evalué <strong>${d.evaluados}</strong> combinaciones (descarté ${d.descartados_muestra} por muestra &lt; ${d.min_muestra}).
-      <strong>${d.robustos}</strong> superan significancia (FDR α=${d.alpha}); <strong>${d.sobreviven_oos}</strong> se mantienen fuera de muestra.
-      Buscado en el ${Math.round((sp.train_frac || 0.7) * 100)}% más antiguo (${sp.train_n} apuestas, hasta ${esc(sp.fecha_corte || "—")}); comprobado en las ${sp.test_n} más recientes.
+      Probé <strong>${d.evaluados}</strong> combinaciones de filtros.${descarte}
+      ${num(d.robustos) != null ? `<strong>${d.robustos}</strong> ${d.robustos === 1 ? "gana" : "ganan"} con más fuerza de la que daría la suerte` : ""}${num(d.sobreviven_oos) != null ? ` y <strong>${d.sobreviven_oos}</strong> ${d.sobreviven_oos === 1 ? "sigue" : "siguen"} ganando en las apuestas de comprobación` : ""}.${parteBusca}
       <br><em>Filtrar el pasado es exploración estadística: el rendimiento histórico no garantiza el futuro.</em>
     </div>`;
 
@@ -2451,8 +2504,8 @@
 
       const rows = cands.map((c, i) => {
         const badge = c.robusto
-          ? `<span class="bt-badge bt-badge-ok">robusto</span>`
-          : (c.pasa_fdr ? `<span class="bt-badge bt-badge-warn">FDR sí · IC no</span>` : `<span class="bt-badge bt-badge-muted">no signif.</span>`);
+          ? `<span class="bt-badge bt-badge-ok">aguanta</span>`
+          : (c.pasa_fdr ? `<span class="bt-badge bt-badge-warn">sin confirmar</span>` : `<span class="bt-badge bt-badge-muted">puede ser suerte</span>`);
         const trCol = c.roi_train >= 0 ? "var(--win)" : "var(--loss)";
         const teTxt = (c.roi_test == null)
           ? `<span style="color:var(--text-3)">—</span>`
@@ -2463,9 +2516,9 @@
         <span class="bt-cand-lbl">${esc(c.label)}</span>${badge}
       </div>
       <div class="bt-cand-metrics">
-        <span>n=${c.n}</span>
+        <span>${_pl(c.n, "apuesta", "apuestas")}</span>
         <span>${fmtp(c.winrate * 100)} acierto</span>
-        <span title="break-even de la cuota media">BE ${fmtp(c.break_even * 100)}</span>
+        <span>necesita ${fmtp(c.break_even * 100)} para no perder</span>
         <span>ROI al buscar <strong style="color:${trCol}">${fmtp(c.roi_train)}</strong></span>
         <span>ROI al comprobar ${teTxt}</span>
       </div>
@@ -2510,7 +2563,7 @@
       <div class="bt-flbl">Tope de unidad máxima</div>
       <div class="bt-chips">${capChip(500, "500u")}${capChip(1000, "1,000u")}${capChip(2000, "2,000u")}${capChip(null, "Sin tope")}</div>
     </div>
-    <div class="bt-actions"><button class="bt-run bt-run-sec" data-action="ct-run">${_ct.loading ? "Calculando…" : "Calcular"}</button></div>
+    <div class="bt-actions bt-actions-quieta"><button class="bt-run bt-run-sec" data-action="ct-run">${_ct.loading ? "Calculando…" : "Calcular"}</button></div>
     <div id="ctResults">${_ct.res ? ctRenderResults() : ""}</div>`;
     }
 
@@ -2541,9 +2594,10 @@
     async function runCompounding() {
       if (_ct.loading) return;
       const bank = parseFloat(_ct.bank_inicial), pct = parseFloat(_ct.pct);
-      const errEl = msg => (tg?.showAlert ? tg.showAlert(msg) : alert(msg));
-      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0."); return; }
-      if (!(pct > 0) || pct > 100) { errEl("El % del capital debe estar entre 0 y 100."); return; }
+      const errEl = (msg, key) => _formErr("compounding", "data-ct-input", msg, key, ".bt-actions");
+      errEl("");
+      if (!(bank > 0)) { errEl("El capital inicial debe ser mayor que 0.", "bank_inicial"); return; }
+      if (!(pct > 0) || pct > 100) { errEl("El % del capital debe estar entre 0 y 100.", "pct"); return; }
       const payload = { bank_inicial: bank, modo_stake: "porcentaje", stake_valor: pct, filtros: {} };
       if (_ct.cap) payload.stake_cap = _ct.cap;
       const btn = document.querySelector("[data-action='ct-run']");
@@ -2586,7 +2640,10 @@
       <button class="btn-unidad" data-action="open-unidad" title="Cambiar cuánto dinero vale 1 unidad">1u vale ${esc(fmtEq(1).replace("≈ ", ""))}</button>
     </div>
     <div class="search-wrap"><span class="search-icon">${ico("search")}</span><input class="search-input" type="search" aria-label="Buscar por equipo" placeholder="Buscar por equipo…" data-search-equipo value="${esc(filtroEquipo)}"></div>
-    <div class="filter-row">${deportesUnicos.map(d => `<button class="filter-chip ${d === filtroDeporte ? "active" : ""}" data-filtro-deporte="${esc(d)}">${esc(d)}</button>`).join("")}</div>
+    <div class="filter-row filter-row-wl">
+      <button class="filter-chip${filtroSinLiq ? " active" : ""}" data-filtro-sinliq aria-pressed="${filtroSinLiq}">Sin liquidar <span class="chip-n">${DATA.apuestas.filter(_esPend).length}</span></button>
+      <label class="filter-sel"><span class="sr-only">Deporte</span><select class="m-input" data-filtro-deporte-sel>${deportesUnicos.map(d => `<option value="${esc(d)}"${d === filtroDeporte ? " selected" : ""}>${d === "Todos" ? "Todos los deportes" : esc(d)}</option>`).join("")}</select></label>
+    </div>
     <div id="apuestasLista">${renderApuestasList()}</div>`;
     }
     // Wager Log (B8): índice cronológico global (1..N sobre TODAS las apuestas,
@@ -2631,6 +2688,7 @@
       const term = filtroEquipo.toLowerCase().trim();
       let filt = DATA.apuestas
         .filter(a => filtroDeporte === "Todos" || a.deporte === filtroDeporte)
+        .filter(a => !filtroSinLiq || _esPend(a))
         .filter(a => !term || (a.equipo1 || "").toLowerCase().includes(term) || (a.equipo2 || "").toLowerCase().includes(term));
       const momentumActivo = !!filtroMomentumIds;
       if (momentumActivo) filt = filt.filter(a => filtroMomentumIds.has(a.row_id));
@@ -2654,7 +2712,6 @@
       // Ambas se pintan y el CSS muestra la que corresponde (sin JS de viewport).
       const flecha = col => wlSortCol === col ? ico(wlSortDir === "asc" ? "up" : "down", "ico-xs") : "";
       const th = (col, label, cls) => `<th data-wl-sort="${col}"${cls ? ` class="${cls}"` : ""}>${label}${flecha(col)}</th>`;
-      const sortChip = (col, label) => `<button class="range-chip ${wlSortCol === col ? "active" : ""}" data-wl-sort="${col}">${label}${flecha(col)}</button>`;
       const filas = pagina.map(a => _wlFila(a, idxMap.get(a.row_id)));
       let lista = "", diaPrev = null;
       filas.forEach(f => {
@@ -2665,20 +2722,29 @@
         lista += f.row;
       });
       return `${filtroBanner}<div class="card wlog-card">
-      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div><span class="card-meta">${(wlPage - 1) * WL_PAGE_SIZE + 1}–${Math.min(wlPage * WL_PAGE_SIZE, ordenado.length)}</span></div>
-      ${_leyendaHtml(pagina)}
-      <div class="wl-sortbar" aria-label="Ordenar por"><div class="range-sel">${sortChip("fecha", "Fecha")}${sortChip("ganancia", "Neto")}${sortChip("monto", "Monto")}${sortChip("cuota", "Cuota")}</div></div>
+      <div class="card-head"><div class="card-title" role="heading" aria-level="3">${ordenado.length === DATA.apuestas.length ? _pl(ordenado.length, "apuesta", "apuestas") : `${ordenado.length} de ${_pl(DATA.apuestas.length, "apuesta", "apuestas")}`}</div>
+        <label class="wl-sortsel"><span class="sr-only">Ordenar por</span><select data-wl-sort-sel>${_WL_ORDENES.map(([v, t]) => `<option value="${v}"${v === `${wlSortCol}:${wlSortDir}` ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
       <div class="wl-list">${lista}</div>
       <div class="wl-table"><table class="data-table wager-log">
-      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num">Cobro</th><th>Resultado</th>${th("ganancia", "Neto", "num")}<th class="wl-acc"><span class="sr-only">Acciones</span></th></tr></thead>
+      <thead><tr><th class="wl-idx">#</th>${th("fecha", "Fecha")}<th>Partido</th><th>Mercado</th>${th("cuota", "Cuota", "num")}${th("monto", "Monto", "num")}<th class="num" title="Lo que se recibió; en pendientes, lo que se recibiría si gana">Cobro</th><th title="Resultado"><span aria-hidden="true">Res.</span><span class="sr-only">Resultado</span></th>${th("ganancia", "Neto", "num")}<th class="wl-acc"><span class="sr-only">Acciones</span></th></tr></thead>
       <tbody>${filas.map(f => f.tr).join("")}</tbody>
       </table></div>
+      ${_leyendaHtml(pagina, "wl-leyenda")}
       <div class="wl-pager">
         <button data-wl-page="-1" aria-label="Página anterior" ${wlPage <= 1 ? "disabled" : ""}>${ico("chevL", "ico-sm")}</button>
         <span>Página ${wlPage} de ${totalPages}</span>
         <button data-wl-page="1" aria-label="Página siguiente" ${wlPage >= totalPages ? "disabled" : ""}>${ico("chevR", "ico-sm")}</button>
       </div>
     </div>`;
+    }
+    const _WL_ORDENES = [["fecha:desc", "Más recientes"], ["fecha:asc", "Más antiguas"], ["ganancia:desc", "Más neto"], ["ganancia:asc", "Menos neto"], ["monto:desc", "Mayor monto"], ["monto:asc", "Menor monto"], ["cuota:desc", "Cuota más alta"], ["cuota:asc", "Cuota más baja"]];
+    // INV-MINI-60: «Cobro» es lo recibido. Perdida 0u, nula devuelve lo apostado, ganada lo cobrado;
+    // en una pendiente, lo que se recibiría si gana, atenuado y rotulado «posible».
+    function _cobroCelda(a) {
+      if (a.status === "win") return fmt(a.ganancia || (parseFloat(a.cuota) * (a.monto || 0)) || 0);
+      if (a.status === "loss") return fmt(0);
+      if (a.status === "void") return fmt(a.monto || 0);
+      return a.potencial ? `<span class="muted">${fmt(a.potencial)}</span><div class="wlog-sub">posible</div>` : `<span class="muted">—</span>`;
     }
     // Una apuesta del Wager Log en sus dos formas (fila de lista móvil y <tr> de escritorio).
     function _wlFila(a, idx) {
@@ -2695,7 +2761,6 @@
       const ret = pend ? `<span class="wl-cobro">${a.potencial ? fmt(a.potencial) : "—"}</span>`
         : a.status === "void" ? `<span class="muted">Nula</span>`
         : `<span class="${signColor(netoDe(a))}">${fmts(netoDe(a))}</span>`;
-      const aGanar = a.potencial ? fmt(a.potencial) : "—";
       const cuota = a.cuota ? esc(String(a.cuota)) : "—";
       const idxTxt = idx ? `#${idx}` : "";
       // Lo que mostraba la tarjeta de Gestión: CLV y EV frente a la referencia, y editar/borrar.
@@ -2712,32 +2777,37 @@
         : `<button class="bet-act wl-liq" data-action="liquidar" data-rowid="${rid}" aria-label="Liquidar ${label}">Liquidar</button>`;
       const vencida = pend && fecha !== "—" && fecha < _hoyMx();
       const dia = diaSemanaLabel(a);
-      const fechaTag = wlSortCol !== "fecha" ? `<span class="wl-tag">${esc(_wlFechaCorta(fecha))} · ${dia}</span>` : "";
+      // INV-MINI-60: una sola meta en toda la app: fecha · deporte o liga · mercado. Aquí la fecha
+      // ya está en la cabecera del día cuando se ordena por fecha.
+      const fechaMeta = wlSortCol !== "fecha" ? `${esc(_wlFechaCorta(fecha))} · ` : "";
+      const enLote = _filtroVencidas() && pend;
+      const acciones = `<div class="wl-actions">${btnLiq}${btnEdit}</div>`;
       const dotLbl = vencida ? "Pendiente, vencida" : estado;
       const tagV = (_liqFallidas.has(rid) ? `<span class="tag-fallo" data-fallo="${rid}">No se guardó</span>` : "");
       const row = `<div class="wl-row">
         <div class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</div>
         <div class="wl-main">
           <div class="wl-teams">${tagV}${partido}</div>
-          <div class="wl-meta">${idxTxt ? `${idxTxt} · ` : ""}${esc(a.liga || a.deporte || "—")} · ${mercado}</div>
+          <div class="wl-meta">${fechaMeta}${esc(a.liga || a.deporte || "—")} · ${mercado}${idxTxt ? ` · ${idxTxt}` : ""}</div>
           ${suspensionHtml(a)}${evLine}
-          ${posTag || fechaTag || clvTag ? `<div class="wl-tags">${posTag}${fechaTag}${clvTag}</div>` : ""}
+          ${posTag || clvTag ? `<div class="wl-tags">${posTag}${clvTag}</div>` : ""}
         </div>
         <div class="wl-right">
-          ${pend ? `<div class="wl-ret wl-ret-pend">${fmt(a.monto)} @ ${cuota}</div><div class="wl-stake">cobro ${a.potencial ? fmt(a.potencial) : "—"}</div>`
+          ${pend ? `<div class="wl-ret wl-ret-pend">${fmt(a.monto)} @ ${cuota}</div><div class="wl-stake">cobro posible ${a.potencial ? fmt(a.potencial) : "—"}</div>`
             : `<div class="wl-ret">${ret}</div><div class="wl-stake">${fmt(a.monto)} @ ${cuota}</div>`}
+          ${enLote ? "" : acciones}
         </div>
-        <div class="wl-foot"><div class="wl-actions">${btnLiq}${btnEdit}</div></div>
+        ${enLote ? `<div class="wl-foot">${acciones}</div>` : ""}
       </div>`;
       const tr = `<tr>
         <td class="wl-idx">${idx || "—"}</td>
         <td class="wl-fecha"><div>${_wlFechaCorta(fecha)}</div><div class="wlog-sub">${dia}</div></td>
-        <td class="wl-partido"><div class="wl-ellipsis">${tagV}${partido}</div><div class="wlog-sub wl-ellipsis">${esc(a.liga || a.deporte || "—")}</div></td>
-        <td class="wl-mercado"><div class="wl-ellipsis">${mercado}</div>${pos && pos !== mercadoRaw ? `<div class="wlog-sub">${esc(pos)}</div>` : ""}</td>
-        <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num muted">${aGanar}</td>
+        <td class="wl-partido"><div class="wl-ellipsis" title="${label}">${tagV}${partido}</div><div class="wlog-sub wl-ellipsis">${esc(a.liga || a.deporte || "—")}</div></td>
+        <td class="wl-mercado"><div class="wl-ellipsis" title="${esc(mercadoEs(mercadoRaw))}">${mercado}</div>${pos && pos !== mercadoRaw && !mercadoEs(mercadoRaw).toLowerCase().startsWith(tipoNombre(pos).toLowerCase()) ? `<div class="wlog-sub">${esc(tipoNombre(pos))}</div>` : ""}</td>
+        <td class="num">${cuota}</td><td class="num">${fmt(a.monto)}</td><td class="num">${_cobroCelda(a)}</td>
         <td><span class="bet-dot ${cls}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</span></td>
         <td class="num wl-ret">${pend || a.status === "void" ? `<span class="muted">—</span>` : ret}${clvTag ? `<div class="wlog-sub">${clvTag}</div>` : ""}</td>
-        <td class="wl-acc">${btnLiq}${btnEdit}</td>
+        <td class="wl-acc">${btnLiq || `<span class="wl-liq-hueco" aria-hidden="true"></span>`}${btnEdit}</td>
       </tr>`;
       return { fecha, row, tr };
     }
@@ -2840,7 +2910,7 @@
       const _cuotaMeta = _pendItem ? "" : ` @ ${esc(a.cuota)}`;
       const _queMeta = esParlay ? `${esc(_depsPatas.size > 1 ? "Multideporte" : a.deporte)} · Acumulador${_cuotaMeta}` : `${esc(a.deporte)} · ${mercadoHtml(formatTipoApuesta(a))}${_cuotaMeta}`;
       const _vencida = _pendItem && _diaDe(a) && _diaDe(a) < _hoyMx();
-      const metaLabel = _pendItem ? `${_cuando} · ${_queMeta}` : `${_queMeta} · ${_cuando}`;
+      const metaLabel = `${_cuando} · ${_queMeta}`;
       // INV-MINI-57: una sola fila en toda la app. «Vencida» va junto al nombre, como en Historial,
       // y la letra J lo dice también a los lectores de pantalla.
       const dotLbl = _vencida ? "Pendiente, vencida" : statusLabel;
@@ -2864,7 +2934,7 @@
       const evHtml = evTxt ? `<div class="bet-meta" style="color:${evTxt.color}">${evTxt.html}</div>` : "";
       // INV-MINI-57: pendiente compacta (≈ 96 px): lo apostado y el cobro posible en una línea y Liquidar debajo.
       const derecha = _pendItem
-        ? `<div class="bet-monto">${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))}</div><div class="bet-sub">cobro ${a.potencial != null ? fmt(a.potencial) : "—"}</div>${_accionFila(a)}`
+        ? `<div class="bet-monto">${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))}</div><div class="bet-sub">cobro posible ${a.potencial != null ? fmt(a.potencial) : "—"}</div>${_accionFila(a)}`
         : `<div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}${_accionFila(a)}`;
       return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_letraEstado(a)}</div><div class="bet-info"><div class="bet-teams">${_liqFallidas.has(a.row_id) ? `<span class="tag-fallo" data-fallo="${a.row_id}">No se guardó</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
     }
@@ -2982,6 +3052,11 @@
 
     /* ── Events ── */
     document.addEventListener("click", e => {
+      if (e.target.closest("[data-filtro-sinliq]")) {
+        filtroSinLiq = !filtroSinLiq; wlPage = 1; haptic("select");
+        document.querySelectorAll("[data-filtro-sinliq]").forEach(c => { c.classList.toggle("active", filtroSinLiq); c.setAttribute("aria-pressed", String(filtroSinLiq)); });
+        const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); return;
+      }
       const chip = e.target.closest("[data-filtro-deporte]");
       if (chip) { filtroDeporte = chip.dataset.filtroDeporte; wlPage = 1; document.querySelectorAll("[data-filtro-deporte]").forEach(c => c.classList.toggle("active", c.dataset.filtroDeporte === filtroDeporte)); const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); return; }
       const rs = e.target.closest("[data-rolling-show]");
@@ -3013,6 +3088,16 @@
         setTimeout(() => document.querySelector(".filtro-banner")?.scrollIntoView({ block: "start", behavior: "auto" }), 60);
         return;
       }
+      // INV-MINI-60: desde Ventaja, el Historial filtrado a las apuestas que aún no tienen cuota de cierre.
+      if (e.target.closest("[data-action='ver-sin-cierre']")) {
+        filtroMomentumIds = new Set(DATA.apuestas.filter(a => typeof a.clv !== "number").map(a => a.row_id));
+        filtroIdsTitulo = "apuestas sin cuota de cierre";
+        wlPage = 1;
+        haptic("select");
+        showGroup("historial"); showTab("apuestas");
+        setTimeout(() => document.querySelector(".filtro-banner")?.scrollIntoView({ block: "start", behavior: "auto" }), 60);
+        return;
+      }
       const momFiltrar = e.target.closest("[data-action='momentum-filtrar']");
       if (momFiltrar) {
         const m = calcMomentum(momentumN, momentumTipo);
@@ -3024,8 +3109,10 @@
         return;
       }
       if (e.target.closest("[data-action='wl-clear-all']")) {
-        filtroMomentumIds = null; filtroEquipo = ""; filtroDeporte = "Todos"; wlPage = 1;
+        filtroMomentumIds = null; filtroEquipo = ""; filtroDeporte = "Todos"; filtroSinLiq = false; wlPage = 1;
         const s = document.querySelector("[data-search-equipo]"); if (s) s.value = "";
+        const ds = document.querySelector("[data-filtro-deporte-sel]"); if (ds) ds.value = "Todos";
+        document.querySelectorAll("[data-filtro-sinliq]").forEach(c => { c.classList.remove("active"); c.setAttribute("aria-pressed", "false"); });
         document.querySelectorAll("[data-filtro-deporte]").forEach(c => c.classList.toggle("active", c.dataset.filtroDeporte === "Todos"));
         const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList();
         return;
@@ -3180,6 +3267,10 @@
       const el = e.target.closest("#mEsParlay");
       if (el) { toggleParlay(el.checked); return; }
 
+      const dsel = e.target.closest("[data-filtro-deporte-sel]");
+      if (dsel) { filtroDeporte = dsel.value; wlPage = 1; const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); return; }
+      const osel = e.target.closest("[data-wl-sort-sel]");
+      if (osel) { [wlSortCol, wlSortDir] = osel.value.split(":"); wlPage = 1; const l = document.getElementById("apuestasLista"); if (l) l.innerHTML = renderApuestasList(); return; }
       const mN = e.target.closest("[data-momentum-n]");
       if (mN) { momentumN = parseInt(mN.value, 10); actualizarMomentum(); return; }
       const mT = e.target.closest("[data-momentum-tipo]");
@@ -3630,6 +3721,10 @@
       const legsRO = rowId !== null && legs.length ? `<div class="m-legs-ro"><div class="m-label">Patas (solo lectura)</div>${legs.map((p, i) =>
         `<div class="m-leg-ro"><b>#${i + 1}</b> ${esc(partidoDe(p))} · ${esc(p.tipo_apuesta || "")}${p.cuota ? ` @ ${esc(String(p.cuota))}` : ""}</div>`).join("")}</div>` : "";
       const notasOrig = String(a.notas || "");
+      // INV-MINI-60: en un parlay ya guardado, «Equipo 1/2» llevan la codificación interna
+      // («Parlay» / «PARLAY x3»). No se enseñan como campos editables: se dicen en solo lectura.
+      const _nPatas = legs.length || parseInt((String(v.eq2).match(/x\s*(\d+)/i) || [])[1], 10) || 0;
+      const _parlayEdit = rowId !== null && /^parlay\b/i.test(String(v.eq2)) ? (_nPatas ? `Parlay de ${_nPatas}` : "Parlay") : "";
       const unidadHint = esc(fmtEq(1).replace("≈ ", ""));
 
       _openSheet(`
@@ -3660,7 +3755,8 @@
 
         <!-- Campos apuesta simple (ocultos en modo parlay) -->
         <div id="simpleFields">
-          <div class="m-row">
+          ${_parlayEdit ? `<div class="m-group"><div class="m-label">Partido</div><div class="m-ro">${esc(_parlayEdit)}</div></div>` : ""}
+          <div class="m-row"${_parlayEdit ? " hidden" : ""}>
             <div class="m-group"><label class="m-label" for="mEq1">Equipo 1</label><input id="mEq1" class="m-input" value="${esc(v.eq1)}" placeholder="ej. Real Madrid" autocomplete="off"></div>
             <div class="m-group"><label class="m-label" for="mEq2">Equipo 2</label><input id="mEq2" class="m-input" value="${esc(v.eq2)}" placeholder="ej. Barcelona" autocomplete="off"></div>
           </div>
@@ -3825,12 +3921,12 @@
         <div class="m-group"><label class="m-label" for="uValor">1 unidad = (${esc(u.moneda)})</label>
           <input id="uValor" class="m-input" type="text" inputmode="decimal" value="${esc(String(u.valor))}" data-unidad-input></div>
         <div class="m-group">
-          <label class="unit-opt"><input type="radio" name="uModo" value="reescalar" checked data-unidad-input>
-            <span><b>Recalcular el historial</b> — cada apuesta pasa a monto ÷ valor nuevo. El dinero que representa no cambia.</span></label>
-          <label class="unit-opt"><input type="radio" name="uModo" value="mantener" data-unidad-input>
+          <label class="unit-opt"><input type="radio" name="uModo" value="mantener" checked data-unidad-input>
             <span><b>Mantener las unidades registradas</b> — solo las apuestas nuevas usan el valor nuevo.</span></label>
+          <label class="unit-opt"><input type="radio" name="uModo" value="reescalar" data-unidad-input>
+            <span><b>Recalcular el historial</b> — cada apuesta pasa a monto ÷ valor nuevo. El dinero que representa no cambia. No se puede deshacer.</span></label>
         </div>
-        <div class="unit-preview" id="uPreview">${_unidadPreview(u.valor, true, neto)}</div>
+        <div class="unit-preview" id="uPreview">${_unidadPreview(u.valor, false, neto)}</div>
       </div>
       <div class="m-foot">
         <div class="m-err" id="mErr"></div>
@@ -3846,7 +3942,9 @@
       _rememberEditOrigin();
       const esParlay = (a.equipo2 || "").startsWith("PARLAY");
       const nombre = esc(esParlay ? _parlayLbl(a) : partidoDe(a));
-      const cobro = (parseFloat(a.cuota) > 0 && parseFloat(a.monto) > 0) ? fmt(parseFloat(a.cuota) * parseFloat(a.monto)) : "—";
+      // INV-MINI-60: las tres opciones en la misma base, el neto, y debajo lo que se recibe.
+      const _c = parseFloat(a.cuota), _m = parseFloat(a.monto) || 0;
+      const subWin = (_c > 0 && _m > 0) ? `${fmts(_m * (_c - 1))} · recibes ${fmt(_c * _m)}` : "neto según la cuota";
       // INV-MINI-57: se ve QUÉ se apostó (mercado, lado, patas) antes de decidir el resultado.
       const mercado = esParlay ? "" : mercadoHtml(formatTipoApuesta(a));
       const ctx = [a.deporte, a.liga].filter(Boolean).map(esc).join(" · ");
@@ -3861,9 +3959,9 @@
       <div class="m-body">
         <div class="liq-bet"><b>${nombre}</b>${mercado ? `<span class="liq-mercado">${mercado}</span>` : ""}<span>${ctx ? `${ctx} · ` : ""}${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}</span>${patas}</div>
         <div class="liq-ops" role="group" aria-label="Resultado">
-          ${op("win", "G", "Ganada", `cobro ${cobro}`)}
-          ${op("loss", "P", "Perdida", `${fmt(-Math.abs(parseFloat(a.monto) || 0))}`)}
-          ${op("void", "N", "Nula", "se devuelve lo apostado")}
+          ${op("win", "G", "Ganada", subWin)}
+          ${op("loss", "P", "Perdida", `${fmt(-Math.abs(_m))} · recibes 0u`)}
+          ${op("void", "N", "Nula", `${fmt(0)} · se devuelve ${fmt(_m)}`)}
         </div>
         <button class="link-btn liq-edit" data-action="edit-bet" data-rowid="${rowId}">Editar todos los datos</button>
       </div>

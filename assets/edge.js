@@ -124,7 +124,7 @@
       ${DATA?.valor_ref?.nombre_ref ? `<p class="ed-note">Cierre de referencia: <b>${esc(DATA.valor_ref.nombre_ref)}</b> sin su margen (si no cotiza el partido, el consenso de las demás casas).</p>` : ""}
       ${c.n_en_vivo ? `<p class="ed-note">${c.n_en_vivo === 1 ? "1 apuesta <b>en vivo</b> (publicada" : `${c.n_en_vivo} apuestas <b>en vivo</b> (publicadas`} después del inicio) no ${c.n_en_vivo === 1 ? "entra" : "entran"} al CLV: la cuota en juego se mueve con el marcador y no es comparable con el cierre prepartido.</p>` : ""}
       ${c.n < (c.min_muestra || 30) ? `<p class="ed-note">Menos de ${c.min_muestra || 30} apuestas con cierre: el veredicto todavía no es fiable.</p>` : ""}
-      ${c.cobertura < 0.5 ? `<p class="ed-note">Solo ${fmtPct1(c.cobertura)} de tus apuestas prepartido tienen cuota de cierre — activa la captura automática o cárgala a mano para que el CLV represente todo tu historial.</p>` : ""}
+      ${c.cobertura < 0.5 ? `<p class="ed-note">Solo ${fmtPct1(c.cobertura)} de tus apuestas prepartido tienen cuota de cierre — activa la captura automática o cárgala a mano para que el CLV represente todo tu historial.</p><button class="link-btn ed-ir" data-action="ver-sin-cierre">Ver las apuestas sin cuota de cierre</button>` : ""}
     </div>`;
   }
 
@@ -257,7 +257,7 @@
       + _tablaSegmentos("Por tipo de mercado", seg.tipo)
       + _tablaSegmentos("Por rango de cuota", seg.rango_cuota)
       + _tablaSegmentos("Por liga", seg.liga)
-      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. Se apunta al editar cada apuesta, en «Ventaja real (opcional)».</p><button class="link-btn ed-ir" data-section="apuestas">Ir al Historial para añadirla</button>`;
+      || `<p class="ed-note ed-vacio">Aún sin datos: aparece cuando tus apuestas tengan cuota de cierre. El bot la apunta solo en las apuestas prepartido cuando encuentra el partido; en las que falten, se añade al editar la apuesta, en «Ventaja real (opcional)».</p><button class="link-btn ed-ir" data-action="ver-sin-cierre">Ver las apuestas sin cuota de cierre</button>`;
   }
 
   // ── Comparador de canales (best-effort: cada canal tiene SU PROPIA auth) ──────

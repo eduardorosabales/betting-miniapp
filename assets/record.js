@@ -46,7 +46,16 @@
     return i === 0 || mo === "01" ? [corto, y] : corto;
   }
 
-  function veredictoBadge(v) {
+  // INV-MINI-60: el sello del CLV dice sobre cuántas apuestas se apoya y, si cubre menos de la
+  // mitad de las resueltas, queda neutro aunque el bot diga «ventaja».
+  function veredictoBadge(v, n, total) {
+    const parcial = total > 0 && n < total / 2;
+    const map0 = veredictoBadge0(v);
+    const cls = parcial ? "" : map0[0];
+    const txt = `${map0[1]}${n ? ` · ${n} ${n === 1 ? "apuesta" : "apuestas"}` : ""}${parcial ? " (menos de la mitad)" : ""}`;
+    return `<span class="badge ${cls}">${txt}</span>`;
+  }
+  function veredictoBadge0(v) {
     const map = {
       ventaja: ["win", "Ventaja con buena muestra"],
       sin_ventaja: ["loss", "Sin ventaja"],
@@ -54,8 +63,7 @@
       insuficiente: ["", "Muestra insuficiente"],
       sin_datos: ["", "Sin datos de cierre"],
     };
-    const [cls, txt] = map[v] || ["", v || "—"];
-    return `<span class="badge ${cls}">${txt}</span>`;
+    return map[v] || ["", v ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : "—"];
   }
 
   function renderSwitch() {
@@ -66,7 +74,8 @@
 
   // Marcador de transmisión (INV-MINI-51): nombre en tiza y, con datos, el récord en amarillo.
   function renderHeader(d) {
-    const score = d && (d.wins + d.losses) > 0 ? `<span class="bug-score" title="Ganadas–perdidas">${d.wins}–${d.losses}</span>` : "";
+    // INV-MINI-60: el marcador lleva su rótulo visible; un visitante no sabe qué es «115–89».
+    const score = d && (d.wins + d.losses) > 0 ? `<span class="bug-score" role="img" aria-label="${d.wins} ganadas y ${d.losses} perdidas"><small class="bug-score-l" aria-hidden="true">G–P</small><span aria-hidden="true">${d.wins}–${d.losses}</span></span>` : "";
     return `<header class="top">
       <div class="bug"><h1 class="bug-name">Betting Stats</h1>${score}</div>
       <p class="tagline">Resultados que liquida el bot. Además del ROI va el CLV, que mide si se tomó mejor cuota que la de cierre: eso no depende de la suerte de un partido.</p>
@@ -82,7 +91,7 @@
     const clv = d.clv || {};
     const clvBlock = clv.n
       ? `<div class="card">
-          <h2>Valor frente al cierre (CLV) ${veredictoBadge(clv.veredicto)}</h2>
+          <h2>Valor frente al cierre (CLV) ${veredictoBadge(clv.veredicto, clv.n, resueltas)}</h2>
           <p class="note">Compara la cuota que se tomó con la de cierre, justo antes del partido. Se estabiliza con muchas menos apuestas que el ROI, porque mide el precio y no si la apuesta salió. «Bate al cierre» es la parte de las apuestas en las que se tomó una cuota mejor que la de cierre.</p>
           <div class="clv-row">
             <div class="clv-kpi"><div class="v">${clv.n}</div><div class="l">de ${resueltas} con cuota de cierre</div></div>
@@ -97,7 +106,7 @@
     const ariaMeses = `ROI por mes: ${mensual.map(m => `${mesLabel(m.mes)}: ${fmtp(m.roi_pct)} con ${m.n || 0} ${m.n === 1 ? "apuesta" : "apuestas"}`).join("; ")}`;
     const mensualBlock = mensual.length
       ? `<div class="card"><h2>ROI por mes${d.meses_total > mensual.length ? ` <span class="h2-sub">últimos ${mensual.length} de ${d.meses_total}</span>` : ""}</h2><div class="chart-box"><canvas id="chMes" role="img" aria-label="${esc(ariaMeses)}"></canvas></div>
-          ${mensual.some(m => (m.n || 0) < MES_MIN) ? `<p class="note chart-note">Las barras claras son meses con menos de ${MES_MIN} apuestas: su ROI cambia mucho con un solo resultado.</p>` : ""}</div>`
+          ${mensual.some(m => (m.n || 0) < MES_MIN) ? `<p class="note chart-note">Las barras de relleno tenue y con borde son meses con menos de ${MES_MIN} apuestas: su ROI cambia mucho con un solo resultado.</p>` : ""}</div>`
       : "";
 
     const tgUrl = CANALES[canalActual].telegram;
@@ -137,6 +146,7 @@
         <div class="hero-eyebrow">Rendimiento (ROI) · todo el historial</div>
         <div class="hero-amount ${signCls(d.roi_pct)}">${fmtp(d.roi_pct)}</div>
         <div class="hero-sub">Sobre ${resueltas} apuestas resueltas${desde}${d.voids ? ` (sin contar ${d.voids} ${d.voids === 1 ? "nula" : "nulas"})` : ""}</div>
+        ${resueltas < 1000 ? `<p class="note hero-ic">Con ${resueltas} apuestas el ROI todavía se mueve mucho con cada resultado. El CLV de abajo se estabiliza antes.</p>` : ""}
         <div class="hero-metrics${hayRiesgo ? " hero-metrics-4" : ""}">
           <div class="hero-metric"><div class="hero-metric-v">${fmtpAbs(d.winrate_pct)}</div><div class="hero-metric-l">% de acierto</div></div>
           <div class="hero-metric"><div class="hero-metric-v">${mesesN ? `${mesesPos} de ${mesesN}` : "—"}</div><div class="hero-metric-l">Meses en positivo${mesesN && !mesesTodos ? ` (últimos ${mesesN})` : ""}</div></div>
