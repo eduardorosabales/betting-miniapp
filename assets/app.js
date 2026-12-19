@@ -2805,7 +2805,7 @@
         <div class="wl-main">
           <div class="wl-teams">${tagV}${partido}</div>
           <div class="wl-meta">${fechaMeta}${_depMeta(a)} · ${_queMetaDe(a)}${idxTxt ? ` · ${idxTxt}` : ""}</div>
-          ${suspensionHtml(a)}${evLine}
+          ${_origenLink(a, label)}${suspensionHtml(a)}${evLine}
           ${posTag || clvTag ? `<div class="wl-tags">${posTag}${clvTag}</div>` : ""}
         </div>
         <div class="wl-right">
@@ -2964,7 +2964,15 @@
       const derecha = _pendItem
         ? `<div class="bet-monto">${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))}</div><div class="bet-sub">cobro posible ${a.potencial != null ? fmt(a.potencial) : "—"}</div>${_accionFila(a)}`
         : `<div class="bet-badge bet-badge-${badgeKey}">${statusLabel}</div><div class="bet-monto">${fmt(a.monto)}</div><div class="bet-result ${rc}">${res}</div>${resSub}${_accionFila(a)}`;
-      return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_marcaEstado(a)}</div><div class="bet-info"><div class="bet-teams">${_liqFallidas.has(a.row_id) ? `<span class="tag-fallo" data-fallo="${a.row_id}">No se guardó</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
+      return `<div class="bet-item${_pendItem ? " bet-item-pend" : ""}"><div class="bet-dot ${icon}" title="${dotLbl}" role="img" aria-label="${dotLbl}">${_marcaEstado(a)}</div><div class="bet-info"><div class="bet-teams">${_liqFallidas.has(a.row_id) ? `<span class="tag-fallo" data-fallo="${a.row_id}">No se guardó</span>` : ""}${teamsLabel}</div><div class="bet-meta">${metaLabel}</div>${_origenLink(a, esc((a.equipo2 || "").startsWith("PARLAY") ? _parlayLbl(a) : partidoDe(a)))}${suspensionHtml(a)}${clvHtml}${evHtml}${legsHtml}</div><div class="bet-right">${derecha}</div></div>`;
+    }
+    // INV-MINI-65: enlace al mensaje original del pick en su canal de origen, solo en pendientes
+    // (para identificarlo antes de liquidar). El bot manda `origen_url` (INV-OPS-56); se acepta
+    // solo un https://t.me/… y en Telegram se abre con openTelegramLink (ver «abrir-origen»).
+    function _origenLink(a, lbl) {
+      const u = a?.status === "pending" ? String(a.origen_url || "") : "";
+      if (!/^https:\/\/t\.me\/[A-Za-z0-9_]+(\/[A-Za-z0-9_]+)*$/.test(u)) return "";
+      return `<a class="origen-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-action="abrir-origen" aria-label="Ver el mensaje original de ${lbl} en Telegram">Mensaje original${ico("up", "ico-sm")}</a>`;
     }
     // INV-MINI-54: corregir donde se ve. Pendiente → «Liquidar»; resuelta → editar.
     function _accionFila(a) {
@@ -3203,6 +3211,8 @@
       if (act) {
         if (act === "logout") { logout(); return; }
         if (act === "cerrar-app") { tg?.close?.(); return; }
+        // INV-MINI-65: dentro de Telegram, el enlace t.me se abre en el propio cliente.
+        if (act === "abrir-origen") { if (tg?.openTelegramLink && tg.initData) { e.preventDefault(); tg.openTelegramLink(actEl.href); } return; }
         if (act === "recargar-pagina") { location.reload(); return; }
         if (act === "recargar") { recargar(); return; }
         if (act === "new-bet") { openModal(null); return; }
@@ -3675,7 +3685,7 @@
           <div style="min-width:0">
             <div class="g-teams">${_liqFallidas.has(rowId) ? `<span class="tag-fallo" data-fallo="${rowId}">No se guardó</span>` : ""}${lblG}</div>
             <div class="g-meta">${a.fecha_partido && !sinFecha ? `<span class="nowrap">${_fechaVenc(a, esc(_fechaLarga(a.fecha_partido)))}</span> · ` : ""}${_depMeta(a)} · ${_queMetaDe(a)} @ ${esc(String(a.cuota || ""))}<br>${fmt(a.monto)}${gStr}${clvStr}${evStr}</div>
-            ${suspensionHtml(a)}
+            ${_origenLink(a, lblG)}${suspensionHtml(a)}
           </div>
         </div>
         <div class="g-actions">
@@ -3994,7 +4004,7 @@
       <div class="m-head"><div class="m-title"><span id="mTitle">Liquidar</span>
         <button class="m-close" data-action="close-modal" aria-label="Cerrar">${ico("x")}</button></div></div>
       <div class="m-body">
-        <div class="liq-bet"><b>${nombre}</b>${mercado ? `<span class="liq-mercado">${mercado}</span>` : ""}<span>${ctx ? `${ctx} · ` : ""}${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}</span>${patas}</div>
+        <div class="liq-bet"><b>${nombre}</b>${mercado ? `<span class="liq-mercado">${mercado}</span>` : ""}<span>${ctx ? `${ctx} · ` : ""}${fmt(a.monto)} @ ${esc(String(a.cuota || "—"))} · ${esc(_fechaLarga(a.fecha_partido || a.fecha))}</span>${patas}${_origenLink(a, nombre)}</div>
         <div class="liq-ops" role="group" aria-label="Resultado">
           ${op("win", "G", "Ganada", subWin)}
           ${op("loss", "P", "Perdida", `${fmt(-Math.abs(_m))} · recibes 0u`)}
