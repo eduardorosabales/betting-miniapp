@@ -197,6 +197,10 @@
       if (!cont || !CANAL.bot) return;
       _loginWidgetDone = true;
       cont.textContent = "";
+      // INV-MINI-63: el widget convierte `data-onauth` en función con eval(), que la CSP bloquea
+      // (sin 'unsafe-eval', INV-MINI-48) y el botón no llegaba a salir. Antes de eval() prueba
+      // window.execScript: lo definimos para que devuelva el manejador sin evaluar ningún texto.
+      window.execScript = () => (user) => window.onTelegramAuth(user);
       const s = document.createElement("script");
       s.async = true;
       s.src = "https://telegram.org/js/telegram-widget.js?22";
