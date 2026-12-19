@@ -648,7 +648,7 @@
       // Incluye fraseo "Team Win or Draw" / "Team or Draw" (equivalente a X2/1X en texto libre).
       if (/double chance|doble oportunidad|home\/draw|draw\/away|home\/away|\bor draw\b|draw or \w|gana o empata|empata o gana|\bo empata\b/.test(t)) return "Doble oportunidad";
       // Moneyline / Ganador — DNB, to qualify, W1/W2, fight/race winner, MMA
-      if (/moneyline|\b1x2\b|\bml\b|ganador|team wins?|\bw[12]\b|\bwinner\b|to win\b|match result|draw no bet|\bdnb\b|to qualify|fight winner|race winner|series winner|method of victory|\bko\b|\btko\b|decision win|round betting|will win|\bgana\b(?!.*(sin recibir|porter[ií]a|valla invicta))|^(empate|draw)$|\bclasifica(n|r)?\b|\bpasa de ronda/.test(t)) return "Moneyline";
+      if (/moneyline|\b1x2\b|\bml\b|ganador|team wins?|\bw[12]\b|\bwinner\b|to win\b|match result|draw no bet|\bdnb\b|to qualify|fight winner|race winner|series winner|method of victory|\bko\b|\btko\b|decision win|round betting|will win|half.?time\s*\/\s*full.?time|\bht\s*[\/-]\s*ft\b|descanso\s*\/\s*final|\bgana\b(?!.*(sin recibir|porter[ií]a|valla invicta))|^(empate|draw)$|\bclasifica(n|r)?\b|\bpasa de ronda/.test(t)) return "Moneyline";
       // "Asian Total Over 2.75" es un total, no un hándicap (gemelo de _RE_TOTAL_ASIATICO).
       if (/asian (handicap\s*-\s*)?total/.test(t)) return "Total O/U";
       // Handicap — puck line (NHL), run line (MLB), point spread, AH
@@ -659,7 +659,7 @@
       if (/correct score|marcador exacto|resultado exacto|exact score|(^|\s)[0-3]-[0-3](\s*(in )?sets?)?$/.test(t)) return "Marcador exacto";
       // Props — va ANTES de Total O/U: "Player Points Over 25.5" debe ser Prop, no Total O/U.
       // Incluye "Win to Nil"/clean sheet y "shots on target" (gemelo de analytics.py _RE_PROPS).
-      if (/\bplayer\b|\bprop\b|anytime (scorer|td|goal|basket|touchd)|first (goal|scorer|td|basket|pitch|serve|touchd)|last (goal|scorer|td|touchd)|to score\b|rushing yards|receiving yards|passing yards|\bassists?\b|\brebounds?\b|strikeouts?\b|home run|top (batsman|bowler|scorer)|fall of wicket|wickets?\b|century\b|win to nil|to nil\b|clean sheet|porter[ií]a a (0|cero)|valla invicta|sin recibir gol|shots? on target|shots? (over|under)?\s*\d|both halves|ambas mitades|\baces?\b/.test(t)) return "Props";
+      if (/\bplayer\b|\bprop\b|anytime (scorer|td|goal|basket|touchd)|first (goal|scorer|td|basket|pitch|serve|touchd)|last (goal|scorer|td|touchd)|to score\b|rushing yards|receiving yards|passing yards|\bassists?\b|\brebounds?\b|strikeouts?\b|home run|top (batsman|bowler|scorer)|fall of wicket|wickets?\b|century\b|win to nil|to nil\b|clean sheet|porter[ií]a a (0|cero)|valla invicta|sin recibir gol|shots? on target|shots? (over|under)?\s*\d|both halves|ambas mitades|\baces?\b|next goal|next team to score|pr[oó]ximo gol|\b(1st|2nd|3rd|[4-9]th|first|second|third) goal\b/.test(t)) return "Props";
       // Total O/U — \b evita "overtime", "overview", etc.
       if (/\bover\b|\bunder\b|\btotal\b|\bo\/u\b|más de|menos de|alt(ernate)? total|\bgames? o\/?u\b|\bsets? o\/?u\b|\bruns? o\/?u\b|half total|1st half total|q[1-4] total/.test(t)) return "Total O/U"; return "Otro";
     }
