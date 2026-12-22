@@ -46,7 +46,7 @@ Los gates de escritura aceptan cualquiera de los dos.
 
 Servido por **GitHub Pages** desde este repositorio público (rama `main`).
 
-- **URL canónica:** `https://eduardorosabales.github.io/betting-miniapp/`
+- **URL canónica:** `https://bettingstatsbot.com/`
 - Configurada como `web_app` en **BotFather** (botón/menú de la Mini-App del bot).
 - Cualquier cambio en `main` se publica automáticamente vía GitHub Pages.
 

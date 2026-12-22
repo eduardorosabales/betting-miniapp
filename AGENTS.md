@@ -11,7 +11,7 @@ Mini-App web (Telegram WebApp) del ecosistema **Betting Stats**. Las **reglas gl
 - **Stack:** HTML5 + CSS embebido + **JavaScript vanilla** (sin framework SPA) + Chart.js (CDN) +
   `telegram-web-app.js`. **Sin build step**: lo que se commitea es lo que se sirve.
 - **Visibilidad:** **Public** ⇒ prohibición absoluta de credenciales hardcodeadas (`INV-MINI-10/11`).
-- **Hosting:** **GitHub Pages** desde `main` → `https://eduardorosabales.github.io/betting-miniapp/`
+- **Hosting:** **GitHub Pages** desde `main` → `https://bettingstatsbot.com/`
   (configurado como `web_app` en BotFather).
 - **Storage cliente:** `sessionStorage` por defecto; `localStorage` **prohibido** salvo la excepción
   acotada del caché IA (`INV-MINI-04`).
