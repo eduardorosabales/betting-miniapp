@@ -29,7 +29,7 @@ el mayor esfuerzo.
 
 - **Nunca** poner claves, tokens o contraseñas en el código fuente. Siempre en variables de entorno.
 - **`.gitignore` debe excluir TODO archivo de secretos.** Mínimo: `.env`, `.env.*`, `*.pem`, `*.key`,
-  `dev.db`, `*.sqlite`. (Ver hallazgo crítico en §8 — esto NO está cubierto hoy en starlinkapp.)
+  `dev.db`, `*.sqlite`.
 - **`.env.example`** sí se versiona, con los nombres de las claves pero **valores vacíos o falsos**.
   starlinkapp ya lo hace bien.
 - En producción (Railway), los secretos viven en el **gestor de variables del panel**, nunca en archivos.

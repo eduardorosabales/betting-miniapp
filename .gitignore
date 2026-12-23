@@ -3,6 +3,10 @@
 .env.*
 *.session
 credentials.json
+*.pem
+*.key
+dev.db
+*.sqlite
 
 # Config local de herramientas / IDE
 .claude/settings.local.json

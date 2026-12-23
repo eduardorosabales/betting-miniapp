@@ -8,7 +8,7 @@ Mini-App web (Telegram WebApp) del ecosistema **Betting Stats**. Las **reglas gl
 
 - **Qué es:** superficie visual embebida en Telegram WebApp. **Solo presenta y formatea**; toda la
   lógica de negocio vive en `betting-stats-bot` y se consume vía `/api/*`.
-- **Stack:** HTML5 + CSS embebido + **JavaScript vanilla** (sin framework SPA) + Chart.js (CDN) +
+- **Stack:** HTML5 + CSS (en `index.html` y `assets/edge.css`) + **JavaScript vanilla** en `assets/*.js` (sin framework SPA) + Chart.js (CDN) +
   `telegram-web-app.js`. **Sin build step**: lo que se commitea es lo que se sirve.
 - **Visibilidad:** **Public** ⇒ prohibición absoluta de credenciales hardcodeadas (`INV-MINI-10/11`).
 - **Hosting:** **GitHub Pages** desde `main` → `https://bettingstatsbot.com/`
@@ -19,11 +19,19 @@ Mini-App web (Telegram WebApp) del ecosistema **Betting Stats**. Las **reglas gl
 ## Reglas del proyecto (índice de invariantes)
 
 Decisiones cerradas; si una propuesta contradice un invariante, **avisar y pedir confirmación**.
-Texto íntegro (verbatim del antiguo `instrucciones.txt`) en:
+El extracto de seguridad se carga siempre; el repo es **público**: cero secretos, foco XSS.
 
-- @docs/agent-rules/miniapp.md — stack (§2.2), arquitectura (§3.2), `INV-MINI-01..18`, config (§6.3), resiliencia (§7.2)
-- @docs/agent-rules/cross-repo.md — `INV-XCUT-01, 02, 07, 09, 10` (contrato `/api/*`, regex `Total O/U`, resolución de selección, campo `neto_mensual`, peek de patrones)
-- @docs/agent-rules/ciberseguridad.md — extracto de seguridad (fuente canónica: `CIBERSEGURIDAD.md` en la raíz); repo **público** → cero secretos, foco XSS
+- @docs/agent-rules/ciberseguridad.md (fuente canónica: `CIBERSEGURIDAD.md` en la raíz)
+
+Estos no se cargan solos. **Léelos antes de tocar su tema:**
+
+| Archivo | Cuándo |
+|---|---|
+| `docs/agent-rules/miniapp.md` (`INV-MINI-*`) | cualquier cambio en `index.html`, `record.html` o `assets/`: busca la función, la pestaña o el tema y lee enteros los que salgan |
+| `docs/agent-rules/cross-repo.md` (`INV-XCUT-*`) | cualquier llamada a `/api/*`, un campo nuevo o los tipos de apuesta (`normalizaTipo`) |
+| `DESIGN.md` | cualquier cambio visual o de texto |
+
+Ejemplo: `grep -n "renderCalendario" docs/agent-rules/*.md`. Si dos chocan, manda el de fecha posterior.
 
 ## Restricciones explícitas
 
@@ -33,6 +41,8 @@ Texto íntegro (verbatim del antiguo `instrucciones.txt`) en:
 - ❌ No usar **eventos inline** en el HTML: todo por delegación de eventos (`INV-MINI-13`).
 - ❌ No cambiar campos/tipos/endpoints del contrato `/api/*` sin coordinar con `betting-stats-bot` (`INV-MINI-06`/`INV-XCUT-01`).
 - ❌ No mover la media query de escritorio (`@media(min-width:768px)`) fuera del final del `<style>` (`INV-MINI-12`).
+- ❌ No añadir scripts inline ni orígenes externos sin actualizar la CSP en el mismo cambio (`INV-MINI-09/20`).
+- ✅ Todo cambio en un `assets/*.js` propio sube su `?v=` en el HTML (`INV-MINI-28`).
 
 ## Mantenimiento
 
